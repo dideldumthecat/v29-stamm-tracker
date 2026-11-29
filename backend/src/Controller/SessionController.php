@@ -2,15 +2,14 @@
 
 namespace App\Controller;
 
+use App\Api\SignInDenied;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Cookie;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class SessionController extends AbstractController
@@ -19,16 +18,16 @@ final class SessionController extends AbstractController
     private const COOKIE_PATH = '/api';
 
     #[Route('/api/session', methods: ['POST'])]
-    public function __invoke(Request $request, EntityManagerInterface $em): JsonResponse
+    public function __invoke(Request $request, EntityManagerInterface $em, SignInDenied $denied): Response
     {
         $token = $request->toArray()['token'] ?? null;
         if (!\is_string($token) || '' === $token) {
             throw new BadRequestHttpException('token must be a non-empty string.');
         }
         $token = User::normalizeToken($token);
-        $user = $em->getRepository(User::class)->findOneBy(['tokenHash' => User::hashToken($token), 'revokedAt' => null]);
-        if (!$user) {
-            throw new HttpException(401, 'Unknown or revoked invite link.');
+        $user = $em->getRepository(User::class)->findOneBy(['tokenHash' => User::hashToken($token)]);
+        if (!$user || $user->revokedAt) {
+            return $denied($request, $user, true);
         }
 
         // For the request log, which otherwise only knows users from the cookie.

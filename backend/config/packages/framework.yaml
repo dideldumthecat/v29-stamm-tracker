@@ -13,6 +13,11 @@ framework:
             log_level: notice
         Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException:
             log_level: notice
+        # What the client got wrong (400, 403, 409, 413, 415) is no server error: a warning, as every 4xx.
+        # Real server errors are not HttpExceptions and stay critical with their stack trace.
+        # Ceiling: a 5xx HttpException would be a warning too; the code throws none.
+        Symfony\Component\HttpKernel\Exception\HttpException:
+            log_level: warning
 
     #esi: true
     #fragments: true

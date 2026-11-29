@@ -2,6 +2,7 @@
 
 namespace App\EventListener;
 
+use App\Api\SignInDenied;
 use App\Entity\User;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
@@ -35,7 +36,7 @@ final class RequestLogListener
 
         $user = $request->attributes->get('user');
         $duration = (int) round((microtime(true) - (float) $request->server->get('REQUEST_TIME_FLOAT', microtime(true))) * 1000);
-        $reason = $request->attributes->get(AuthenticateListener::DENIED_REASON);
+        $reason = $request->attributes->get(SignInDenied::REASON);
         // A refused sign-in is a warning (expected, but worth finding); everything else stays info.
         $this->logger->log(null === $reason ? LogLevel::INFO : LogLevel::WARNING, \sprintf('%s %s %d (%d ms)', $request->getMethod(), $path, $response->getStatusCode(), $duration), [
             'method' => $request->getMethod(),

@@ -236,7 +236,7 @@ class RequestLogTest extends WebTestCase
         self::assertSame('GET /api/ping 200', substr($lines[0]->message, 0, 17));
     }
 
-    public function testUnknownPathsAndWrongMethodsAreNoticesButBadRequestsStayErrors(): void
+    public function testUnknownPathsAndWrongMethodsAreNoticesAndTheClientsMistakesWarnings(): void
     {
         $this->signIn();
         $this->client->request('GET', '/api/nothing');
@@ -248,14 +248,71 @@ class RequestLogTest extends WebTestCase
         // Both reach prod.log: the notice from the "request" channel and the request line.
         self::assertSame(['NOTICE', 'INFO', 'NOTICE', 'INFO'], array_map(static fn (LogRecord $record) => $record->level->getName(), $this->prodLogLines()));
         self::assertSame([404, 405], array_map(static fn (LogRecord $record) => $record->context['status'], $this->requestLines()));
+    }
 
+    /** A malformed body (400), no access to the administration (403) and a report that is too big (413) are the caller's mistakes, no errors. */
+    public function testExpectedClientErrorsAreWarningsNotErrors(): void
+    {
+        $this->signIn();
         $this->client->jsonRequest('POST', '/api/sync', ['events' => 'no list']);
         self::assertResponseStatusCodeSame(400);
-        $this->client->getCookieJar()->clear();
-        $this->client->request('GET', '/api/snapshot');
+        $this->client->request('GET', '/api/admin/me');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->jsonRequest('POST', '/api/diagnostics', ['user_agent' => 'x', 'entries' => array_fill(0, 101, [])]);
+        self::assertResponseStatusCodeSame(413);
+        $this->client->request('POST', '/api/session', content: '{not json');
+        self::assertResponseStatusCodeSame(400);
+
+        self::assertSame([], array_filter($this->log->getRecords(), static fn (LogRecord $record) => $record->level->value >= Level::Error->value));
+        $problems = array_filter($this->prodLogLines(), static fn (LogRecord $record) => 'request' === $record->channel);
+        self::assertCount(4, $problems);
+        foreach ($problems as $problem) {
+            self::assertSame(Level::Warning, $problem->level);
+        }
+    }
+
+    public function testAnUnknownInviteCodeAtSignInIsOneWarningLineWithItsReason(): void
+    {
+        $this->client->jsonRequest('POST', '/api/session', ['token' => 'not-a-known-code']);
+
         self::assertResponseStatusCodeSame(401);
-        // Only the 400: a missing sign-in is no error.
-        self::assertCount(1, array_filter($this->log->getRecords(), static fn (LogRecord $record) => Level::Error === $record->level && str_starts_with($record->message, 'Uncaught PHP Exception')));
+        self::assertJsonStringEqualsJsonString('{"errors":[{"field":"","message":"Unknown or revoked invite link."}]}', $this->client->getResponse()->getContent());
+        self::assertNull($this->client->getResponse()->headers->getCookies()[0] ?? null);
+        $records = $this->prodLogLines();
+        self::assertSame(['WARNING'], array_map(static fn (LogRecord $record) => $record->level->getName(), $records));
+        self::assertSame(['api_request', 'POST', '/api/session', 401, 'unknown_token', null], [$records[0]->channel, $records[0]->context['method'], $records[0]->context['path'], $records[0]->context['status'], $records[0]->context['reason'], $records[0]->context['user_id']]);
+        self::assertArrayNotHasKey('exception', $records[0]->context);
+        $all = json_encode(array_map(static fn (LogRecord $record) => $record->toArray(), $this->log->getRecords()));
+        self::assertStringNotContainsString('not-a-known-code', $all);
+        self::assertStringNotContainsString(User::hashToken(User::normalizeToken('not-a-known-code')), $all);
+    }
+
+    public function testARevokedInviteCodeAtSignInNamesTheUserButNotTheCode(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $user = $em->getRepository(User::class)->findOneBy(['name' => 'Kerstin']);
+        $user->revokedAt = new \DateTimeImmutable();
+        $em->flush();
+
+        $this->client->jsonRequest('POST', '/api/session', ['token' => self::TOKEN]);
+
+        self::assertResponseStatusCodeSame(401);
+        $records = $this->prodLogLines();
+        self::assertSame(['WARNING'], array_map(static fn (LogRecord $record) => $record->level->getName(), $records));
+        self::assertSame(['revoked_token', $user->id->toRfc4122()], [$records[0]->context['reason'], $records[0]->context['user_id']]);
+        $all = json_encode(array_map(static fn (LogRecord $record) => $record->toArray(), $this->log->getRecords()));
+        self::assertStringNotContainsString(self::TOKEN, $all);
+        self::assertStringNotContainsString(User::hashToken(User::normalizeToken(self::TOKEN)), $all);
+    }
+
+    public function testASuccessfulSignInStaysAnInfoLineWithoutReason(): void
+    {
+        $this->client->jsonRequest('POST', '/api/session', ['token' => self::TOKEN]);
+
+        self::assertResponseIsSuccessful();
+        $records = $this->prodLogLines();
+        self::assertSame(['INFO'], array_map(static fn (LogRecord $record) => $record->level->getName(), $records));
+        self::assertSame([200, null, 'Kerstin'], [$records[0]->context['status'], $records[0]->context['reason'], $records[0]->context['user_name']]);
     }
 
     /** The prod.log handlers that wireProdFileHandlers() rebuilds, and the app's own reports in a file of their own. */
