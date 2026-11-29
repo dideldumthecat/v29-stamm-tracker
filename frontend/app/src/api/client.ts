@@ -19,6 +19,14 @@ import { record } from '@/diagnostics/record'
 
 export type User = SessionResponse['user']
 
+/** What a request knows about itself, for the diagnostics of a failure. */
+export interface RequestTrace {
+  /** Header X-Request-Id: finds the request's line in the server log (a missing line: it never arrived). */
+  requestId: string
+  /** The app was in the background (screen off, other app) at some point during the request. */
+  hiddenDuringRequest: boolean
+}
+
 /** Any failed request. status 0 = no connection; otherwise the HTTP status (see contract.ts). */
 export class ApiError extends Error {
   constructor(
@@ -26,6 +34,8 @@ export class ApiError extends Error {
     message: string,
     /** The first 500 characters of an error response that is not JSON (a web server's page, not Symfony's), for the diagnostics. */
     readonly bodyStart?: string,
+    /** Not set by the fake API. */
+    readonly trace?: RequestTrace,
   ) {
     super(message)
   }
@@ -44,10 +54,14 @@ export function setPendingCounts(counts: (() => PendingCounts) | undefined) {
   pendingCounts = counts
 }
 
-function diagnosticHeaders(): Record<string, string> {
+// When the last request to the API got a successful answer; in memory only, for the diagnostics of the next failure.
+let lastSuccessAt: string | null = null
+
+function diagnosticHeaders(requestId: string): Record<string, string> {
   const pending = pendingCounts?.()
   return {
     'X-App-Build': APP_BUILD,
+    'X-Request-Id': requestId,
     ...(pending && {
       'X-Pending-Entries': String(pending.entries),
       'X-Pending-Events': String(pending.events),
@@ -67,22 +81,31 @@ async function request<T>(
   signal?: AbortSignal,
   keepalive = false,
 ): Promise<T> {
+  const requestId = crypto.randomUUID()
+  let hidden = document.visibilityState === 'hidden'
+  const onVisibilityChange = () => (hidden ||= document.visibilityState === 'hidden')
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  const trace = (): RequestTrace => ({ requestId, hiddenDuringRequest: hidden })
   let response: Response
   try {
     response = await fetch(`/api/${path}`, {
       method,
       headers:
         body === undefined || body instanceof FormData
-          ? diagnosticHeaders()
-          : { ...diagnosticHeaders(), 'Content-Type': 'application/json' },
+          ? diagnosticHeaders(requestId)
+          : { ...diagnosticHeaders(requestId), 'Content-Type': 'application/json' },
       body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
       signal,
       keepalive,
     })
   } catch (error) {
-    throw new ApiError(0, String(error))
+    throw new ApiError(0, String(error), undefined, trace())
+  } finally {
+    document.removeEventListener('visibilitychange', onVisibilityChange)
   }
-  if (!response.ok) {
+  if (response.ok) {
+    lastSuccessAt = new Date().toISOString()
+  } else {
     // Symfony answers errors as problem details: { "detail": "…" }.
     const text = await response.text().catch(() => '')
     let problem: { detail?: string } | null = null
@@ -95,9 +118,19 @@ async function request<T>(
       response.status,
       problem?.detail ?? response.statusText,
       problem ? undefined : text.slice(0, 500),
+      trace(),
     )
   }
   return (response.status === 204 ? undefined : response.json()) as Promise<T>
+}
+
+/** The context every failed request gets, whichever entry reports it (request_failed, Sync failed, photo upload). */
+export function failureTrace(error: ApiError) {
+  return {
+    request_id: error.trace?.requestId,
+    hidden_during_request: error.trace?.hiddenDuringRequest,
+    last_success_at: lastSuccessAt,
+  }
 }
 
 /**
@@ -123,6 +156,7 @@ export function describeFailure(error: ApiError, signal?: AbortSignal) {
       status: error.status,
       reason: error.status === 0 ? error.message : undefined,
       body_start: error.bodyStart,
+      ...failureTrace(error),
     },
   } as const
 }

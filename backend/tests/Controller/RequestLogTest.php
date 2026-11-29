@@ -170,17 +170,59 @@ class RequestLogTest extends WebTestCase
         self::assertSame('Snapshot delivered: 0 timber items', $domain[0]->message);
     }
 
-    public function testAFailingRequestLogsItsRequestLineAndTheErrorOnTheSameChannel(): void
+    public function testARequestWithoutCookieIsOneWarningLineWithItsReasonAndNoTrace(): void
     {
         $this->client->request('GET', '/api/snapshot');
 
         self::assertResponseStatusCodeSame(401);
         $records = $this->prodLogLines();
-        self::assertSame(['ERROR', 'INFO'], array_map(static fn (LogRecord $record) => $record->level->getName(), $records));
-        self::assertSame(['request', 'api_request'], array_map(static fn (LogRecord $record) => $record->channel, $records));
-        self::assertStringContainsString('Uncaught PHP Exception', $records[0]->message);
-        self::assertArrayHasKey('exception', $records[0]->context);
-        self::assertSame(401, $records[1]->context['status']);
+        self::assertSame(['WARNING'], array_map(static fn (LogRecord $record) => $record->level->getName(), $records));
+        self::assertSame('api_request', $records[0]->channel);
+        self::assertSame([401, 'no_cookie', null], [$records[0]->context['status'], $records[0]->context['reason'], $records[0]->context['user_id']]);
+        self::assertArrayNotHasKey('exception', $records[0]->context);
+    }
+
+    public function testAnUnknownTokenIsLoggedWithoutTheTokenOrItsHash(): void
+    {
+        $this->client->getCookieJar()->set(new Cookie(SessionController::COOKIE, 'not-a-known-token'));
+        $this->client->request('GET', '/api/snapshot');
+
+        self::assertResponseStatusCodeSame(401);
+        $records = $this->prodLogLines();
+        self::assertCount(1, $records);
+        self::assertSame(['unknown_token', null], [$records[0]->context['reason'], $records[0]->context['user_id']]);
+        $all = json_encode(array_map(static fn (LogRecord $record) => $record->toArray(), $this->log->getRecords()));
+        self::assertStringNotContainsString('not-a-known-token', $all);
+        self::assertStringNotContainsString(User::hashToken(User::normalizeToken('not-a-known-token')), $all);
+    }
+
+    public function testARevokedTokenNamesTheUserButNotTheToken(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $user = $em->getRepository(User::class)->findOneBy(['name' => 'Kerstin']);
+        $user->revokedAt = new \DateTimeImmutable();
+        $em->flush();
+        $this->signIn();
+
+        $this->client->request('GET', '/api/snapshot');
+
+        self::assertResponseStatusCodeSame(401);
+        $records = $this->prodLogLines();
+        self::assertCount(1, $records);
+        self::assertSame(['revoked_token', $user->id->toRfc4122()], [$records[0]->context['reason'], $records[0]->context['user_id']]);
+        $all = json_encode(array_map(static fn (LogRecord $record) => $record->toArray(), $this->log->getRecords()));
+        self::assertStringNotContainsString(self::TOKEN, $all);
+        self::assertStringNotContainsString(User::hashToken(User::normalizeToken(self::TOKEN)), $all);
+    }
+
+    public function testTheRequestIdOfTheAppIsLoggedAndMissingOrOddOnesAreNull(): void
+    {
+        $this->client->request('GET', '/api/ping', server: ['HTTP_X_REQUEST_ID' => '0b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d']);
+        $this->client->request('GET', '/api/ping');
+        $this->client->request('GET', '/api/ping', server: ['HTTP_X_REQUEST_ID' => str_repeat('a', 65)]);
+
+        self::assertSame(['0b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', null, null], array_map(static fn (LogRecord $record) => $record->context['request_id'], $this->requestLines()));
+        self::assertResponseIsSuccessful();
     }
 
     public function testANormalRequestAddsExactlyOneLineToProdLog(): void
@@ -212,7 +254,8 @@ class RequestLogTest extends WebTestCase
         $this->client->getCookieJar()->clear();
         $this->client->request('GET', '/api/snapshot');
         self::assertResponseStatusCodeSame(401);
-        self::assertCount(2, array_filter($this->log->getRecords(), static fn (LogRecord $record) => Level::Error === $record->level && str_starts_with($record->message, 'Uncaught PHP Exception')));
+        // Only the 400: a missing sign-in is no error.
+        self::assertCount(1, array_filter($this->log->getRecords(), static fn (LogRecord $record) => Level::Error === $record->level && str_starts_with($record->message, 'Uncaught PHP Exception')));
     }
 
     /** The prod.log handlers that wireProdFileHandlers() rebuilds, and the app's own reports in a file of their own. */

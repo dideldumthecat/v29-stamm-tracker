@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { addDiagnostic, loadDiagnostics, removeDiagnostics } from '@/persistence/database'
-import { createEntry, captureErrors, record, recordBuildChange } from '@/diagnostics/record'
+import {
+  createEntry,
+  captureErrors,
+  initInstallId,
+  record,
+  recordBuildChange,
+} from '@/diagnostics/record'
+import { recordStartup } from '@/diagnostics/startup'
+import { loadInstallId } from '@/persistence/database'
 import {
   flushDiagnostics,
   sendDiagnostics,
@@ -93,6 +101,8 @@ describe('diagnostics buffer', () => {
       route: '/sync',
       online: true,
       visible: true,
+      connection: null,
+      install_id: null,
       a: 1,
     })
     history.replaceState(null, '', '/')
@@ -280,5 +290,107 @@ describe('build change', () => {
   it('reports nothing on first installation', () => {
     expect(recordBuildChange()).toBe(false)
     expect(localStorage.getItem('app-build')).toBe(APP_BUILD)
+  })
+})
+
+describe('install id and connection in every entry', () => {
+  const contextOfNewEntry = async () => {
+    await initInstallId()
+    return createEntry('info', 'x', 'y').context
+  }
+
+  it('stays the same across starts and is new once the stored data is gone', async () => {
+    const first = await loadInstallId()
+    expect(first).toMatch(/^[0-9a-f-]{36}$/)
+    expect(await loadInstallId()).toBe(first)
+    expect((await contextOfNewEntry()).install_id).toBe(first)
+
+    // What deleting the site data does to the device storage, seen from outside the app's own connection.
+    const raw = await new Promise<IDBDatabase>((resolve) => {
+      const open = indexedDB.open('v29-stamm-tracker')
+      open.onsuccess = () => resolve(open.result)
+    })
+    await new Promise((resolve) => {
+      const tx = raw.transaction('state', 'readwrite')
+      tx.objectStore('state').clear()
+      tx.oncomplete = resolve
+    })
+    raw.close()
+
+    const second = await loadInstallId()
+    expect(second).not.toBe(first)
+    expect((await contextOfNewEntry()).install_id).toBe(second)
+  })
+
+  it('reports the connection type, or null where the browser has none', () => {
+    expect(createEntry('info', 'x', 'y').context.connection).toBeNull()
+    Object.defineProperty(navigator, 'connection', {
+      value: { effectiveType: '3g' },
+      configurable: true,
+    })
+    expect(createEntry('info', 'x', 'y').context.connection).toBe('3g')
+    delete (navigator as { connection?: unknown }).connection
+  })
+})
+
+describe('startup report', () => {
+  beforeEach(async () => {
+    // Signed out, so that the send after the report leaves the entry in the buffer.
+    setDiagnosticsSignedIn(false)
+    await clearBuffer()
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    delete (navigator as { storage?: unknown }).storage
+  })
+  // jsdom has no navigator.storage.
+  const storageEstimate = (estimate: () => Promise<StorageEstimate>) =>
+    Object.defineProperty(navigator, 'storage', { value: { estimate }, configurable: true })
+
+  const facts = { storagePersisted: true, localData: true, pendingEntries: 4, pendingPhotos: 1 }
+  const startups = async () => (await buffered()).filter((entry) => entry.kind === 'startup')
+
+  it('records one info entry with all fields', async () => {
+    storageEstimate(async () => ({ usage: 5 * 1_048_576, quota: 2048 * 1_048_576 }))
+
+    await recordStartup(facts)
+
+    const [entry, ...others] = await startups()
+    expect(others).toEqual([])
+    expect(entry).toMatchObject({ level: 'info', count: 1 })
+    expect(entry!.context).toMatchObject({
+      display_mode: 'browser',
+      storage_persisted: true,
+      storage_used_mb: 5,
+      storage_quota_mb: 2048,
+      local_data: true,
+      pending_entries: 4,
+      pending_photos: 1,
+    })
+  })
+
+  it('reports installed apps as standalone and unknown values as null', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    storageEstimate(() => Promise.reject(new Error('not available')))
+
+    await recordStartup({ ...facts, storagePersisted: null })
+
+    const [entry] = await startups()
+    expect(entry!.context).toMatchObject({
+      display_mode: 'standalone',
+      storage_persisted: null,
+      storage_used_mb: null,
+      storage_quota_mb: null,
+    })
+  })
+
+  it('keeps every start apart, even while an earlier one is still unsent', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    await recordStartup(facts)
+    vi.setSystemTime(Date.now() + 5000)
+    await recordStartup({ ...facts, pendingEntries: 0 })
+    vi.useRealTimers()
+
+    expect((await startups()).map((entry) => entry.context.pending_entries)).toEqual([4, 0])
   })
 })

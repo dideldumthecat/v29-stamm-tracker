@@ -27,6 +27,16 @@ export type CalendarMonth = string
 // 5xx / network error → sync failed, events stay in the local queue
 // 413 photo larger than 10 MB, 415 photo is not a JPEG (POST /api/photos only)
 // 401 also applies to POST /api/photos and GET /api/photos/{id}.
+// The server logs the reason of every 401 (no_cookie, unknown_token, revoked_token); the answer stays the same.
+
+// --- Request headers (every request to /api) ----------------------------------
+// Diagnostics only, nothing evaluates them; the server writes them to its request log (one line per request).
+// X-App-Build: the build of the app that sends the request.
+// X-Request-Id: a random id the app generates per request (crypto.randomUUID()). The app records it with a failed
+//   request (client log), the server with the request (request log): same id on both sides = the request arrived;
+//   no line on the server = it never did. Optional: older app versions do not send it, the server then logs null.
+//   Letters, digits and "-" up to 64 characters; anything else is logged as null.
+// X-Pending-Entries, X-Pending-Events, X-Pending-Photos: what the device still has to upload (counts).
 
 // --- POST /api/session ------------------------------------------------------
 // Called once when the invite code is entered. Request: { "token": "<the code>" }.

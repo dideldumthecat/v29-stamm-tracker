@@ -5,6 +5,7 @@ namespace App\EventListener;
 use App\Entity\User;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -34,7 +35,9 @@ final class RequestLogListener
 
         $user = $request->attributes->get('user');
         $duration = (int) round((microtime(true) - (float) $request->server->get('REQUEST_TIME_FLOAT', microtime(true))) * 1000);
-        $this->logger->info(\sprintf('%s %s %d (%d ms)', $request->getMethod(), $path, $response->getStatusCode(), $duration), [
+        $reason = $request->attributes->get(AuthenticateListener::DENIED_REASON);
+        // A refused sign-in is a warning (expected, but worth finding); everything else stays info.
+        $this->logger->log(null === $reason ? LogLevel::INFO : LogLevel::WARNING, \sprintf('%s %s %d (%d ms)', $request->getMethod(), $path, $response->getStatusCode(), $duration), [
             'method' => $request->getMethod(),
             'path' => $path,
             'status' => $response->getStatusCode(),
@@ -46,6 +49,9 @@ final class RequestLogListener
             'user_name' => $user instanceof User ? $user->name : null,
             'user_agent' => mb_substr((string) $request->headers->get('User-Agent'), 0, 120),
             'app_build' => $request->headers->get('X-App-Build'),
+            // Ties the line to a failed request in client.log; without the header (old app versions) null, anything but a plain id too.
+            'request_id' => preg_match('/^[A-Za-z0-9-]{1,64}$/', (string) $request->headers->get('X-Request-Id')) ? $request->headers->get('X-Request-Id') : null,
+            'reason' => $reason,
             // At /api/sync the state before the upload. Diagnostics only, nothing evaluates them.
             'pending_entries' => $this->count($request, 'X-Pending-Entries'),
             'pending_events' => $this->count($request, 'X-Pending-Events'),

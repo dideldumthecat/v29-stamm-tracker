@@ -1,7 +1,7 @@
 // Works on the store's refs instead of holding state, so the store stays the single owner.
 import { toRaw, type ComputedRef, type Ref } from 'vue'
 import type { Event, Snapshot, TimberItem, Timestamp, Uuid } from '@v29/shared/contract'
-import { api, ApiError, describeFailure, type User } from '@/api/client'
+import { api, ApiError, describeFailure, failureTrace, type User } from '@/api/client'
 import type { PhotoChanges, StoredPhoto, StoredState } from '@/persistence/database'
 import { record } from '@/diagnostics/record'
 import { sendDiagnostics } from '@/diagnostics/send'
@@ -17,6 +17,13 @@ export type SyncResult = {
   photos?: { uploaded: number; failed: number; errorStatus: number | null }
   /** The user cancelled: during the data phase nothing changed, during the photos the rest stays pending. */
   cancelled?: 'data' | 'photos'
+}
+
+/** Minutes the oldest event in the queue has been only on this device (device clock); null for an empty queue. */
+export function oldestPendingAgeMin(queue: Event[], now = Date.now()): number | null {
+  const oldest = Math.min(...queue.map((event) => Date.parse(event.recorded_at)))
+  // Infinity for an empty queue, NaN for a timestamp that cannot be read.
+  return Number.isFinite(oldest) ? Math.max(0, Math.round((now - oldest) / 60_000)) : null
 }
 
 export type SyncProgress = { phase: 'data' } | { phase: 'photos'; done: number; total: number }
@@ -84,6 +91,7 @@ export function createSync({
             pending_entries: pendingCount.value,
             pending_events: events.value.length,
             pending_photos: photos.value.length,
+            oldest_pending_age_min: oldestPendingAgeMin(events.value),
           })
           const result = await syncDataAndPhotos(stoppable)
           void record('info', 'sync', result.cancelled ? 'Sync stopped' : 'Sync finished', {
@@ -98,6 +106,7 @@ export function createSync({
         } catch (error) {
           void record('warning', 'sync', 'Sync failed', {
             status: error instanceof ApiError ? error.status : undefined,
+            ...(error instanceof ApiError && failureTrace(error)),
           })
           throw error
         } finally {

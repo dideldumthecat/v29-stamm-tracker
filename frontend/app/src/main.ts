@@ -9,8 +9,9 @@ import { useToast } from './composables/useToast'
 import { useTimberItemStore } from './stores/timberItems'
 import { requestStoragePersistence } from './composables/useStoragePersistence'
 import { startAutoRefresh } from './composables/useAutoRefresh'
-import { captureErrors, recordBuildChange } from './diagnostics/record'
+import { captureErrors, initInstallId, recordBuildChange } from './diagnostics/record'
 import { reportWithoutBuffer, startDiagnosticsSending } from './diagnostics/send'
+import { recordStartup } from './diagnostics/startup'
 
 // iOS Safari applies :active on touch only when a touch listener exists.
 document.addEventListener('touchstart', () => {}, { passive: true })
@@ -19,13 +20,15 @@ const app = createApp(App)
 app.use(createPinia())
 
 captureErrors(app)
-const isUpdated = recordBuildChange()
-requestStoragePersistence()
 
-// The router runs its first navigation on install, and its guards need the stored state.
-useTimberItemStore()
-  .load()
-  .then(
+// The install id first, so that every entry of this start carries it.
+void initInstallId().then(() => {
+  const isUpdated = recordBuildChange()
+  const storagePersisted = requestStoragePersistence()
+
+  // The router runs its first navigation on install, and its guards need the stored state.
+  const store = useTimberItemStore()
+  store.load().then(
     () => {
       app.use(router)
       app.mount('#app')
@@ -34,6 +37,15 @@ useTimberItemStore()
       }
       startAutoRefresh()
       startDiagnosticsSending()
+      // What the start found, read now: the answer about persistent storage may come after the first entries.
+      const found = {
+        localData: store.snapshot.timber_items.length > 0 || store.events.length > 0,
+        pendingEntries: store.pendingCount,
+        pendingPhotos: store.photos.length,
+      }
+      void storagePersisted.then((persisted) =>
+        recordStartup({ ...found, storagePersisted: persisted }),
+      )
     },
     (error) => {
       // Without device storage nothing recorded would survive: better not to start at all.
@@ -46,3 +58,4 @@ useTimberItemStore()
       throw error
     },
   )
+})

@@ -140,3 +140,75 @@ describe('failed requests in the diagnostics', () => {
     expect([url, init.keepalive]).toEqual(['/api/diagnostics', true])
   })
 })
+
+describe('request id and failure context', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    vi.resetModules()
+    vi.restoreAllMocks()
+  })
+
+  const headersOfCall = (fetchMock: ReturnType<typeof vi.fn>, index: number) =>
+    (fetchMock.mock.calls[index] as unknown as [string, RequestInit])[1].headers as Record<
+      string,
+      string
+    >
+
+  it('sends a new random X-Request-Id with every request', async () => {
+    vi.stubEnv('VITE_API', '')
+    const fetchMock = vi.fn(async () => Response.json({}))
+    vi.stubGlobal('fetch', fetchMock)
+    const { api } = await import('@/api/client')
+
+    await api.loadSnapshot()
+    await api.loadSnapshot()
+
+    const [first, second] = [0, 1].map((index) => headersOfCall(fetchMock, index)['X-Request-Id'])
+    expect(first).toMatch(/^[0-9a-f-]{36}$/)
+    expect(second).not.toBe(first)
+  })
+
+  it('puts the request id, the last success and a stay in the background on a failure', async () => {
+    vi.stubEnv('VITE_API', '')
+    const fetchMock = vi.fn(async () => Response.json({}))
+    vi.stubGlobal('fetch', fetchMock)
+    const { api, ApiError, failureTrace } = await import('@/api/client')
+
+    await api.loadSnapshot()
+    const success = Date.now()
+    // The app goes to the background while the request is on its way, and the network is gone.
+    fetchMock.mockImplementationOnce(async () => {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+      document.dispatchEvent(new Event('visibilitychange'))
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+      document.dispatchEvent(new Event('visibilitychange'))
+      throw new TypeError('Failed to fetch')
+    })
+    const error = await api.loadSnapshot().catch((thrown) => thrown)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(failureTrace(error)).toEqual({
+      request_id: headersOfCall(fetchMock, 1)['X-Request-Id'],
+      hidden_during_request: true,
+      last_success_at: expect.any(String),
+    })
+    expect(Date.parse(failureTrace(error).last_success_at!)).toBeGreaterThanOrEqual(success - 1000)
+  })
+
+  it('says visible and no earlier success when neither happened', async () => {
+    vi.stubEnv('VITE_API', '')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<html>', { status: 502 })),
+    )
+    const { api, failureTrace } = await import('@/api/client')
+
+    const error = await api.loadSnapshot().catch((thrown) => thrown)
+
+    expect(failureTrace(error)).toMatchObject({
+      hidden_during_request: false,
+      last_success_at: null,
+    })
+  })
+})

@@ -9,7 +9,7 @@
 import type { App } from 'vue'
 import type { DiagnosticEntry } from '@v29/shared/contract'
 import { APP_BUILD } from '@/config/constants'
-import { addDiagnostic, setReconnectedListener } from '@/persistence/database'
+import { addDiagnostic, loadInstallId, setReconnectedListener } from '@/persistence/database'
 
 type Level = DiagnosticEntry['level']
 export type Context = Record<string, string | number | boolean | null | undefined>
@@ -19,6 +19,20 @@ let onProblem: (() => void) | undefined
 /** send.ts hooks in here to send shortly after an error or warning. */
 export function setProblemListener(listener: (() => void) | undefined) {
   onProblem = listener
+}
+
+// null until initInstallId() has run, and for good if the device storage does not answer.
+let installId: string | null = null
+
+/** At the start, before anything is recorded. Never rejects. */
+export async function initInstallId() {
+  installId = await loadInstallId().catch(() => null)
+}
+
+/** The browser's guess at the network type ("4g", "3g"); null where it has none (Safari, Firefox). */
+function connectionType(): string | null {
+  const connection = (navigator as { connection?: { effectiveType?: unknown } }).connection
+  return typeof connection?.effectiveType === 'string' ? connection.effectiveType : null
 }
 
 /**
@@ -31,6 +45,8 @@ function surroundings(): Context {
     route: location.pathname,
     online: navigator.onLine,
     visible: document.visibilityState === 'visible',
+    connection: connectionType(),
+    install_id: installId,
   }
 }
 

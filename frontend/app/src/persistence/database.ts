@@ -45,7 +45,8 @@ export interface PhotoChanges {
 type Key = keyof StoredState
 
 interface Schema extends DBSchema {
-  state: { key: Key; value: StoredState[Key] }
+  // The installation id lives beside the state parts but is not one: it is never rewritten with them.
+  state: { key: Key | 'installId'; value: StoredState[Key] | string }
   photos: { key: Uuid; value: StoredPhoto }
   diagnostics: { key: Uuid; value: DiagnosticEntry }
 }
@@ -113,6 +114,20 @@ async function run<T>(work: (db: IDBPDatabase<Schema>) => Promise<T>): Promise<T
     onReconnected?.()
   }
   return result
+}
+
+/**
+ * Random id of this installation, created at the first start. It lives in the device storage with the captured data,
+ * so it is new exactly when that data is gone (reinstall, deleted data) and tells such a start from a lost cookie.
+ */
+export function loadInstallId(): Promise<string> {
+  return run(async (db) => {
+    const stored = await db.get('state', 'installId')
+    if (typeof stored === 'string') return stored
+    const created = crypto.randomUUID()
+    await db.put('state', created, 'installId')
+    return created
+  })
 }
 
 /** Whatever is stored; missing parts are null or empty. */

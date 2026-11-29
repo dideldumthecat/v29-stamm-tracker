@@ -6,6 +6,8 @@ import { addDiagnostic, loadDiagnostics, removeDiagnostics, save } from '@/persi
 import { createEntry, record } from '@/diagnostics/record'
 import { sendDiagnostics, startDiagnosticsSending } from '@/diagnostics/send'
 import { restartWith, signedOut } from './storeSetup'
+import { oldestPendingAgeMin } from '@/stores/sync'
+import type { Event } from '@v29/shared/contract'
 
 // Pass-through spy: tests can check what reaches IndexedDB.
 vi.mock('@/persistence/database', async (importOriginal) => {
@@ -68,6 +70,7 @@ describe('timber item store: sync', () => {
       pending_entries: 2,
       pending_events: 3,
       pending_photos: 0,
+      oldest_pending_age_min: 0,
     })
     expect(record).toHaveBeenCalledWith(
       'info',
@@ -345,5 +348,21 @@ describe('timber item store: automatic refresh', () => {
     await store.refresh()
     await syncing
     expect(download).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('age of the oldest pending entry', () => {
+  const at = (recorded_at: string) => ({ recorded_at }) as Event
+  const now = Date.parse('2026-11-29T10:00:00.000Z')
+
+  it('counts the minutes since the oldest event, whatever the order of the queue', () => {
+    const queue = [at('2026-11-29T09:30:00.000Z'), at('2026-11-29T07:00:00.000Z')]
+    expect(oldestPendingAgeMin(queue, now)).toBe(180)
+  })
+
+  it('is null for an empty queue or an unreadable time, and never negative', () => {
+    expect(oldestPendingAgeMin([], now)).toBeNull()
+    expect(oldestPendingAgeMin([at('nonsense')], now)).toBeNull()
+    expect(oldestPendingAgeMin([at('2026-11-29T10:05:00.000Z')], now)).toBe(0)
   })
 })
