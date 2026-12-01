@@ -8,11 +8,23 @@ import { sendDiagnostics } from '@/diagnostics/send'
 import { withAttributeDefaults } from '@v29/shared/itemRoles'
 import { SYNC_TIMEOUT_MS } from '@/config/constants'
 
+/**
+ * tag_already_taken: another item already holds the tag, a duplicate capture; what this device recorded on it is gone.
+ * attribute_not_visible: a value for an attribute the group does not see; the item stays, only that value is gone.
+ */
+export type RejectedEntry =
+  | { reason: 'tag_already_taken'; tagNumber: string; isBeam: boolean }
+  | {
+      reason: 'attribute_not_visible'
+      attributeName: string
+      tagNumber: string | null
+      isBeam: boolean
+    }
+
 // A type, not an interface: it travels as router history state, which needs an index signature.
 export type SyncResult = {
   transferred: number
-  /** Tags another item already holds: a duplicate capture, what this device recorded on it is gone. */
-  rejected: { tagNumber: string; isBeam: boolean }[]
+  rejected: RejectedEntry[]
   /** Only set if photos were waiting. Failed ones stay on the device; errorStatus is the first failure's (ApiError). */
   photos?: { uploaded: number; failed: number; errorStatus: number | null }
   /** The user cancelled: during the data phase nothing changed, during the photos the rest stays pending. */
@@ -255,15 +267,32 @@ export function createSync({
         .map((event) => event.timber_item_id),
     )
     const duplicateTags = (response?.rejected ?? [])
+      .filter((entry) => entry.reason === 'tag_already_taken')
       .filter((entry) => rejectedItems.has(entry.timber_item_id))
       .map((entry) => entry.tag_number)
     // Read before the queue changes: afterwards the rejected items are gone.
     const rejected: SyncResult['rejected'] = [...new Set(duplicateTags)].map((tagNumber) => ({
+      reason: 'tag_already_taken',
       tagNumber,
       isBeam: items.value.some(
         (item) => rejectedItems.has(item.id) && item.tag_number === tagNumber && item.parent_id,
       ),
     }))
+    // One message per value, however often it was recorded; the item is still there to tell stem from beam.
+    const hiddenValues = new Map<string, RejectedEntry>()
+    for (const entry of response?.rejected ?? []) {
+      if (entry.reason === 'attribute_not_visible') {
+        hiddenValues.set(`${entry.timber_item_id}/${entry.attribute_id}`, {
+          reason: entry.reason,
+          attributeName:
+            snapshot.value.attributes.find((attribute) => attribute.id === entry.attribute_id)
+              ?.name ?? 'Unbekanntes Merkmal',
+          tagNumber: entry.tag_number,
+          isBeam: items.value.some((item) => item.id === entry.timber_item_id && item.parent_id),
+        })
+      }
+    }
+    rejected.push(...hiddenValues.values())
     // Later events on a rejected item would only be rejected with it next time.
     await downloadSnapshot({
       isDone: (event) =>

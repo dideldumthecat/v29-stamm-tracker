@@ -105,7 +105,7 @@ describe('timber item store: sync', () => {
 
     expect(await store.sync()).toEqual({
       transferred: 1,
-      rejected: [{ tagNumber: '123', isBeam: false }],
+      rejected: [{ reason: 'tag_already_taken', tagNumber: '123', isBeam: false }],
     })
     expect(store.events).toEqual([])
     expect(store.findByTag('123-A')).toBeUndefined()
@@ -140,6 +140,51 @@ describe('timber item store: sync', () => {
 
     expect(await store.sync()).toEqual({ transferred: 1, rejected: [] })
     expect(store.events).toEqual([])
+  })
+
+  it('drops a value the server rejected as not visible, keeps the item and names it once', async () => {
+    const store = useTimberItemStore()
+    const beam = store.findByTag('789-A')!
+    const stem = store.createTimberItem(9)
+    store.recordAttribute(beam.id, attributeId('Holzart'), 'oak')
+    store.recordAttribute(beam.id, attributeId('Holzart'), 'beech')
+    store.recordAttribute(stem.id, attributeId('Holzart'), 'oak')
+    const sent = [...store.events]
+    const [first, second, third] = sent.filter((event) => event.type === 'attribute_recorded')
+    const answer = (event: Event, tag: string | null) => ({
+      event_id: event.id,
+      timber_item_id: event.timber_item_id,
+      tag_number: tag,
+      attribute_id: attributeId('Holzart'),
+      reason: 'attribute_not_visible' as const,
+    })
+    vi.spyOn(api, 'sync').mockResolvedValue({
+      accepted_event_ids: sent
+        .filter((event) => event.type !== 'attribute_recorded')
+        .map((e) => e.id),
+      rejected: [answer(first!, '789-A'), answer(second!, '789-A'), answer(third!, null)],
+    })
+    vi.spyOn(api, 'loadSnapshot').mockResolvedValue(api.initialSnapshot())
+
+    expect(await store.sync()).toEqual({
+      transferred: 1,
+      rejected: [
+        {
+          reason: 'attribute_not_visible',
+          attributeName: 'Holzart',
+          tagNumber: '789-A',
+          isBeam: true,
+        },
+        {
+          reason: 'attribute_not_visible',
+          attributeName: 'Holzart',
+          tagNumber: null,
+          isBeam: false,
+        },
+      ],
+    })
+    expect(store.events).toEqual([])
+    expect(store.findByTag('789-A')).toBeDefined()
   })
 
   it('drops an item voided on the server and frees the letter of a voided beam', async () => {

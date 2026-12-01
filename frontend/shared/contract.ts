@@ -166,14 +166,26 @@ export interface SyncResponse {
  * - The item was created with that tag (its first tag_assigned in the request) – a duplicate capture.
  *   All events of that item and of its beams in the request are rejected.
  * - Any later tag_assigned (new plaque, corrected typo): only that event is rejected, the item keeps its previous tag.
+ *
+ * attribute_not_visible: an attribute_recorded for an attribute the user's group does not see (hidden_attribute_ids
+ * of the snapshot). Only that event is rejected; the item stays. Events the server stored already are never rejected.
  */
-export interface RejectedEvent {
-  event_id: Uuid
-  timber_item_id: Uuid
-  /** The tag that is taken; for beams of a rejected item the tag of that item. */
-  tag_number: string
-  reason: 'tag_already_taken'
-}
+export type RejectedEvent =
+  | {
+      event_id: Uuid
+      timber_item_id: Uuid
+      /** The tag that is taken; for beams of a rejected item the tag of that item. */
+      tag_number: string
+      reason: 'tag_already_taken'
+    }
+  | {
+      event_id: Uuid
+      timber_item_id: Uuid
+      /** The current tag of the item (from the request or the server); null if it has none. */
+      tag_number: string | null
+      attribute_id: Uuid
+      reason: 'attribute_not_visible'
+    }
 
 interface EventBase {
   /** Generated on the device (crypto.randomUUID()). */
