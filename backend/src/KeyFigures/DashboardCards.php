@@ -45,6 +45,8 @@ final class DashboardCards
         }
         $rm = static fn (iterable $stems): float => array_sum(array_map(static fn (Measures $stem) => $volumes['share'][$stem->id] ?? 0.0, [...$stems]));
         $open = $totals->stems - $totals->processed();
+        $rmProcessed = $rm($processed);
+        $rmStacked = array_sum($volumes['stacked']);
         $openRm = $rm(array_filter($pieces->stems(), static fn (Measures $stem) => !isset($processed[$stem->id])));
         $tempo = self::tempo($processed, $pieces, $volumes['share'], $now);
 
@@ -63,10 +65,10 @@ final class DashboardCards
                 [] === $volumes['stacked'] ? null : implode(' + ', array_map(static fn (float $volume) => self::decimal($volume, 2), $volumes['stacked'])).' Rm',
                 $rmLeftOut),
             self::card('stems_processed', 'Bearbeitet', self::count($totals->processed()), self::stems($totals->processed()),
-                ($totals->stems > 0 ? self::percent($totals->processed() / $totals->stems).' % ' : '').'≈ '.self::decimal($rm($processed), 2).' Rm',
-                \sprintf('%s Bearbeitet sind außerdem Stämme mit Häkchen bei %s. Anteil: Bearbeitet ÷ Gepoltert. %s Rm bearbeitet ist die Summe über die bearbeiteten Stämme.', $sawnRule, $unsawableName, $rmRule),
+                $totals->stems > 0 ? self::percent($totals->processed() / $totals->stems).' % der gepolterten' : null,
+                \sprintf('%s Bearbeitet sind außerdem Stämme mit Häkchen bei %s. Anteil: Bearbeitet ÷ Gepoltert.', $sawnRule, $unsawableName),
                 \sprintf('%d %s + %d %s; %d ÷ %d Stämme', $totals->sawnStems, $sawnState, $totals->unsawableStems, $unsawableState, $totals->processed(), $totals->stems),
-                $rmLeftOut),
+                null),
             self::card('stems_unsawable', $unsawableName, self::count($totals->unsawableStems), self::stems($totals->unsawableStems),
                 $totals->processed() > 0 ? self::percent($totals->unsawableStems / $totals->processed()).' % der bearbeiteten' : null,
                 \sprintf('Stämme mit Häkchen bei %s, die nicht gesägt sind. Anteil: %s ÷ Bearbeitet.', $unsawableName, $unsawableName),
@@ -77,13 +79,18 @@ final class DashboardCards
                 \sprintf('Summe über alle bearbeiteten Stämme, je Stamm %s', KeyFigures::roundWoodFormula($names)),
                 \sprintf('%s fm %s + %s fm %s', self::decimal($roundSawn, 2), $sawnState, self::decimal($roundUnsawable, 2), $unsawableState),
                 KeyFigures::PRELIMINARY.KeyFigures::leftOut($totals->noRoundWood, 'bearbeiteter Stamm', 'bearbeitete Stämme', 'Durchmesser oder Länge')),
+            self::card('rm_processed', 'Rm bearbeitet', self::decimal($rmProcessed, 2), 'Rm',
+                $rmStacked > 0 ? self::percent($rmProcessed / $rmStacked).' % der gepolterten Rm' : null,
+                \sprintf('Summe der anteiligen Rm über die bearbeiteten Stämme. Anteil: Rm bearbeitet ÷ Rm gepoltert. Bearbeitet wie in der Karte Bearbeitet: gesägt oder Häkchen bei %s. %s', $unsawableName, $rmRule),
+                $rmStacked > 0 ? \sprintf('%s Rm ÷ %s Rm', self::decimal($rmProcessed, 2), self::decimal($rmStacked, 2)) : null,
+                $rmLeftOut,
+                startsRow: true),
             self::card('tempo', 'Tempo', null === $tempo ? self::NONE : self::decimal($tempo['stems'], 1), null === $tempo ? null : 'Stämme / Woche',
                 null === $tempo ? null : '≈ '.self::decimal($tempo['rm'], 2).' Rm / Woche',
                 \sprintf('Bearbeitete Stämme der letzten %d abgeschlossenen Kalenderwochen ÷ %d, die aktuelle Woche zählt nicht. Gibt es seit der ersten Bearbeitung weniger abgeschlossene Wochen, dann über diese. Rm pro Woche: die anteiligen Rm derselben Stämme ÷ dieselben Wochen.', self::TEMPO_WEEKS, self::TEMPO_WEEKS),
                 null === $tempo ? null : \sprintf('%d %s ÷ %s; %s Rm ÷ %s', $tempo['processed'], self::stems($tempo['processed']), $tempo['weeks'], self::decimal($tempo['processed_rm'], 2), $tempo['weeks']),
                 \sprintf('Ein Stamm zählt in der Kalenderwoche (Montag bis Sonntag, Zeitzone Europe/Berlin), in der %s oder %s zum ersten Mal auf Ja gesetzt wurde; sonst in der Woche, in der sein erster Balken angelegt bzw. %s erfasst wurde. Ein Datum nach der aktuellen Woche zählt in der aktuellen. Ohne abgeschlossene Woche gibt es kein Tempo. %s%s',
-                    $names['sawn'], $unsawableName, $names['sawn_cross_section'], $rmRule, $rmLeftOut ? ' '.$rmLeftOut : ''),
-                startsRow: true),
+                    $names['sawn'], $unsawableName, $names['sawn_cross_section'], $rmRule, $rmLeftOut ? ' '.$rmLeftOut : '')),
             self::card('supply', 'Vorrat reicht bis ca.', self::supplyWeek($open, $tempo['stems'] ?? null, $now), null,
                 \sprintf('%s %s ≈ %s Rm offen', self::count($open), self::stems($open), self::decimal($openRm, 2)),
                 'Heute + offene Stämme ÷ Tempo in Wochen, davon die Kalenderwoche. Offen: Gepoltert − Bearbeitet.',

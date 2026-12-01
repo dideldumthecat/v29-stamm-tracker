@@ -68,9 +68,10 @@ describe('dashboard', () => {
     expect(sectionOf(wrapper, 'Rundholz').get('p').text()).toBe('In Stämmen und Raummetern (Rm)')
     expect(cells(wrapper, 'Rundholz')).toEqual([
       'Gepoltert 5 Stämme 10,00 Rm',
-      'Bearbeitet 4 Stämme 80,0 % ≈ 10,00 Rm',
+      'Bearbeitet 4 Stämme 80,0 % der gepolterten',
       'Nicht sägbar 1 Stamm 25,0 % der bearbeiteten',
       'Rundholz bearbeitet 1,12 fm 4 bearbeitete Stämme',
+      'Rm bearbeitet 10,00 Rm 100,0 % der gepolterten Rm',
       'Tempo 1,5 Stämme / Woche ≈ 3,75 Rm / Woche',
       'Vorrat reicht bis ca. KW 48 1 Stamm ≈ 0,00 Rm offen',
     ])
@@ -87,7 +88,7 @@ describe('dashboard', () => {
     const card = (heading: string, label: string) =>
       cardsOf(wrapper, heading).find((card) => card.get('dt').text() === label)!
 
-    expect(card('Rundholz', 'Tempo').classes()).toContain('sm:col-start-1')
+    expect(card('Rundholz', 'Rm bearbeitet').classes()).toContain('sm:col-start-1')
     expect(
       cardsOf(wrapper, 'Rundholz').filter((card) => card.classes('sm:col-start-1')),
     ).toHaveLength(1)
@@ -116,7 +117,7 @@ describe('dashboard', () => {
           value: '1.300',
           secondary: null,
         },
-        { ...roundWood.cards[4]!, value: '–', unit: null, secondary: null },
+        { ...roundWood.cards[5]!, value: '–', unit: null, secondary: null },
       ],
     }
     const { wrapper } = await open((api) =>
@@ -167,7 +168,7 @@ describe('dashboard', () => {
     api.failDashboard(false)
     await wrapper.get('[role=alert] button').trigger('click')
     await flushPromises()
-    expect(cells(wrapper, 'Rundholz')).toHaveLength(6)
+    expect(cells(wrapper, 'Rundholz')).toHaveLength(7)
   })
 
   describe('stems by diameter', () => {

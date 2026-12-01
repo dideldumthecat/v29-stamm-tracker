@@ -67,11 +67,28 @@ class DashboardCardsTest extends TestCase
 
         self::assertSame(['8', 'Stämme', '13,00 Rm'], [$cards['stems_total']['value'], $cards['stems_total']['unit'], $cards['stems_total']['secondary']], 'Gepoltert without ≈');
         self::assertSame('10,00 + 3,00 Rm', $cards['stems_total']['inserted']);
-        self::assertSame('37,5 % ≈ 5,00 Rm', $cards['stems_processed']['secondary'], 'two quarters of p1; stem 6 adds no Rm');
+        self::assertSame('37,5 % der gepolterten', $cards['stems_processed']['secondary'], 'no Rm any more');
+        self::assertNull($cards['stems_processed']['note']);
+        self::assertSame(['5,00', 'Rm', '38,5 % der gepolterten Rm', '5,00 Rm ÷ 13,00 Rm'], [$cards['rm_processed']['value'], $cards['rm_processed']['unit'], $cards['rm_processed']['secondary'], $cards['rm_processed']['inserted']], 'two quarters of p1; stem 6 adds no Rm');
+        self::assertSame($cards['stems_total']['note'], $cards['rm_processed']['note']);
         self::assertSame('5 Stämme ≈ 8,00 Rm offen', $cards['supply']['secondary']);
         self::assertSame('Bei den Rm zählen nicht mit: 1 Polter ohne erfasste Raummeter (1 Stamm) und 2 Stämme ohne Polter.', $cards['stems_total']['note']);
         self::assertStringEndsWith('Bei den Rm zählen nicht mit: 1 Polter ohne erfasste Raummeter (1 Stamm) und 2 Stämme ohne Polter.', $cards['supply']['note']);
         self::assertSame(['1', 'Stamm', '33,3 % der bearbeiteten'], [$cards['stems_unsawable']['value'], $cards['stems_unsawable']['unit'], $cards['stems_unsawable']['secondary']]);
+    }
+
+    public function testRmProcessedStartsTheSecondRowAndHasNoShareWithoutStackedRm(): void
+    {
+        $cards = self::cards([self::stem('1', 'p2', sawnAt: '2026-11-10 UTC')]);
+
+        self::assertSame(['stems_total', 'stems_processed', 'stems_unsawable', 'round_wood', 'rm_processed', 'tempo', 'supply'], array_slice(array_keys($cards), 0, 7));
+        self::assertSame(['0,00', 'Rm', null, null, true], [$cards['rm_processed']['value'], $cards['rm_processed']['unit'], $cards['rm_processed']['secondary'], $cards['rm_processed']['inserted'], $cards['rm_processed']['starts_row']]);
+        self::assertSame([false, false, false, false], array_map(static fn (string $key) => $cards[$key]['starts_row'], ['stems_total', 'stems_processed', 'stems_unsawable', 'round_wood']));
+    }
+
+    public function testProcessedHasNoSecondLineWithoutStems(): void
+    {
+        self::assertNull(self::cards([])['stems_processed']['secondary']);
     }
 
     public function testAStemCountsInTheWeekItWasFirstProcessed(): void
@@ -91,7 +108,7 @@ class DashboardCardsTest extends TestCase
         self::assertSame('Stämme / Woche', $cards['tempo']['unit']);
         self::assertSame('≈ 3,75 Rm / Woche', $cards['tempo']['secondary']);
         self::assertSame('3 Stämme ÷ 2 Wochen (KW 45–46); 7,50 Rm ÷ 2 Wochen (KW 45–46)', $cards['tempo']['inserted']);
-        self::assertTrue($cards['tempo']['starts_row']);
+        self::assertFalse($cards['tempo']['starts_row']);
     }
 
     public function testTheTempoTakesTheLastFourCompletedWeeks(): void

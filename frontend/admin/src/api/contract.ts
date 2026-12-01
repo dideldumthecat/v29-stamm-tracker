@@ -137,7 +137,7 @@ export interface DashboardCard {
   value: string
   /** "Stämme / Woche", "%", "m³"; null = none */
   unit: string | null
-  /** Second line, formatted by the server: "50,0 % ≈ 25,76 Rm"; null = none */
+  /** Second line, formatted by the server: "50,0 %", "≈ 3,75 Rm / Woche"; null = none */
   secondary: string | null
   /** Colour square before the label as on the page "Polter"; null = none */
   marker: 'large' | 'small' | null
