@@ -4,7 +4,7 @@ import { ExternalLinkIcon } from '@lucide/vue'
 import type { PileCardSection } from '@/api/contract'
 
 import InfoPopover from '@/components/InfoPopover.vue'
-import { formatTwoDecimals, numberParts } from '@/keyFigures'
+import { formatTwoDecimals, LINE_PART_CLASSES, numberParts } from '@/keyFigures'
 import { progressText, stemsText } from '@/pileCard'
 import { formatVolume, mapUrl } from '@/piles'
 
@@ -167,11 +167,10 @@ const figures = computed(() => {
                 {{ figure.value }}<span class="text-base font-medium">&nbsp;{{ figure.unit }}</span>
               </template>
             </dd>
-            <!-- Numbers bold and large, the words between them small, as on the dashboard cards -->
-            <dd v-if="figure.secondary" class="text-xl leading-none font-bold tabular-nums">
+            <!-- One small size for the whole line, 20 px high like the large type it had before: numbers bold, a unit right behind a number in the same colour, the rest grey -->
+            <dd v-if="figure.secondary" class="text-sm leading-5 tabular-nums">
               <template v-for="(part, index) in numberParts(figure.secondary)" :key="index">
-                <span v-if="part.number">{{ part.text }}</span>
-                <span v-else class="text-sm font-medium">{{ part.text }}</span>
+                <span :class="LINE_PART_CLASSES[part.kind]">{{ part.text }}</span>
               </template>
             </dd>
           </div>

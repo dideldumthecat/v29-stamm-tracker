@@ -2,7 +2,7 @@
 import type { DashboardCard, DashboardCardsSection } from '@/api/contract'
 
 import FigureInfo from '@/components/FigureInfo.vue'
-import { numberParts } from '@/keyFigures'
+import { LINE_PART_CLASSES, numberParts } from '@/keyFigures'
 
 /**
  * A section of cards on the dashboard ("Rundholz", "Schnittholz"): heading, description and the cards in a grid (four columns on wide
@@ -66,11 +66,10 @@ const result = (card: DashboardCard) => `${card.value}${card.unit ? ` ${card.un
           <template v-else>{{ card.value }}</template>
           <span v-if="card.unit" class="text-base font-medium">&nbsp;{{ card.unit }}</span>
         </dd>
-        <!-- Numbers bold and large, the words between them small, as in the design -->
-        <dd v-if="card.secondary" class="text-xl leading-none font-bold tabular-nums">
+        <!-- One small size for the whole line, 20 px high like the large type it had before: numbers bold, a unit right behind a number in the same colour, the rest grey -->
+        <dd v-if="card.secondary" class="text-sm leading-5 tabular-nums">
           <template v-for="(part, index) in numberParts(card.secondary)" :key="index">
-            <span v-if="part.number">{{ part.text }}</span>
-            <span v-else class="text-sm font-medium">{{ part.text }}</span>
+            <span :class="LINE_PART_CLASSES[part.kind]">{{ part.text }}</span>
           </template>
         </dd>
       </div>

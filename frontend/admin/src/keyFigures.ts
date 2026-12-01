@@ -34,10 +34,28 @@ export const formatTwoDecimals = (value: number) => total.format(value)
 /** One decimal, German comma: 40.5 → "40,5". Beams per stem of the dashboard and averages of the pile cards. */
 export const formatOneDecimal = (value: number) => oneDecimal.format(value)
 
-/** "50,0 % ≈ 25,76 Rm" → the numbers ("50,0", "25,76") and the text between them, so that a card can set the numbers apart. */
-export function numberParts(text: string): { text: string; number: boolean }[] {
-  return text
-    .split(/(\d[\d.,]*\d|\d)/)
-    .filter((part) => part !== '')
-    .map((part) => ({ text: part, number: /^\d/.test(part) }))
+export type LinePart = { text: string; kind: 'number' | 'unit' | 'text' }
+
+// The units the server writes in the second line of a card. One that is not in the list stays grey text.
+const NUMBER_WITH_UNIT = /(\d[\d.,]*\d|\d)(\s*(?:%|Rm|fm|m³)(?![\p{L}\d]))?/gu
+
+/** How the parts of the second line of a card look: the numbers bold, a unit right behind a number in the colour of the number, the rest grey. */
+export const LINE_PART_CLASSES: Record<LinePart['kind'], string> = {
+  number: 'font-bold text-ink',
+  unit: 'font-normal text-ink',
+  text: 'font-normal text-mute',
+}
+
+/** "50,0 % ≈ 25,76 Rm" → "50,0" (number), " %" (unit), " ≈ " (text), "25,76" (number), " Rm" (unit), so that a card can set them apart. */
+export function numberParts(line: string): LinePart[] {
+  const parts: LinePart[] = []
+  let end = 0
+  for (const match of line.matchAll(NUMBER_WITH_UNIT)) {
+    if (match.index > end) parts.push({ text: line.slice(end, match.index), kind: 'text' })
+    parts.push({ text: match[1]!, kind: 'number' })
+    if (match[2]) parts.push({ text: match[2], kind: 'unit' })
+    end = match.index + match[0].length
+  }
+  if (end < line.length) parts.push({ text: line.slice(end), kind: 'text' })
+  return parts
 }
