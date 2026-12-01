@@ -59,30 +59,61 @@ describe('pile card', () => {
     ])
   })
 
-  it('shows the beams by size and the sawn timber as three figures under "Ausbeute"', () => {
+  it('shows the beams by size with their share and the sawn timber as three white figures under "Ausbeute"', () => {
     const wrapper = show(fiveWeeks)
 
     const figures = wrapper.findAll('[data-yield] dl > div')
     expect(figures.map(figureText)).toEqual([
-      ['14×14 (groß)', '11Stück'],
-      ['10×14 (klein)', '5Stück'],
-      ['Schnittholz', '1,29fm'],
+      ['14×14 (groß)', '11\u00a0Balken'],
+      ['10×14 (klein)', '5\u00a0Balken'],
+      ['Schnittholz', '1,29\u00a0fm'],
     ])
-    expect(figures.map((figure) => figure.classes())).toEqual([
-      expect.arrayContaining(['bg-beam-large']),
-      expect.arrayContaining(['bg-beam-small']),
-      expect.arrayContaining(['bg-paper', 'border-line']),
+    for (const figure of figures) {
+      expect(figure.classes()).toEqual(expect.arrayContaining(['bg-paper', 'border-line']))
+      expect(figure.classes().filter((name) => name.startsWith('bg-beam'))).toEqual([])
+    }
+  })
+
+  it('marks the sizes with the colours of the dashboard columns, but not the sawn timber', () => {
+    const figures = show(fiveWeeks).findAll('[data-yield] dl > div')
+
+    expect(figures.map((figure) => figure.find('dt span[aria-hidden]').exists())).toEqual([
+      true,
+      true,
+      false,
+    ])
+    expect(figures[0]!.get('dt span[aria-hidden]').classes()).toEqual(
+      expect.arrayContaining(['size-2.5', 'bg-beam-large']),
+    )
+    expect(figures[1]!.get('dt span[aria-hidden]').classes()).toEqual(
+      expect.arrayContaining(['size-2.5', 'bg-beam-small']),
+    )
+  })
+
+  it('names the share of each size among the sawn beams, rounded to whole percent; the sawn timber has none', () => {
+    const shares = (section: PileCardSection) =>
+      show(section)
+        .findAll('[data-yield] dl > div')
+        .map((figure) => figure.findAll('dd')[1]?.text() ?? null)
+
+    expect(shares(fiveWeeks)).toEqual(['69 % der Balken', '31 % der Balken', null]) // 68,75 and 31,25
+    expect(shares(manyBeams)).toEqual(['75 % der Balken', '25 % der Balken', null]) // 74,7 and 25,3
+    expect(shares({ ...fiveWeeks, beams: { large: 1, small: 2 } })).toEqual([
+      '33 % der Balken',
+      '67 % der Balken',
+      null,
     ])
   })
 
-  it('shows 0 beams and a dash for the sawn timber of a pile without a sawn stem', () => {
+  it('shows 0 beams without a share and a dash for the sawn timber of a pile without a sawn stem', () => {
     const figures = show(empty).findAll('[data-yield] dl > div')
 
     expect(figures.map(figureText)).toEqual([
-      ['14×14 (groß)', '0Stück'],
-      ['10×14 (klein)', '0Stück'],
+      ['14×14 (groß)', '0\u00a0Balken'],
+      ['10×14 (klein)', '0\u00a0Balken'],
       ['Schnittholz', '–'],
     ])
+    expect(figures.map((figure) => figure.findAll('dd').length)).toEqual([1, 1, 1])
     expect(figures[2]!.get('[role=img]').attributes('aria-label')).toBe('nicht berechenbar')
   })
 

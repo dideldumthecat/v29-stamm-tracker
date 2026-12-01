@@ -4,7 +4,7 @@ import { ExternalLinkIcon } from '@lucide/vue'
 import type { PileCardSection } from '@/api/contract'
 
 import InfoPopover from '@/components/InfoPopover.vue'
-import { formatTwoDecimals } from '@/keyFigures'
+import { formatTwoDecimals, numberParts } from '@/keyFigures'
 import { progressText, stemsText } from '@/pileCard'
 import { formatVolume, mapUrl } from '@/piles'
 
@@ -18,32 +18,41 @@ const notesOpen = ref(false)
 const map = computed(() => mapUrl(props.section))
 const progress = computed(() => props.section.progress)
 const processed = computed(() => progress.value.sawn + progress.value.not_sawable)
-/** The three figures of "Ausbeute"; the surfaces of the beams are the colours of the columns of the weekly chart on the dashboard. */
+/**
+ * The three figures of "Ausbeute", all white tiles. The squares before the sizes are the legend of the weekly charts on the dashboard
+ * (the colours of their columns); the line below the number is the share of the size among the sawn beams.
+ */
 const figures = computed(() => {
   const beams = props.section.beams
   const sawnTimber = props.section.sawn_timber_m3
   const labels = props.section.size_labels
+  const total = beams.large + beams.small
+  const share = (count: number) =>
+    total === 0 ? null : `${Math.round((count / total) * 100)} % der Balken`
   return [
     {
       key: 'large',
       label: labels.large,
+      marker: 'bg-beam-large',
       value: beams.large,
-      unit: 'Stück',
-      surface: 'border-transparent bg-beam-large text-paper',
+      unit: 'Balken',
+      secondary: share(beams.large),
     },
     {
       key: 'small',
       label: labels.small,
+      marker: 'bg-beam-small',
       value: beams.small,
-      unit: 'Stück',
-      surface: 'border-transparent bg-beam-small',
+      unit: 'Balken',
+      secondary: share(beams.small),
     },
     {
       key: 'sawn-timber',
       label: 'Schnittholz',
+      marker: null,
       value: sawnTimber === null ? null : formatTwoDecimals(sawnTimber),
       unit: 'fm',
-      surface: 'border-line bg-paper',
+      secondary: null,
     },
   ]
 })
@@ -140,17 +149,29 @@ const figures = computed(() => {
           <div
             v-for="figure in figures"
             :key="figure.key"
-            class="max-w-[168px] min-w-0 flex-1 rounded-xl border px-5 py-4"
-            :class="figure.surface"
+            class="flex max-w-[168px] min-w-0 flex-1 flex-col gap-2.5 rounded-xl border border-line bg-paper px-5 py-[18px]"
             :data-figure="figure.key"
           >
-            <dt class="text-caption font-semibold">{{ figure.label }}</dt>
-            <dd
-              class="mt-1.5 flex items-baseline justify-end gap-1 text-[40px] leading-none font-bold tabular-nums max-sm:text-3xl"
-            >
+            <dt class="flex items-center gap-1.5 text-caption font-medium text-mute">
+              <span
+                v-if="figure.marker"
+                aria-hidden="true"
+                class="size-2.5 shrink-0"
+                :class="figure.marker"
+              />
+              {{ figure.label }}
+            </dt>
+            <dd class="text-[40px] leading-none font-bold tabular-nums max-sm:text-3xl">
               <span v-if="figure.value === null" role="img" aria-label="nicht berechenbar">–</span>
               <template v-else>
-                {{ figure.value }}<span class="text-label font-semibold">{{ figure.unit }}</span>
+                {{ figure.value }}<span class="text-base font-medium">&nbsp;{{ figure.unit }}</span>
+              </template>
+            </dd>
+            <!-- Numbers bold and large, the words between them small, as on the dashboard cards -->
+            <dd v-if="figure.secondary" class="text-xl leading-none font-bold tabular-nums">
+              <template v-for="(part, index) in numberParts(figure.secondary)" :key="index">
+                <span v-if="part.number">{{ part.text }}</span>
+                <span v-else class="text-sm font-medium">{{ part.text }}</span>
               </template>
             </dd>
           </div>
