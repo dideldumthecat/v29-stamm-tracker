@@ -12,6 +12,7 @@ use App\Entity\TimberItem;
 use App\Entity\TimberItemEvent;
 use App\Entity\User;
 use App\Projection\TimberItemProjector;
+use App\User\UserGroups;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -19,24 +20,26 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * SyncRequest → SyncResponse in frontend/shared/contract.ts. All events are checked before anything is
- * written, so an invalid request (InvalidSync) stores nothing. A taken tag is not an invalid request: only the affected events are
- * rejected (kept in rejected_syncs), the rest of the batch is stored.
+ * written, so an invalid request (InvalidSync) stores nothing. A taken tag or a value for an attribute the user's group
+ * does not see is not an invalid request: only the affected events are rejected (kept in rejected_syncs), the rest of the batch is stored.
  */
 final class SyncProcessor
 {
     private const TAG_ALREADY_TAKEN = 'tag_already_taken';
+    private const ATTRIBUTE_NOT_VISIBLE = 'attribute_not_visible';
 
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly TimberItemProjector $projector,
         private readonly LoggerInterface $logger,
+        private readonly UserGroups $groups,
     ) {
     }
 
     /**
      * @param array<mixed> $body the decoded request, not validated yet
      *
-     * @return array{accepted_event_ids: list<string>, rejected: list<array<string, string>>} SyncResponse
+     * @return array{accepted_event_ids: list<string>, rejected: list<array<string, string|null>>} SyncResponse
      *
      * @throws InvalidSync
      */
@@ -53,7 +56,7 @@ final class SyncProcessor
     /**
      * @param array<mixed> $body
      *
-     * @return array{accepted_event_ids: list<string>, rejected: list<array<string, string>>}
+     * @return array{accepted_event_ids: list<string>, rejected: list<array<string, string|null>>}
      */
     private function sync(User $user, array $body): array
     {
@@ -72,6 +75,13 @@ final class SyncProcessor
         }
 
         [$takenItems, $takenEvents] = $this->takenTags($parsed, $known);
+        $hiddenAttributes = array_flip($this->groups->hiddenAttributeIds($user));
+        $tagsHere = [];
+        foreach ($parsed as $index => $event) {
+            if (EventType::TagAssigned === $event->type && !isset($takenEvents[$index])) {
+                $tagsHere[$event->timberItemId->toRfc4122()] = $event->data['tag_number'];
+            }
+        }
         $existingItems = [];
         $new = [];
         $accepted = [];
@@ -93,6 +103,13 @@ final class SyncProcessor
             } elseif (!($existingItems[$itemId] ??= null !== $this->em->find(TimberItem::class, $event->timberItemId))) {
                 throw new InvalidSync(\sprintf('events[%d]: unknown timber item without a preceding created event.', $index));
             }
+            // Resent events are stored already and never rejected afterwards, like for taken tags.
+            if (EventType::AttributeRecorded === $event->type && !isset($known[$event->id->toRfc4122()]) && isset($hiddenAttributes[$event->data['attribute_id']])) {
+                // The current tag: the one of this request, else the one the server holds (null for an item without any).
+                $tag = $tagsHere[$itemId] ?? $this->em->find(TimberItem::class, $event->timberItemId)?->tagNumber;
+                $rejected[$index] = ['event_id' => $event->id->toRfc4122(), 'timber_item_id' => $itemId, 'tag_number' => $tag, 'attribute_id' => $event->data['attribute_id'], 'reason' => self::ATTRIBUTE_NOT_VISIBLE];
+                continue;
+            }
             $accepted[] = $event->id->toRfc4122();
             if (!isset($known[$event->id->toRfc4122()])) {
                 $known[$event->id->toRfc4122()] = true;
@@ -101,8 +118,12 @@ final class SyncProcessor
         }
 
         $this->em->wrapInTransaction(function () use ($new, $rejected, $events, $user): void {
-            if ($rejected) {
-                $this->em->persist(new RejectedSync($user, self::TAG_ALREADY_TAKEN, array_values(array_intersect_key($events, $rejected))));
+            $sentByReason = [];
+            foreach ($rejected as $index => $entry) {
+                $sentByReason[$entry['reason']][] = $events[$index];
+            }
+            foreach ($sentByReason as $reason => $sent) {
+                $this->em->persist(new RejectedSync($user, $reason, $sent));
             }
             $affected = [];
             foreach ($new as $event) {

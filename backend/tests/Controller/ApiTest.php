@@ -540,6 +540,71 @@ class ApiTest extends WebTestCase
         self::assertEquals([self::ITEM_123 => '123', $fresh => '7'], array_intersect_key($tags, [self::ITEM_123 => 1, $fresh => 1]));
     }
 
+    /** Kerstin's group sees the Holzart only. */
+    private function kerstinSeesOnlyHolzart(bool $seesAll = false): void
+    {
+        $this->em->persist($group = new UserGroup('Sägewerk', $seesAll));
+        $group->enable([$this->em->find(Attribute::class, Uuid::fromString(self::HOLZART))]);
+        $this->em->getRepository(User::class)->findOneBy(['name' => 'Kerstin'])->group = $group;
+        $this->em->flush();
+    }
+
+    public function testAValueForAnAttributeTheGroupDoesNotSeeIsRejectedAloneWhileTheRestIsAccepted(): void
+    {
+        $this->kerstinSeesOnlyHolzart();
+        $created = self::event('created', self::ITEM_123, ['parent_id' => null]);
+        $tag = self::event('tag_assigned', self::ITEM_123, ['tag_number' => '123']);
+        $hidden = self::event('attribute_recorded', self::ITEM_123, ['attribute_id' => self::HOLZFEUCHTE, 'value' => 48.5]);
+        $visible = self::event('attribute_recorded', self::ITEM_123, ['attribute_id' => self::HOLZART, 'value' => self::TRAUBENEICHE]);
+
+        $response = $this->request('POST', '/api/sync', ['events' => [$created, $hidden, $tag, $visible]], 'Kerstin');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([$created['id'], $tag['id'], $visible['id']], $response['accepted_event_ids']);
+        self::assertSame([['event_id' => $hidden['id'], 'timber_item_id' => self::ITEM_123, 'tag_number' => '123', 'attribute_id' => self::HOLZFEUCHTE, 'reason' => 'attribute_not_visible']], $response['rejected']);
+        self::assertSame(3, $this->eventCount());
+        self::assertSame([['user_id' => self::KERSTIN, 'reason' => 'attribute_not_visible', 'events' => [$hidden]]], $this->rejectedSyncs());
+        self::assertSame([self::HOLZART], array_keys($this->values(self::ITEM_123)));
+    }
+
+    public function testTheTagOfARejectedValueComesFromTheServerOrIsNullWithoutOne(): void
+    {
+        $this->syncItem123();
+        $this->kerstinSeesOnlyHolzart();
+        $onServer = self::event('attribute_recorded', self::ITEM_123, ['attribute_id' => self::HOLZFEUCHTE, 'value' => 50]);
+        $untagged = Uuid::v4()->toRfc4122();
+        $noTag = self::event('attribute_recorded', $untagged, ['attribute_id' => self::HOLZFEUCHTE, 'value' => 50]);
+
+        $response = $this->request('POST', '/api/sync', ['events' => [$onServer, self::event('created', $untagged, ['parent_id' => null]), $noTag]], 'Kerstin');
+
+        self::assertSame(['123', null], array_column($response['rejected'], 'tag_number'));
+    }
+
+    public function testAGroupThatSeesAllAttributesIsNeverRejected(): void
+    {
+        $this->kerstinSeesOnlyHolzart(seesAll: true);
+
+        $this->syncItem123();
+
+        self::assertSame(3, $this->eventCount());
+        self::assertSame([], $this->rejectedSyncs());
+    }
+
+    public function testAResentValueIsNotRejectedAfterTheGroupLostTheAttribute(): void
+    {
+        $this->syncItem123();
+        $this->kerstinSeesOnlyHolzart();
+        $stored = $this->em->getConnection()->fetchAllAssociative('SELECT id, timber_item_id, type, data, recorded_at FROM timber_item_events ORDER BY received_at');
+        $resent = array_map(static fn (array $row) => ['id' => Uuid::fromBinary($row['id'])->toRfc4122(), 'schema_version' => 1, 'type' => $row['type'], 'timber_item_id' => Uuid::fromBinary($row['timber_item_id'])->toRfc4122(), 'data' => json_decode($row['data'], true), 'recorded_at' => '2026-10-02T07:12:00.000Z'], $stored);
+
+        $response = $this->request('POST', '/api/sync', ['events' => $resent], 'Kerstin');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $response['rejected']);
+        self::assertCount(3, $response['accepted_event_ids']);
+        self::assertSame([], $this->rejectedSyncs());
+    }
+
     public function testMonthValueIsAccepted(): void
     {
         $item = Uuid::v4()->toRfc4122();

@@ -20,7 +20,7 @@ class RejectedSync
     public readonly Uuid $id;
 
     /**
-     * @param string      $reason e.g. "tag_already_taken", see SyncResponse in contract.ts
+     * @param string      $reason "tag_already_taken" or "attribute_not_visible", see SyncResponse in contract.ts
      * @param list<array> $events the rejected events exactly as the device sent them
      */
     public function __construct(
