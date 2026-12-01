@@ -56,7 +56,7 @@ class PileSectionsTest extends TestCase
         $sections = $this->sections([self::stem('1', 'p1'), self::stem('2', 'p3'), self::stem('3', 'unknown'), self::stem('4', 'p3')]);
 
         self::assertSame(['pile-p3', 'pile-p1'], array_column($sections, 'key'), 'descending by id, whatever the order of the piles');
-        self::assertSame(['Polter 2601-010200', 'Polter 2601-010145 (Krummes F)'], array_column($sections, 'label'));
+        self::assertSame(['2601-010200', '2601-010145 (Krummes F)'], array_column($sections, 'label'));
         self::assertSame([2, 1], array_column($sections, 'stems'));
         self::assertSame(51.52, $sections[1]['stacked_volume']);
     }

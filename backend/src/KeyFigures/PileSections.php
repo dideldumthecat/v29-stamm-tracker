@@ -56,7 +56,7 @@ final class PileSections
             $sections[] = [
                 'type' => 'pile',
                 'key' => 'pile-'.$pile['id'],
-                'label' => null === $pile['number'] ? $pile['label'] : 'Polter '.PileEditor::label($pile['number'], $pile['location']),
+                'label' => null === $pile['number'] ? $pile['label'] : PileEditor::label($pile['number'], $pile['location']),
                 'notes' => $this->notes($names),
                 'stems' => $totals->stems,
                 'stacked_volume' => $pile['stacked_volume'],

@@ -34,7 +34,7 @@ describe('pile card', () => {
   it('shows title, subtitle with the map link, progress of a pile', () => {
     const wrapper = show(fiveWeeks)
 
-    expect(wrapper.get('h2').text()).toBe('Polter 2601-010145 (Krummes F)')
+    expect(wrapper.get('h2').text()).toBe('2601-010145 (Krummes F)')
     expect(squeezed(wrapper.get('[data-subtitle]').text())).toBe(
       '7 Stämme · 51,52 Rm · In OpenStreetMap öffnen',
     )
@@ -323,7 +323,7 @@ describe('pile card', () => {
   it('says that an empty pile has nothing processed and shows no chart', () => {
     const wrapper = show(empty)
 
-    expect(wrapper.get('h2').text()).toBe('Polter 2601-010170 (Lindenallee)')
+    expect(wrapper.get('h2').text()).toBe('2601-010170 (Lindenallee)')
     expect(squeezed(wrapper.get('[data-subtitle]').text())).toBe('2 Stämme')
     expect(squeezed(wrapper.get('[data-progress]').text())).toBe(
       'Fortschritt0 %Noch kein Stamm verarbeitet',
@@ -357,7 +357,7 @@ describe('pile card', () => {
     const wrapper = show(fiveWeeks)
 
     await wrapper
-      .get('button[aria-label="Erklärung zeigen: Polter 2601-010145 (Krummes F)"]')
+      .get('button[aria-label="Erklärung zeigen: 2601-010145 (Krummes F)"]')
       .trigger('click')
     expect([...popup()!.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(
       fiveWeeks.notes.map((note) => note.term),

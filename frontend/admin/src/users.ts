@@ -11,7 +11,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 export const isBlocked = (user: AdminUser) => user.revoked_at !== null
 
 export const lastActiveText = (user: AdminUser) =>
-  user.last_active_at ? formatDate(user.last_active_at) : 'noch nicht'
+  user.last_active_at ? formatDate(user.last_active_at) : '–'
 
 /** What is typed in the card of a user; name, role and group are saved together with "Speichern". */
 export type UserDraft = { name: string; role: 'user' | 'admin'; groupId: string }

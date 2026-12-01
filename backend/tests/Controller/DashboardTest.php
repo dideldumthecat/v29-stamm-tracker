@@ -381,7 +381,7 @@ class DashboardTest extends WebTestCase
         $sections = $this->piles()['sections'];
 
         self::assertEqualsWithDelta(self::fixture('pile-cards-response')['sections'], $sections, 1e-9);
-        self::assertSame(['Polter 2601-010170 (Lindenallee)', 'Polter 2601-010160 (Waldweg Nord)', 'Polter 2601-010145 (Krummes F)'], array_column($sections, 'label'), 'the newest pile first');
+        self::assertSame(['2601-010170 (Lindenallee)', '2601-010160 (Waldweg Nord)', '2601-010145 (Krummes F)'], array_column($sections, 'label'), 'the newest pile first');
         self::assertSame([0, 16, 5], array_map(static fn (array $pile) => \count($pile['weeks']), $sections));
         self::assertStringNotContainsString('„', json_encode($sections, \JSON_UNESCAPED_UNICODE));
     }

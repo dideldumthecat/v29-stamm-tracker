@@ -2521,9 +2521,9 @@ test.describe('pile cards', () => {
     await expect(page.locator('h1')).toHaveText('Polter')
     await expect(page.getByText('Zuletzt angelegter Polter oben.')).toBeVisible()
     await expect(page.locator('h2')).toHaveText([
-      'Polter 2601-010170 (Lindenallee)',
-      'Polter 2601-010160 (Waldweg Nord)',
-      'Polter 2601-010145 (Krummes F)',
+      '2601-010170 (Lindenallee)',
+      '2601-010160 (Waldweg Nord)',
+      '2601-010145 (Krummes F)',
     ])
 
     // Only the pile with sixteen weeks has columns wider than their room; both charts start at the current week and scroll on their own

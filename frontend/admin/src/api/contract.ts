@@ -178,7 +178,7 @@ export interface PileCardSection {
   type: 'pile'
   /** "pile-" + option id */
   key: string
-  /** "Polter 2601-010145 (Krummes F)"; without master data the option label */
+  /** "2601-010145 (Krummes F)"; without master data the option label */
   label: string
   /** The whole calculation, one term each; the texts carry the attribute names from the database */
   notes: { term: string; text: string }[]

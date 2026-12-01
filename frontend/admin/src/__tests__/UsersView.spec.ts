@@ -64,7 +64,7 @@ describe('the table', () => {
     ])
     expect(cells(wrapper, 'Ada')).toEqual(['Ada', 'Superadmin', '12.11.2026', '20.10.2026'])
     expect(cells(wrapper, 'Chef')[1]).toBe('Admin')
-    expect(cells(wrapper, 'Chef')[2]).toBe('noch nicht')
+    expect(cells(wrapper, 'Chef')[2]).toBe('–')
     expect(cells(wrapper, 'Bruno')).toEqual(['Bruno', 'Nutzer', '13.11.2026', '22.10.2026'])
     expect(cells(wrapper, 'Cem')[0]).toBe('Cem Gesperrt')
   })

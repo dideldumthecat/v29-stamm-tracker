@@ -54,9 +54,9 @@ describe('page Polter', () => {
     expect(wrapper.get('header > p').text()).toBe('Zuletzt angelegter Polter oben.')
     expect(wrapper.get('header > p').classes()).toContain('text-mute')
     expect(wrapper.findAll('main section > div > h2').map((h2) => h2.text())).toEqual([
-      'Polter 2601-010170 (Lindenallee)',
-      'Polter 2601-010160 (Waldweg Nord)',
-      'Polter 2601-010145 (Krummes F)',
+      '2601-010170 (Lindenallee)',
+      '2601-010160 (Waldweg Nord)',
+      '2601-010145 (Krummes F)',
     ])
   })
 
