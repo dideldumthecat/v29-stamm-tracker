@@ -14,16 +14,14 @@ final class PileCards
     }
 
     /**
-     * @param \DateTimeImmutable $now decides which week is the current one
-     *
      * @return array{sections: list<array<string, mixed>>}
      *
      * @throws \RuntimeException if an attribute the figures need does not exist
      */
-    public function build(\DateTimeImmutable $now = new \DateTimeImmutable()): array
+    public function build(): array
     {
         [$measures, $names] = $this->loader->load($this->em->getRepository(TimberItem::class)->findBy(['voidedAt' => null]));
 
-        return ['sections' => $this->sections->build($measures, $this->piles->all(), $names, $now)];
+        return ['sections' => $this->sections->build($measures, $this->piles->all(), $names)];
     }
 }

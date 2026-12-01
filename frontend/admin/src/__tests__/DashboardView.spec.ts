@@ -5,6 +5,7 @@ import type {
   DashboardCardsSection,
   DashboardDiameterSection,
   DashboardResponse,
+  DashboardWeeksSection,
 } from '@/api/contract'
 import dashboardFixture from '@v29/shared/fixtures/dashboard-response.json' with { type: 'json' }
 
@@ -17,7 +18,8 @@ import { popup, pressEscape, stubBrowser } from './popup'
 const CODE = 'K7QM-4XHT-9RDP'
 const fixture = dashboardFixture as DashboardResponse
 const roundWood = fixture.sections[0] as DashboardCardsSection
-const byDiameter = fixture.sections[2] as DashboardDiameterSection
+const byDiameter = fixture.sections[4] as DashboardDiameterSection
+const weeklyStems = fixture.sections[1] as DashboardWeeksSection
 
 async function open(prepare: (api: ReturnType<typeof fakeApi>) => void = () => {}) {
   const api = fakeApi({ [CODE]: 'admin' })
@@ -62,7 +64,9 @@ describe('dashboard', () => {
     expect(wrapper.text()).toContain('Letzter Sync: 19.11.2026, 11:54')
     expect(wrapper.findAll('h2').map((h2) => h2.text())).toEqual([
       'Rundholz',
+      'Bearbeitete Stämme pro Woche',
       'Schnittholz',
+      'Gesägte Balken pro Woche',
       'Stämme nach Mittendurchmesser',
     ])
     expect(sectionOf(wrapper, 'Rundholz').get('p').text()).toBe('In Stämmen und Raummetern (Rm)')
@@ -81,6 +85,84 @@ describe('dashboard', () => {
       '10×14 (klein) 3 Balken 50 % der Balken',
       'Ausbeute 55,0 % 3 gesägte Stämme',
     ])
+  })
+
+  describe('weekly charts', () => {
+    const chartOf = (wrapper: VueWrapper, title: string) =>
+      wrapper.findAll('main > div.card').find((chart) => chart.get('h2').text() === title)!
+
+    it('stand as cards directly below the cards of their section, with the room of a row of cards', async () => {
+      const { wrapper } = await open()
+
+      const children = [...wrapper.get('main').element.children].map(
+        (child) => child.querySelector('h2')?.textContent,
+      )
+      expect(children.slice(1)).toEqual([
+        'Rundholz',
+        'Bearbeitete Stämme pro Woche',
+        'Schnittholz',
+        'Gesägte Balken pro Woche',
+        'Stämme nach Mittendurchmesser',
+      ])
+      const stems = chartOf(wrapper, 'Bearbeitete Stämme pro Woche')
+      expect(stems.classes()).toEqual(expect.arrayContaining(['card', 'mt-4']))
+      expect(stems.element.previousElementSibling!.getAttribute('aria-labelledby')).toBe(
+        'section-round_wood',
+      )
+      expect(chartOf(wrapper, 'Gesägte Balken pro Woche').classes()).toContain('mt-4')
+      expect(sectionOf(wrapper, 'Schnittholz').classes()).toContain('mt-10')
+      // no heading of their own above the card: the title is in it
+      expect(wrapper.findAll('main > section h2').map((h2) => h2.text())).toEqual([
+        'Rundholz',
+        'Schnittholz',
+        'Stämme nach Mittendurchmesser',
+      ])
+    })
+
+    it('draw the weeks over all piles from the answer', async () => {
+      const { wrapper } = await open()
+
+      const stems = chartOf(wrapper, 'Bearbeitete Stämme pro Woche')
+      expect(stems.findAll('ol > li').map((column) => column.get('.font-bold').text())).toEqual(
+        weeklyStems.weeks.map((week) => String(week.stems)),
+      )
+      expect(squeezed(stems.get('ul').text())).toBe(
+        'Gesägt oder nicht sägbar Ø 1,5 pro Woche (letzte 4 Wochen)',
+      )
+      const beams = chartOf(wrapper, 'Gesägte Balken pro Woche')
+      expect(beams.findAll('ol > li').map((column) => column.get('.font-bold').text())).toEqual([
+        '1',
+        '1',
+        '4',
+      ])
+      expect(squeezed(beams.get('ul').text())).toBe(
+        '14×14 (groß)10×14 (klein) Ø 1,0 pro Woche (letzte 4 Wochen)',
+      )
+    })
+
+    it('are left out while no stem is processed', async () => {
+      const empty = (section: DashboardWeeksSection) => ({
+        ...section,
+        weeks: [],
+        average_per_week: null,
+      })
+      const { wrapper } = await open((api) =>
+        api.setDashboard({
+          ...fixture,
+          sections: fixture.sections.map((section) =>
+            section.type === 'weekly_stems' || section.type === 'weekly_beams'
+              ? empty(section)
+              : section,
+          ),
+        }),
+      )
+
+      expect(wrapper.findAll('h2').map((h2) => h2.text())).toEqual([
+        'Rundholz',
+        'Schnittholz',
+        'Stämme nach Mittendurchmesser',
+      ])
+    })
   })
 
   it('starts a row, frames the highlighted card and marks the beam sizes as the server says', async () => {
@@ -126,7 +208,9 @@ describe('dashboard', () => {
 
     expect(wrapper.findAll('h2').map((h2) => h2.text())).toEqual([
       'Rundholz',
+      'Bearbeitete Stämme pro Woche',
       'Schnittholz',
+      'Gesägte Balken pro Woche',
       'Stämme nach Mittendurchmesser',
       'Sortieren',
     ])

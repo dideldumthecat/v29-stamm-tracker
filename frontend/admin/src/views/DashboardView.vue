@@ -10,6 +10,8 @@ import DiameterClasses from '@/components/DiameterClasses.vue'
 import LoadFailure from '@/components/LoadFailure.vue'
 import LoadingStatus from '@/components/LoadingStatus.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import WeeklyBeamsChart from '@/components/WeeklyBeamsChart.vue'
+import WeeklyStemsChart from '@/components/WeeklyStemsChart.vue'
 
 /**
  * The start page: the sections of the answer in their order, drawn by the type of the section. It knows no section or card
@@ -63,8 +65,17 @@ const openKey = ref<string | null>(null)
         :section="section"
         :class="{ 'mt-10': index > 0 }"
       />
+      <!-- A chart belongs to the cards above it: the room of a row of cards, not of a new section; nothing to draw before the first processed stem -->
+      <template v-else-if="section.type === 'weekly_stems' || section.type === 'weekly_beams'">
+        <component
+          :is="section.type === 'weekly_stems' ? WeeklyStemsChart : WeeklyBeamsChart"
+          v-if="section.weeks.length"
+          :section="section"
+          class="mt-4"
+        />
+      </template>
       <DashboardCards
-        v-else
+        v-else-if="section.type === 'cards'"
         v-model:open-key="openKey"
         :section="section"
         :class="{ 'mt-10': index > 0 }"

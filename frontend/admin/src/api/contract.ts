@@ -111,12 +111,13 @@ export interface KeyFigure {
 export interface DashboardResponse {
   /** Server time of the newest event (received_at) or photo upload (uploaded_at), whichever is later; null = neither */
   last_sync_at: string | null
-  /** In display order; today "round_wood", "sawn_timber" and "stems_by_diameter". Later work steps (sorting …) come as further sections – the administration renders sections generically, without knowing their keys */
+  /** In display order; today "round_wood", "weekly_stems", "sawn_timber", "weekly_beams" and "stems_by_diameter". Later work steps (sorting …) come as further sections – the administration renders sections generically, without knowing their keys */
   sections: DashboardSection[]
 }
 
 /** The type says how the administration renders a section; within a type it knows no key. */
-export type DashboardSection = DashboardCardsSection | DashboardDiameterSection
+export type DashboardSection =
+  DashboardCardsSection | DashboardDiameterSection | DashboardWeeksSection
 
 /** Today "round_wood" and "sawn_timber" */
 export interface DashboardCardsSection {
@@ -165,6 +166,24 @@ export interface DashboardDiameterSection {
   without_diameter: number
 }
 
+/** Processed stems ("weekly_stems") or sawn beams ("weekly_beams") per week over all piles, directly below the card section they belong to */
+export interface DashboardWeeksSection {
+  type: 'weekly_stems' | 'weekly_beams'
+  key: string
+  /** Chart title: "Bearbeitete Stämme pro Woche", "Gesägte Balken pro Woche" */
+  label: string
+  /**
+   * Monday of the ISO week (YYYY-MM-DD, Europe/Berlin), ascending, from the first week with a processed stem or a sawn beam to the current week (the last entry),
+   * empty weeks with 0; empty without either. Both sections carry the same list.
+   * large, small: sawn beams of the week by size. stems: processed stems in the week, by the rule of the card "Tempo"
+   * (first "sawn" or "unsawable" = yes, else the cross-section or the first beam); a stem without such a time counts in no week.
+   */
+  weeks: { week_start: string; large: number; small: number; stems: number }[]
+  /** Mean per week (stems for "weekly_stems", beams for "weekly_beams") over the last completed weeks by the rule of the card "Tempo", at most 4, the current week does not count; null if none */
+  average_per_week: number | null
+  size_labels: { large: string; small: string }
+}
+
 // --- GET /api/admin/pile-cards -----------------------------------------------
 
 // GET /api/admin/pile-cards – roles admin and superadmin, otherwise 403. The page "Polter" of the administration.
@@ -191,19 +210,10 @@ export interface PileCardSection {
   progress: { sawn: number; not_sawable: number; open: number }
   /** Volume of the sawn beams in fm (same definition as the m³ of the dashboard card "Gesägt gesamt"); null without a sawn stem */
   sawn_timber_m3: number | null
-  /** Labels of the two sizes, "14×14 (groß)" and "10×14 (klein)" (large: shorter side of the cross-section ≥ 12 cm) */
+  /** Sawn beams of the pile by size (large: shorter side of the cross-section ≥ 12 cm; a stem sawn whole is one beam, one without a readable cross-section counts in neither) */
+  beams: { large: number; small: number }
+  /** Labels of the two sizes, "14×14 (groß)" and "10×14 (klein)" */
   size_labels: { large: string; small: string }
-  /**
-   * Monday of the ISO week (YYYY-MM-DD, Europe/Berlin), ascending, from the first week with a processed stem or a sawn beam to the current week (the last entry),
-   * empty weeks with 0; empty without either. Both charts use this list.
-   * large, small: sawn beams of the week by size. stems: processed stems of the pile in the week, by the rule of the tempo on the dashboard
-   * (first "sawn" or "unsawable" = yes, else the cross-section or the first beam); a stem without such a time counts in no week.
-   */
-  weeks: { week_start: string; large: number; small: number; stems: number }[]
-  /** Mean beams per week over the completed weeks (the current one does not count); null if none */
-  average_per_week: number | null
-  /** Mean processed stems per week over the completed weeks, like average_per_week; null if none */
-  stems_average_per_week: number | null
 }
 
 export interface DiameterClass {

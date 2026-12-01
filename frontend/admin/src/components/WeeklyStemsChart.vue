@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { PileCardSection } from '@/api/contract'
+import type { DashboardWeeksSection } from '@/api/contract'
 
 import WeeklyColumns from '@/components/WeeklyColumns.vue'
 import { stemsChartDescription } from '@/pileCard'
 
-/** "Bearbeitete Stämme pro Woche" of a pile card: one black column per week with the number above it, lower than the one of the beams. */
-const props = defineProps<{ section: PileCardSection }>()
+/** "Bearbeitete Stämme pro Woche" on the dashboard: one black column per week with the number above it, lower than the one of the beams. */
+const props = defineProps<{ section: DashboardWeeksSection }>()
 
 const series = [{ label: 'Gesägt oder nicht sägbar', bar: 'bg-ink' }]
 const weeks = computed(() =>
@@ -19,7 +19,7 @@ const weeks = computed(() =>
     title="Bearbeitete Stämme pro Woche"
     :series="series"
     :weeks="weeks"
-    :average="section.stems_average_per_week"
+    :average="section.average_per_week"
     :description="stemsChartDescription(section)"
     :plot="106"
     :headroom="26"

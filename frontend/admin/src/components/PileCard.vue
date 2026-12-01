@@ -4,15 +4,13 @@ import { ExternalLinkIcon } from '@lucide/vue'
 import type { PileCardSection } from '@/api/contract'
 
 import InfoPopover from '@/components/InfoPopover.vue'
-import WeeklyBeamsChart from '@/components/WeeklyBeamsChart.vue'
-import WeeklyStemsChart from '@/components/WeeklyStemsChart.vue'
 import { formatTwoDecimals } from '@/keyFigures'
-import { beamTotals, progressText, stemsText } from '@/pileCard'
+import { progressText, stemsText } from '@/pileCard'
 import { formatVolume, mapUrl } from '@/piles'
 
 /**
- * The card of one pile on the page "Polter": progress and yield side by side (stacked on a phone), below them the processed stems and the sawn beams per week.
- * All numbers come from the server; the card only formats them, adds up the beams of the weeks and sizes the progress bar.
+ * The card of one pile on the page "Polter": progress and yield side by side (stacked on a phone).
+ * All numbers come from the server; the card only formats them and sizes the progress bar.
  */
 const props = defineProps<{ section: PileCardSection }>()
 
@@ -20,9 +18,9 @@ const notesOpen = ref(false)
 const map = computed(() => mapUrl(props.section))
 const progress = computed(() => props.section.progress)
 const processed = computed(() => progress.value.sawn + progress.value.not_sawable)
-/** The three figures of "Ausbeute"; the surfaces of the beams are the colours of their columns in the chart. */
+/** The three figures of "Ausbeute"; the surfaces of the beams are the colours of the columns of the weekly chart on the dashboard. */
 const figures = computed(() => {
-  const beams = beamTotals(props.section)
+  const beams = props.section.beams
   const sawnTimber = props.section.sawn_timber_m3
   const labels = props.section.size_labels
   return [
@@ -159,10 +157,5 @@ const figures = computed(() => {
         </dl>
       </div>
     </div>
-
-    <template v-if="section.weeks.length">
-      <WeeklyStemsChart :section="section" />
-      <WeeklyBeamsChart :section="section" />
-    </template>
   </section>
 </template>

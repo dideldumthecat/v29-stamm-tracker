@@ -155,7 +155,9 @@ class DashboardTest extends WebTestCase
      */
     private static function cards(array $response): array
     {
-        return array_column([...$response['sections'][0]['cards'], ...$response['sections'][1]['cards']], null, 'key');
+        $sections = array_filter($response['sections'], static fn (array $section) => 'cards' === $section['type']);
+
+        return array_column([...array_merge(...array_column($sections, 'cards'))], null, 'key');
     }
 
     /** @return array<string, mixed> the dashboard on Saturday 21 Nov 2026 (the current week is KW 47) */
@@ -175,7 +177,7 @@ class DashboardTest extends WebTestCase
         $fixture = self::fixture();
         self::assertSame($fixture['last_sync_at'], $response['last_sync_at']);
         self::assertEqualsWithDelta($fixture['sections'], $response['sections'], 1e-9);
-        self::assertSame(['round_wood', 'sawn_timber', 'stems_by_diameter'], array_column($response['sections'], 'key'));
+        self::assertSame(['round_wood', 'weekly_stems', 'sawn_timber', 'weekly_beams', 'stems_by_diameter'], array_column($response['sections'], 'key'), 'each chart directly below the cards of its section');
         $cards = self::cards($response);
         self::assertSame(['5', '4', '1'], [$cards['stems_total']['value'], $cards['stems_processed']['value'], $cards['stems_unsawable']['value']]);
         $roundSawn = M_PI / 4 * (0.40 * 0.38 + 0.34 * 0.31) * 4.1;
@@ -297,7 +299,7 @@ class DashboardTest extends WebTestCase
         $dashboard = $this->dashboard();
 
         self::assertSame(['pile-0199a000-0000-7000-8000-00000000a003', 'pile-0199a000-0000-7000-8000-00000000a002', 'pile-0199a000-0000-7000-8000-00000000a001'], array_column($cards['sections'], 'key'));
-        self::assertSame(['cards', 'cards', 'diameter_classes'], array_column($dashboard['sections'], 'type'));
+        self::assertSame(['cards', 'weekly_stems', 'cards', 'weekly_beams', 'diameter_classes'], array_column($dashboard['sections'], 'type'));
     }
 
     private function pile(string $id, string $label, int $order, string $number, ?string $location, ?string $latitude, ?string $longitude, ?string $volume): void
@@ -361,7 +363,7 @@ class DashboardTest extends WebTestCase
         return $this->build();
     }
 
-    /** @return array<string, mixed> the pile cards on Saturday 21 Nov 2026 (the current week is KW 47, from Monday 16 Nov) */
+    /** @return array<string, mixed> the pile cards */
     private function build(): array
     {
         $this->em->flush();
@@ -370,10 +372,9 @@ class DashboardTest extends WebTestCase
             $projector->project($item);
         }
         $this->em->clear();
-        $kf = new KeyFigures();
-        $cards = new PileCards($this->em, new MeasureLoader($this->em), new PileEditor($this->em), new PileSections($kf));
+        $cards = new PileCards($this->em, new MeasureLoader($this->em), new PileEditor($this->em), new PileSections(new KeyFigures()));
 
-        return $cards->build(new \DateTimeImmutable('2026-11-21 12:00:00 Europe/Berlin'));
+        return $cards->build();
     }
 
     public function testPileCardsMatchTheFixture(): void
@@ -382,26 +383,44 @@ class DashboardTest extends WebTestCase
 
         self::assertEqualsWithDelta(self::fixture('pile-cards-response')['sections'], $sections, 1e-9);
         self::assertSame(['2601-010170 (Lindenallee)', '2601-010160 (Waldweg Nord)', '2601-010145 (Krummes F)'], array_column($sections, 'label'), 'the newest pile first');
-        self::assertSame([0, 16, 5], array_map(static fn (array $pile) => \count($pile['weeks']), $sections));
+        self::assertSame([['large' => 0, 'small' => 0], ['large' => 71, 'small' => 24], ['large' => 11, 'small' => 5]], array_column($sections, 'beams'));
+        foreach ($sections as $section) {
+            self::assertSame([], array_intersect(['weeks', 'average_per_week', 'stems_average_per_week'], array_keys($section)), 'the weeks are on the dashboard');
+        }
         self::assertStringNotContainsString('„', json_encode($sections, \JSON_UNESCAPED_UNICODE));
+    }
+
+    public function testTheWeeksOfAllPilesAreAddedUpOnTheDashboard(): void
+    {
+        $this->piles();
+
+        $weeks = $this->dashboardOnSaturday()['sections'];
+
+        [$stems, $beams] = [$weeks[1], $weeks[3]];
+        self::assertSame(['weekly_stems', 'weekly_beams'], [$stems['type'], $beams['type']]);
+        self::assertCount(16, $stems['weeks'], 'from the first week of pile B (3 Aug) to the current one');
+        self::assertSame($stems['weeks'], $beams['weeks']);
+        // KW 43 (19 Oct): pile A one stem with 2 large and 2 small beams, pile B (week 11) two stems with 8 large and 1 small beam
+        self::assertSame(['week_start' => '2026-10-19', 'large' => 10, 'small' => 3, 'stems' => 3], $beams['weeks'][11]);
+        // all piles and the stem on no pile: 71 + 11 large (+ 1 sawn whole on no pile) and 24 + 5 small
+        self::assertSame([83, 29], [array_sum(array_column($beams['weeks'], 'large')), array_sum(array_column($beams['weeks'], 'small'))]);
     }
 
     /**
      * @param list<array{string, string, mixed}> $events when (UTC), the attribute key and the value, in the order they reach the server
      *
-     * @return list<array{string, int, int}> the weeks of the only pile: start, large, small
+     * @return list<array{string, int, int}> the weeks of the sawn beams on the dashboard: start, large, small
      */
     private function weeksOfAStemSawnWhole(array $events): array
     {
-        $this->pile('0199a000-0000-7000-8000-00000000a001', 'P', 10, '1', null, null, null, null);
-        $this->stem('501', ['mid_diameter_max' => 40, 'mid_diameter_min' => 40, 'length' => '4,10 m', 'source' => 'P'], '2026-10-01 08:00:00');
+        $this->stem('501', ['mid_diameter_max' => 40, 'mid_diameter_min' => 40, 'length' => '4,10 m'], '2026-10-01 08:00:00');
         foreach ($events as [$at, $key, $value]) {
             $this->event('501', EventType::AttributeRecorded, ['attribute_id' => $this->attribute[$key]->id->toRfc4122(), 'value' => $this->option[$value] ?? $value], $at);
         }
 
-        $pile = $this->build()['sections'][0];
+        $beams = $this->dashboardOnSaturday()['sections'][3];
 
-        return array_map(static fn (array $week) => [$week['week_start'], $week['large'], $week['small']], $pile['weeks']);
+        return array_map(static fn (array $week) => [$week['week_start'], $week['large'], $week['small']], $beams['weeks']);
     }
 
     public function testAStemSawnWholeCountsInTheWeekSawnWasFirstSetToYes(): void

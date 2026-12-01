@@ -2510,9 +2510,7 @@ test.describe('users', () => {
 })
 
 test.describe('pile cards', () => {
-  test('the page Polter lists the cards, newest pile first, and the arrows scroll the weekly chart', async ({
-    page,
-  }) => {
+  test('the page Polter lists the cards, newest pile first', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/admin/activity')
     await signIn(page, 'K7QM4XHT9RDP')
@@ -2525,8 +2523,38 @@ test.describe('pile cards', () => {
       '2601-010160 (Waldweg Nord)',
       '2601-010145 (Krummes F)',
     ])
+    await expect(page.getByRole('button', { name: /: nach (links|rechts) scrollen$/ })).toHaveCount(
+      0,
+    )
+  })
+})
 
-    // Only the pile with sixteen weeks has columns wider than their room; both charts start at the current week and scroll on their own
+test.describe('dashboard: weekly charts', () => {
+  test('the arrows scroll the weekly charts, each on its own', async ({ page }) => {
+    // Sixteen weeks from 3 Aug: more columns than fit in a row
+    const weeks = Array.from({ length: 16 }, (_, index) => ({
+      week_start: new Date(Date.UTC(2026, 7, 3 + index * 7)).toISOString().slice(0, 10),
+      large: 2 + (index % 5),
+      small: index % 3,
+      stems: 1 + (index % 2),
+    }))
+    await page.route('**/api/admin/dashboard', (route) =>
+      route.fulfill({
+        json: {
+          ...dashboardFixture,
+          sections: dashboardFixture.sections.map((section) =>
+            section.type === 'weekly_stems' || section.type === 'weekly_beams'
+              ? { ...section, weeks }
+              : section,
+          ),
+        },
+      }),
+    )
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/admin/')
+    await signIn(page, 'K7QM4XHT9RDP')
+    await expect(page.locator('h1')).toHaveText('Dashboard')
+
     await expect(page.getByRole('button', { name: /: nach (links|rechts) scrollen$/ })).toHaveCount(
       4,
     )

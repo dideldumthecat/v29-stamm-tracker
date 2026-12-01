@@ -101,6 +101,36 @@
       ]
     },
     {
+      "type": "weekly_stems",
+      "key": "weekly_stems",
+      "label": "Bearbeitete Stämme pro Woche",
+      "weeks": [
+        {
+          "week_start": "2026-11-02",
+          "large": 1,
+          "small": 0,
+          "stems": 1
+        },
+        {
+          "week_start": "2026-11-09",
+          "large": 0,
+          "small": 1,
+          "stems": 2
+        },
+        {
+          "week_start": "2026-11-16",
+          "large": 2,
+          "small": 2,
+          "stems": 1
+        }
+      ],
+      "average_per_week": 1.5,
+      "size_labels": {
+        "large": "14×14 (groß)",
+        "small": "10×14 (klein)"
+      }
+    },
+    {
       "type": "cards",
       "key": "sawn_timber",
       "label": "Schnittholz",
@@ -159,6 +189,36 @@
           "note": "Nur gesägte Stämme gehen ein. Als gesägt zählt ein Stamm, wenn Gesägt angehakt ist, Balken vorhanden sind oder Gesägter Querschnitt erfasst ist. Stämme mit Häkchen bei Nicht sägbar zählen nicht."
         }
       ]
+    },
+    {
+      "type": "weekly_beams",
+      "key": "weekly_beams",
+      "label": "Gesägte Balken pro Woche",
+      "weeks": [
+        {
+          "week_start": "2026-11-02",
+          "large": 1,
+          "small": 0,
+          "stems": 1
+        },
+        {
+          "week_start": "2026-11-09",
+          "large": 0,
+          "small": 1,
+          "stems": 2
+        },
+        {
+          "week_start": "2026-11-16",
+          "large": 2,
+          "small": 2,
+          "stems": 1
+        }
+      ],
+      "average_per_week": 1.0,
+      "size_labels": {
+        "large": "14×14 (groß)",
+        "small": "10×14 (klein)"
+      }
     },
     {
       "type": "diameter_classes",

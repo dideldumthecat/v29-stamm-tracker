@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { PileCardSection } from '@/api/contract'
+import type { DashboardWeeksSection } from '@/api/contract'
 
 import WeeklyColumns from '@/components/WeeklyColumns.vue'
 import { chartDescription } from '@/pileCard'
 
-/** "Gesägte Balken pro Woche" of a pile card: large below, small above, the sum above them and under it large / small. */
-const props = defineProps<{ section: PileCardSection }>()
+/** "Gesägte Balken pro Woche" on the dashboard: large below, small above, the sum above them and under it large / small. */
+const props = defineProps<{ section: DashboardWeeksSection }>()
 
 const series = computed(() => [
   { label: props.section.size_labels.large, bar: 'bg-beam-large' },

@@ -10,7 +10,7 @@ import { useScrollStart } from '@/scrollEnd'
  * A chart of columns per calendar week, stacked from one or more series (first series at the bottom), with a fixed axis.
  * Only the columns scroll, sideways, starting at the current week (the last one), with two arrows above them; the grid lines and the average stay put across the
  * whole width. Everything is drawn from the numbers of the server, the average included. "Gesägte Balken pro Woche" and "Bearbeitete Stämme pro Woche"
- * of a pile card differ only in their series and in what stands above a column.
+ * differ only in their series and in what stands above a column. A card of its own: the page places it (with the room it needs below the cards it belongs to).
  */
 const props = withDefaults(
   defineProps<{
@@ -53,10 +53,10 @@ const DASHES = '6 4'
 </script>
 
 <template>
-  <div class="mt-6 border-t border-soft pt-6">
+  <div class="card p-4 sm:p-6">
     <div class="flex items-center justify-between gap-x-6">
       <div>
-        <h3 class="text-label font-bold">{{ title }}</h3>
+        <h2 class="text-label font-bold">{{ title }}</h2>
         <ul class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-mute">
           <li v-for="entry in series" :key="entry.label" class="flex items-center gap-2">
             <span class="size-3 rounded-xs" :class="entry.bar" aria-hidden="true" />{{
@@ -75,7 +75,7 @@ const DASHES = '6 4'
                 :stroke-dasharray="DASHES"
               />
             </svg>
-            Ø {{ formatOneDecimal(average) }} pro Woche
+            Ø {{ formatOneDecimal(average) }} pro Woche (letzte 4 Wochen)
           </li>
         </ul>
       </div>
