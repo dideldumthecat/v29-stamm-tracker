@@ -1,6 +1,6 @@
 import type { AdminUser, UserRole } from '@/api/contract'
 
-import { formatDate } from '@/activity'
+import { formatAgo } from '@v29/shared/time'
 
 /** The roles as the page names them. */
 export const ROLE_LABELS: Record<UserRole, string> = {
@@ -10,8 +10,8 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 }
 export const isBlocked = (user: AdminUser) => user.revoked_at !== null
 
-export const lastActiveText = (user: AdminUser) =>
-  user.last_active_at ? formatDate(user.last_active_at) : '–'
+export const lastActiveText = (user: AdminUser, now: Date) =>
+  user.last_active_at ? formatAgo(user.last_active_at, now) : '–'
 
 /** What is typed in the card of a user; name, role and group are saved together with "Speichern". */
 export type UserDraft = { name: string; role: 'user' | 'admin'; groupId: string }

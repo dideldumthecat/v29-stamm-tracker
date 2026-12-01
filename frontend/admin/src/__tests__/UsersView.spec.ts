@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory } from 'vue-router'
 
@@ -45,9 +45,11 @@ const cells = (wrapper: VueWrapper, name: string) =>
 const lastCall = (api: Awaited<ReturnType<typeof open>>['api'], method: string) =>
   api.calls.filter((call) => call.startsWith(method)).pop()
 
+beforeEach(() => vi.setSystemTime(new Date('2026-11-14T12:00:00Z')))
 afterEach(() => {
   document.body.innerHTML = ''
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 describe('the table', () => {
@@ -62,10 +64,10 @@ describe('the table', () => {
       'Letzter Sync',
       'Angelegt',
     ])
-    expect(cells(wrapper, 'Ada')).toEqual(['Ada', 'Superadmin', '12.11.2026', '20.10.2026'])
+    expect(cells(wrapper, 'Ada')).toEqual(['Ada', 'Superadmin', 'vorgestern', '20.10.2026'])
     expect(cells(wrapper, 'Chef')[1]).toBe('Admin')
     expect(cells(wrapper, 'Chef')[2]).toBe('–')
-    expect(cells(wrapper, 'Bruno')).toEqual(['Bruno', 'Nutzer', '13.11.2026', '22.10.2026'])
+    expect(cells(wrapper, 'Bruno')).toEqual(['Bruno', 'Nutzer', 'gestern', '22.10.2026'])
     expect(cells(wrapper, 'Cem')[0]).toBe('Cem Gesperrt')
   })
 

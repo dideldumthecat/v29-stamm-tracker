@@ -52,7 +52,7 @@ export const snapshotFixture: Snapshot = {
 }
 
 /** Day and time of the stem's photos as the gallery shows them (the first by its capture time, the second by its recording; it lies on the 31st in Berlin, on the 30th in UTC). */
-export const stemPhotoDays = ['27.10.2026, 15:05', '31.10.2026, 00:30']
+export const stemPhotoDays = ['27.10., 15:05', '31.10., 00:30']
 
 /** Photo ids of the stem, the first of them is uploaded, the second is not. */
 export const stemPhotos = [

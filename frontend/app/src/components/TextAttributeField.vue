@@ -2,7 +2,7 @@
 import { computed, useId } from 'vue'
 import type { Attribute, AttributeValueRecord } from '@/stores/timberItems'
 import AttributeField from '@/components/AttributeField.vue'
-import { formatDateTime } from '@/utils/date'
+import { formatRecent } from '@v29/shared/time'
 
 /**
  * Text attribute. Without `is_series`: one value, locked once recorded (like choice).
@@ -61,7 +61,7 @@ function onInput(event: Event) {
         <span class="text-caption text-mute">{{
           inherited
             ? 'Vom Stamm geerbt'
-            : `${formatDateTime(record.recorded_at)} · ${userName(record.user_id)}`
+            : `${formatRecent(record.recorded_at)} · ${userName(record.user_id)}`
         }}</span>
       </div>
     </div>

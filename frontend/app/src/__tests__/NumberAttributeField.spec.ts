@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import NumberAttributeField from '@/components/NumberAttributeField.vue'
@@ -30,14 +30,19 @@ const addButton = (wrapper: ReturnType<typeof setup>['wrapper']) =>
   wrapper.findAll('button').find((button) => button.text() === 'Hinzufügen')!
 
 describe('NumberAttributeField', () => {
-  beforeEach(() => setActivePinia(createPinia()))
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    // Fixed "today", so that the times of the recordings read the same on every day.
+    vi.setSystemTime(new Date(2026, 11, 1, 12, 0))
+  })
+  afterEach(() => vi.useRealTimers())
 
   describe('series', () => {
     it('lists earlier measurements newest first, with comma and unit', () => {
       const { wrapper } = setup()
       const text = wrapper.text()
       expect(text).toContain('48,5 %')
-      expect(text).toMatch(/16\.10\.2026, \d{2}:\d{2} · Jonas/)
+      expect(text).toMatch(/16\.10\., \d{2}:\d{2} · Jonas/)
       expect(text.indexOf('41 %')).toBeLessThan(text.indexOf('48,5 %'))
       // Append-only: never locked.
       expect(wrapper.find('input').exists()).toBe(true)
@@ -101,7 +106,7 @@ describe('NumberAttributeField', () => {
       const { wrapper, attribute } = setup({ series: false })
       expect(wrapper.find('input').exists()).toBe(false)
       expect(wrapper.text()).toContain('41 %')
-      expect(wrapper.text()).toMatch(/16\.10\.2026, \d{2}:\d{2} · Jonas/)
+      expect(wrapper.text()).toMatch(/16\.10\., \d{2}:\d{2} · Jonas/)
       expect(addButton(wrapper)).toBeUndefined()
 
       await wrapper.find(`button[aria-label="${attribute.name} ändern"]`).trigger('click')

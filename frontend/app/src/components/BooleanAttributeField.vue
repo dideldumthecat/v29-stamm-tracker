@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { CheckIcon, PencilIcon } from '@lucide/vue'
 import type { Attribute, AttributeValueRecord } from '@/stores/timberItems'
 import InactiveHint from '@/components/InactiveHint.vue'
-import { formatDateTime } from '@/utils/date'
+import { formatRecent } from '@v29/shared/time'
 
 const props = defineProps<{
   attribute: Attribute
@@ -78,7 +78,7 @@ function toggle() {
       <span v-if="current" class="text-caption text-mute">{{
         inherited
           ? 'Vom Stamm geerbt'
-          : `${formatDateTime(current.recorded_at)} · ${userName(current.user_id)}`
+          : `${formatRecent(current.recorded_at)} · ${userName(current.user_id)}`
       }}</span>
     </div>
   </section>

@@ -14,7 +14,7 @@ import type { Event } from '@v29/shared/contract'
 import { useTimberItemStore, type StoredPhoto, type SyncResult } from '@/stores/timberItems'
 import { checkForUpdateNow } from '@/composables/useUpdateCheck'
 import { formatValueLine } from '@/utils/attributeDraft'
-import { formatShortDateTime } from '@/utils/date'
+import { formatAgo, formatRecent, useNow } from '@v29/shared/time'
 import { formatBytes } from '@/utils/photo'
 import { plural } from '@/utils/plural'
 import { useToast } from '@/composables/useToast'
@@ -25,6 +25,7 @@ import SignInForm from '@/components/SignInForm.vue'
 
 const router = useRouter()
 const store = useTimberItemStore()
+const now = useNow()
 
 // Set after a successful sync: the page stays on the result until the user leaves.
 // A sync right after sign-in elsewhere hands its result over when it rejected something.
@@ -252,7 +253,7 @@ function onMainButton() {
     </header>
     <p class="border-b border-line py-2 px-gutter text-center text-caption text-mute">
       Stand der Daten:
-      {{ store.lastSyncedAt ? formatShortDateTime(store.lastSyncedAt) : 'noch nie' }}
+      {{ store.lastSyncedAt ? formatAgo(store.lastSyncedAt, now) : 'noch nie' }}
     </p>
 
     <div
@@ -322,7 +323,7 @@ function onMainButton() {
             /></b>
             <b v-else class="font-semibold wrap-anywhere">{{ describe(event, group.kind) }}</b>
             <span class="mt-meta text-caption text-mute">{{
-              formatShortDateTime(event.recorded_at)
+              formatRecent(event.recorded_at)
             }}</span>
           </div>
           <button
@@ -341,9 +342,7 @@ function onMainButton() {
           class="flex min-h-14 flex-col justify-center border-b border-line py-1.5"
         >
           <b class="font-semibold">{{ photoLabel(photo) }}</b>
-          <span class="mt-meta text-caption text-mute">{{
-            formatShortDateTime(photo.taken_at)
-          }}</span>
+          <span class="mt-meta text-caption text-mute">{{ formatRecent(photo.taken_at) }}</span>
         </div>
       </section>
     </div>

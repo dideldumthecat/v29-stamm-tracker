@@ -75,8 +75,8 @@ describe('stem detail', () => {
           .join(' '),
       ),
     ).toEqual([
-      'Angelegt von Alex Beispiel 29.10.2026, 11:09',
-      'Zuletzt geändert von Aaron Bauer 31.10.2026, 11:50',
+      'Angelegt von Alex Beispiel 29.10., 11:09',
+      'Zuletzt geändert von Aaron Bauer 31.10., 11:50',
     ])
     expect(wrapper.findAll('h2').map((h2) => h2.text())).toEqual([
       'Balken',
@@ -446,7 +446,7 @@ describe('photos', () => {
     const dialog = wrapper.get('dialog')
     expect(dialog.attributes('open')).toBeDefined()
     expect(squeezed(dialog.get('header p').text())).toBe(
-      `Stamm 00104 · Foto 2 von 2 vom ${stemPhotoDays[1]}`,
+      `Stamm 00104 · Foto 2 von 2 · ${stemPhotoDays[1]}`,
     )
     expect(dialog.get('header p strong').text()).toBe('00104')
     const download = dialog.get('a[download]')
@@ -466,16 +466,16 @@ describe('photos', () => {
     expect(next.attributes('disabled')).toBeUndefined()
     await next.trigger('click')
     // the day follows the photo shown
-    expect(title()).toContain(`Foto 2 von 2 vom ${stemPhotoDays[1]}`)
+    expect(title()).toContain(`Foto 2 von 2 · ${stemPhotoDays[1]}`)
     expect(next.attributes('disabled')).toBeDefined()
     await dialog.trigger('keydown', { key: 'ArrowLeft' })
-    expect(title()).toContain(`Foto 1 von 2 vom ${stemPhotoDays[0]}`)
+    expect(title()).toContain(`Foto 1 von 2 · ${stemPhotoDays[0]}`)
     await dialog.trigger('keydown', { key: 'ArrowLeft' })
     expect(title()).toContain('Foto 1 von 2')
     await dialog.trigger('keydown', { key: 'ArrowRight' })
-    expect(title()).toContain(`Foto 2 von 2 vom ${stemPhotoDays[1]}`)
+    expect(title()).toContain(`Foto 2 von 2 · ${stemPhotoDays[1]}`)
     await dialog.get('button[aria-label="Foto 1"]').trigger('click')
-    expect(title()).toContain(`Foto 1 von 2 vom ${stemPhotoDays[0]}`)
+    expect(title()).toContain(`Foto 1 von 2 · ${stemPhotoDays[0]}`)
     expect(dialog.get('button[aria-label="Foto 1"]').attributes('aria-pressed')).toBe('true')
 
     await dialog.trigger('keydown', { key: '+' })
@@ -528,7 +528,7 @@ describe('photos', () => {
     await largePhoto(wrapper).trigger('click')
     expect(wrapper.get('dialog a[download]').attributes('download')).toBe('00104-A-1.jpg')
     expect(squeezed(wrapper.get('dialog header p').text())).toBe(
-      'Balken 00104-A · Foto 1 von 1 vom 31.10.2026, 11:46',
+      'Balken 00104-A · Foto 1 von 1 · 31.10., 11:46',
     )
   })
 })

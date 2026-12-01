@@ -8,7 +8,7 @@ import FieldError from '@/components/FieldError.vue'
 import { useFieldError } from '@/composables/useFieldError'
 import { formatNumber } from '@v29/shared/attributes'
 import { NUMBER_ERROR, parseNumber } from '@/utils/attributeDraft'
-import { formatDateTime } from '@/utils/date'
+import { formatRecent } from '@v29/shared/time'
 
 /**
  * Number attribute. Without `is_series`: one value, locked once recorded (like choice).
@@ -123,7 +123,7 @@ function remove(index: number) {
         <span class="text-right text-caption text-mute">{{
           inherited
             ? 'Vom Stamm geerbt'
-            : `${formatDateTime(record.recorded_at)} · ${userName(record.user_id)}`
+            : `${formatRecent(record.recorded_at)} · ${userName(record.user_id)}`
         }}</span>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import DateAttributeField from '@/components/DateAttributeField.vue'
@@ -21,7 +21,12 @@ function setup(tagNumber: number) {
 }
 
 describe('DateAttributeField', () => {
-  beforeEach(() => setActivePinia(createPinia()))
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    // Fixed "today", so that the times of the recordings read the same on every day.
+    vi.setSystemTime(new Date(2026, 11, 1, 12, 0))
+  })
+  afterEach(() => vi.useRealTimers())
 
   it('passes the picked date to the draft in contract format', async () => {
     const { wrapper } = setup(456)
@@ -35,7 +40,7 @@ describe('DateAttributeField', () => {
     const { wrapper, attribute } = setup(123)
     expect(wrapper.find('input').exists()).toBe(false)
     expect(wrapper.text()).toContain('28.09.2026')
-    expect(wrapper.text()).toMatch(/02\.10\.2026, \d{2}:\d{2} · Kerstin/)
+    expect(wrapper.text()).toMatch(/02\.10\., \d{2}:\d{2} · Kerstin/)
 
     await wrapper.find(`button[aria-label="${attribute.name} ändern"]`).trigger('click')
     // The input itself uses the contract format; only the locked display is TT.MM.JJJJ.

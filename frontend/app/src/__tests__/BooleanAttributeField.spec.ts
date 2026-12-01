@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import BooleanAttributeField from '@/components/BooleanAttributeField.vue'
@@ -24,7 +24,12 @@ function setup(tagNumber: number | null) {
 }
 
 describe('BooleanAttributeField', () => {
-  beforeEach(() => setActivePinia(createPinia()))
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    // Fixed "today", so that the times of the recordings read the same on every day.
+    vi.setSystemTime(new Date(2026, 11, 1, 12, 0))
+  })
+  afterEach(() => vi.useRealTimers())
 
   it('toggles the draft by tapping the button', async () => {
     const { wrapper } = setup(null)
@@ -43,7 +48,7 @@ describe('BooleanAttributeField', () => {
   it('locks a recorded value and unlocks it with the pencil', async () => {
     const { wrapper, attribute } = setup(789)
     expect(wrapper.find('button[aria-pressed]').exists()).toBe(false)
-    expect(wrapper.text()).toMatch(/14\.10\.2026, \d{2}:\d{2} · Alex Beispiel/)
+    expect(wrapper.text()).toMatch(/14\.10\., \d{2}:\d{2} · Alex Beispiel/)
 
     await wrapper.find(`button[aria-label="${attribute.name} ändern"]`).trigger('click')
     const button = wrapper.find('button[aria-pressed]')

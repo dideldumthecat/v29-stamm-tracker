@@ -12,6 +12,7 @@
     "./theme.css": "./theme.css",
     "./invite": "./invite.ts",
     "./tag": "./tag.ts",
+    "./time": "./time.ts",
     "./attributes": "./attributes.ts",
     "./itemRoles": "./itemRoles.ts",
     "./FormattedTag.vue": "./FormattedTag.vue",

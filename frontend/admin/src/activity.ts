@@ -67,11 +67,6 @@ export function formatDate(timestamp: string): string {
   return `${day}.${month}.${year}`
 }
 
-/** "31.10.2026, 11:47" */
-export function formatDateTime(timestamp: string): string {
-  return `${formatDate(timestamp)}, ${formatTime(timestamp)}`
-}
-
 export interface Day {
   /** The German calendar day, "2026-10-31": what entries are grouped by. */
   key: string

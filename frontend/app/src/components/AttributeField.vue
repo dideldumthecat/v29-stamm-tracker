@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { PencilIcon } from '@lucide/vue'
 import type { AttributeValueRecord } from '@/stores/timberItems'
 import InactiveHint from '@/components/InactiveHint.vue'
-import { formatDateTime } from '@/utils/date'
+import { formatRecent } from '@v29/shared/time'
 
 /**
  * Frame shared by the single-value fields (choice, date, …): label, locked state with pencil,
@@ -72,7 +72,7 @@ const isLocked = computed(() => props.record !== undefined && (props.readonly ||
         </p>
       </div>
       <span class="text-caption text-mute">{{
-        inherited ? 'Vom Stamm geerbt' : `${formatDateTime(record.recorded_at)} · ${recordedBy}`
+        inherited ? 'Vom Stamm geerbt' : `${formatRecent(record.recorded_at)} · ${recordedBy}`
       }}</span>
     </div>
   </section>

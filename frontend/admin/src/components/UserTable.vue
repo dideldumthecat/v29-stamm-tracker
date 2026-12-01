@@ -3,6 +3,7 @@ import type { AdminUser } from '@/api/contract'
 import { ChevronDownIcon, ChevronRightIcon } from '@lucide/vue'
 
 import { formatDate } from '@/activity'
+import { useNow } from '@v29/shared/time'
 import { isBlocked, lastActiveText, ROLE_LABELS } from '@/users'
 
 /**
@@ -19,6 +20,7 @@ defineProps<{
   controls: string
 }>()
 defineEmits<{ toggle: [user: AdminUser] }>()
+const now = useNow()
 </script>
 
 <template>
@@ -102,7 +104,9 @@ defineEmits<{ toggle: [user: AdminUser] }>()
             </div>
           </td>
           <td class="px-3 py-2 align-middle">{{ ROLE_LABELS[user.role] }}</td>
-          <td class="hidden px-3 py-2 align-middle sm:table-cell">{{ lastActiveText(user) }}</td>
+          <td class="hidden px-3 py-2 align-middle sm:table-cell">
+            {{ lastActiveText(user, now) }}
+          </td>
           <td class="hidden px-3 py-2 align-middle md:table-cell">
             {{ formatDate(user.created_at) }}
           </td>

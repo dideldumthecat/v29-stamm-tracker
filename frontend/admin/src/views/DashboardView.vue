@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { RefreshCwIcon } from '@lucide/vue'
 import type { DashboardResponse } from '@/api/contract'
 
-import { formatDateTime } from '@/activity'
+import { formatAgo, useNow } from '@v29/shared/time'
 import { ApiError, request } from '@/api/client'
 import DashboardCards from '@/components/DashboardCards.vue'
 import DiameterClasses from '@/components/DiameterClasses.vue'
@@ -18,6 +18,7 @@ import WeeklyStemsChart from '@/components/WeeklyStemsChart.vue'
  * by key, so a new work step on the server appears here without a change. All numbers and texts come from the server; only the
  * table of diameter classes formats and sorts its raw numbers.
  */
+const now = useNow()
 const status = ref<'loading' | 'ready' | 'error'>('loading')
 const failure = ref(0)
 const dashboard = ref<DashboardResponse | null>(null)
@@ -47,7 +48,7 @@ const openKey = ref<string | null>(null)
             :size="16"
             class="-mt-0.5 mr-1.5 inline-block align-middle"
             aria-hidden="true"
-          />Letzter Sync: {{ formatDateTime(dashboard.last_sync_at) }}
+          />Letzter Sync: {{ formatAgo(dashboard.last_sync_at, now) }}
         </p>
       </template>
     </PageHeader>

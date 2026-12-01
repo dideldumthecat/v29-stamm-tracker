@@ -54,14 +54,18 @@ beforeEach(() => {
   user.value = null
   stubBrowser()
 })
-afterEach(() => vi.unstubAllGlobals())
+beforeEach(() => vi.setSystemTime(new Date('2026-11-19T12:00:00Z')))
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
 
 describe('dashboard', () => {
   it('is the page after signing in, with the time of the last sync and the cards of each section', async () => {
     const { wrapper } = await open()
 
     expect(wrapper.get('h1').text()).toBe('Dashboard')
-    expect(wrapper.text()).toContain('Letzter Sync: 19.11.2026, 11:54')
+    expect(wrapper.text()).toContain('Letzter Sync: vor 1 Std.')
     expect(wrapper.findAll('h2').map((h2) => h2.text())).toEqual([
       'Rundholz',
       'Bearbeitete Stämme pro Woche',

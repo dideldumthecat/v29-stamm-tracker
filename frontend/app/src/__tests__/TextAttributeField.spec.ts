@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import TextAttributeField from '@/components/TextAttributeField.vue'
@@ -24,13 +24,18 @@ function setup({ series = true, tagNumber = 123 } = {}) {
 }
 
 describe('TextAttributeField', () => {
-  beforeEach(() => setActivePinia(createPinia()))
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    // Fixed "today", so that the times of the recordings read the same on every day.
+    vi.setSystemTime(new Date(2026, 11, 1, 12, 0))
+  })
+  afterEach(() => vi.useRealTimers())
 
   describe('series', () => {
     it('lists earlier entries and starts with an empty textarea', () => {
       const { wrapper } = setup()
       expect(wrapper.text()).toContain('Leichter Drehwuchs')
-      expect(wrapper.text()).toMatch(/02\.10\.2026, \d{2}:\d{2} · Kerstin/)
+      expect(wrapper.text()).toMatch(/02\.10\., \d{2}:\d{2} · Kerstin/)
       expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe('')
     })
 

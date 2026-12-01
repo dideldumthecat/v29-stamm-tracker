@@ -3,9 +3,10 @@ import { InfoIcon } from '@lucide/vue'
 import V29Logo from '@v29/shared/V29Logo.vue'
 import SyncButton from '@/components/SyncButton.vue'
 import { useTimberItemStore } from '@/stores/timberItems'
-import { formatShortDateTime } from '@/utils/date'
+import { formatAgo, useNow } from '@v29/shared/time'
 
 const store = useTimberItemStore()
+const now = useNow()
 </script>
 
 <template>
@@ -39,7 +40,7 @@ const store = useTimberItemStore()
     </header>
     <p class="border-b border-line py-2 px-gutter text-center text-caption text-mute">
       Stand der Daten:
-      {{ store.lastSyncedAt ? formatShortDateTime(store.lastSyncedAt) : 'noch nie' }}
+      {{ store.lastSyncedAt ? formatAgo(store.lastSyncedAt, now) : 'noch nie' }}
     </p>
   </div>
 </template>

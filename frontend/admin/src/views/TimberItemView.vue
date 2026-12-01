@@ -7,8 +7,9 @@ import type { Snapshot } from '@v29/shared/contract'
 import type { ActivityEntry, ActivityResponse, KeyFigure, KeyFiguresResponse } from '@/api/contract'
 import BeamRowLabel from '@v29/shared/BeamRowLabel.vue'
 import FormattedTag from '@v29/shared/FormattedTag.vue'
+import { formatRecent } from '@v29/shared/time'
 
-import { formatDateTime, formatDayMonth, formatDayMonthTime, formatTime, yearOf } from '@/activity'
+import { formatDayMonth, formatDayMonthTime, formatTime, yearOf } from '@/activity'
 import { ApiError, request } from '@/api/client'
 import BackLink from '@/components/BackLink.vue'
 import CardFailure from '@/components/CardFailure.vue'
@@ -187,7 +188,7 @@ watch(() => route.params.tag, load, { immediate: true })
                 Angelegt von {{ userName(item.created_by) }}
               </dt>
               <dd class="text-label whitespace-nowrap text-ink tabular-nums">
-                {{ formatDateTime(item.created_at) }}
+                {{ formatRecent(item.created_at) }}
               </dd>
             </div>
             <div v-if="parts.lastChanged">
@@ -195,7 +196,7 @@ watch(() => route.params.tag, load, { immediate: true })
                 Zuletzt geändert von {{ parts.lastChangedBy }}
               </dt>
               <dd class="text-label whitespace-nowrap text-ink tabular-nums">
-                {{ formatDateTime(parts.lastChanged) }}
+                {{ formatRecent(parts.lastChanged) }}
               </dd>
             </div>
           </dl>
