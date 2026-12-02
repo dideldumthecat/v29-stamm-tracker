@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { RefreshCwIcon } from '@lucide/vue'
 import type { DashboardResponse } from '@/api/contract'
 
 import { formatAgo, useNow } from '@v29/shared/time'
@@ -42,13 +41,9 @@ const openKey = ref<string | null>(null)
 <template>
   <main class="page-column py-8">
     <PageHeader title="Dashboard">
-      <template v-if="dashboard?.last_sync_at" #default>
-        <RefreshCwIcon
-          :size="16"
-          class="-mt-0.5 mr-1.5 inline-block align-middle"
-          aria-hidden="true"
-        />Letzter Sync: {{ formatAgo(dashboard.last_sync_at, now) }}
-      </template>
+      <template v-if="dashboard?.last_sync_at" #default
+        >Letzter Sync: {{ formatAgo(dashboard.last_sync_at, now) }}</template
+      >
     </PageHeader>
 
     <LoadFailure v-if="status === 'error'" :failure="failure" @retry="load" />
