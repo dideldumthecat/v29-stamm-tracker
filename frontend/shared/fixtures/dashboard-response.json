@@ -21,16 +21,16 @@
           "note": "Bei den Rm zählen nicht mit: 1 Stamm ohne Polter."
         },
         {
-          "key": "stems_processed",
-          "label": "Bearbeitet",
-          "value": "4",
+          "key": "stems_sawn",
+          "label": "Gesägt",
+          "value": "3",
           "unit": "Stämme",
-          "secondary": "80,0 % der gepolterten",
+          "secondary": "60,0 % der gepolterten",
           "marker": null,
           "highlight": false,
           "starts_row": false,
-          "formula": "Als gesägt zählt ein Stamm, wenn Gesägt angehakt ist, Balken vorhanden sind oder Gesägter Querschnitt erfasst ist. Bearbeitet sind außerdem Stämme mit Häkchen bei Nicht sägbar. Anteil: Bearbeitet ÷ Gepoltert.",
-          "inserted": "3 gesägt + 1 nicht sägbar; 4 ÷ 5 Stämme",
+          "formula": "Als gesägt zählt ein Stamm, wenn Gesägt angehakt ist, Balken vorhanden sind oder Gesägter Querschnitt erfasst ist. Anteil: Gesägt ÷ Gepoltert.",
+          "inserted": "3 ÷ 5 Stämme",
           "note": null
         },
         {
@@ -38,12 +38,12 @@
           "label": "Nicht sägbar",
           "value": "1",
           "unit": "Stamm",
-          "secondary": "25,0 % der bearbeiteten",
+          "secondary": "20,0 % der gepolterten",
           "marker": null,
           "highlight": false,
           "starts_row": false,
-          "formula": "Stämme mit Häkchen bei Nicht sägbar, die nicht gesägt sind. Anteil: Nicht sägbar ÷ Bearbeitet.",
-          "inserted": "1 ÷ 4 Stämme",
+          "formula": "Stämme mit Häkchen bei Nicht sägbar, die nicht gesägt sind. Anteil: Nicht sägbar ÷ Gepoltert.",
+          "inserted": "1 ÷ 5 Stämme",
           "note": null
         },
         {
@@ -68,7 +68,7 @@
           "marker": null,
           "highlight": false,
           "starts_row": true,
-          "formula": "Summe der anteiligen Rm über die bearbeiteten Stämme. Anteil: Rm bearbeitet ÷ Rm gepoltert. Bearbeitet wie in der Karte Bearbeitet: gesägt oder Häkchen bei Nicht sägbar. Raummeter (Rm) anteilig: Jeder Stamm trägt die Raummeter seines Polters ÷ Stämme des Polters bei.",
+          "formula": "Summe der anteiligen Rm über die bearbeiteten Stämme. Anteil: Rm bearbeitet ÷ Rm gepoltert. Bearbeitet ist ein Stamm, der gesägt ist oder ein Häkchen bei Nicht sägbar hat. Raummeter (Rm) anteilig: Jeder Stamm trägt die Raummeter seines Polters ÷ Stämme des Polters bei.",
           "inserted": "10,00 Rm ÷ 10,00 Rm",
           "note": "Bei den Rm zählen nicht mit: 1 Stamm ohne Polter."
         },
@@ -81,7 +81,7 @@
           "marker": null,
           "highlight": false,
           "starts_row": false,
-          "formula": "Bearbeitete Stämme der letzten 4 abgeschlossenen Kalenderwochen ÷ 4, die aktuelle Woche zählt nicht. Gibt es seit der ersten Bearbeitung weniger abgeschlossene Wochen, dann über diese. Rm pro Woche: die anteiligen Rm derselben Stämme ÷ dieselben Wochen.",
+          "formula": "Bearbeitete Stämme der letzten 4 abgeschlossenen Kalenderwochen ÷ 4, die aktuelle Woche zählt nicht. Gibt es seit der ersten Bearbeitung weniger abgeschlossene Wochen, dann über diese. Rm pro Woche: die anteiligen Rm derselben Stämme ÷ dieselben Wochen. Bearbeitet ist ein Stamm, der gesägt ist oder ein Häkchen bei Nicht sägbar hat.",
           "inserted": "3 Stämme ÷ 2 Wochen (KW 45–46); 7,50 Rm ÷ 2 Wochen (KW 45–46)",
           "note": "Ein Stamm zählt in der Kalenderwoche (Montag bis Sonntag, Zeitzone Europe/Berlin), in der Gesägt oder Nicht sägbar zum ersten Mal auf Ja gesetzt wurde; sonst in der Woche, in der sein erster Balken angelegt bzw. Gesägter Querschnitt erfasst wurde. Ein Datum nach der aktuellen Woche zählt in der aktuellen. Ohne abgeschlossene Woche gibt es kein Tempo. Raummeter (Rm) anteilig: Jeder Stamm trägt die Raummeter seines Polters ÷ Stämme des Polters bei. Bei den Rm zählen nicht mit: 1 Stamm ohne Polter."
         },
@@ -94,7 +94,7 @@
           "marker": null,
           "highlight": true,
           "starts_row": false,
-          "formula": "Heute + offene Stämme ÷ Tempo in Wochen, davon die Kalenderwoche. Offen: Gepoltert − Bearbeitet.",
+          "formula": "Heute + offene Stämme ÷ Tempo in Wochen, davon die Kalenderwoche. Offen = Gepoltert − Gesägt − Nicht sägbar.",
           "inserted": "1 Stamm ÷ 1,5 Stämme / Woche ≈ 0,7 Wochen ab 21.11.2026",
           "note": "Eine Hochrechnung aus dem bisherigen Tempo: Bleibt es so, sind die offenen Stämme etwa in dieser Woche bearbeitet. Ohne Tempo keine Hochrechnung. Raummeter (Rm) anteilig: Jeder Stamm trägt die Raummeter seines Polters ÷ Stämme des Polters bei. Bei den Rm zählen nicht mit: 1 Stamm ohne Polter."
         }

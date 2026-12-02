@@ -179,7 +179,7 @@ class DashboardTest extends WebTestCase
         self::assertEqualsWithDelta($fixture['sections'], $response['sections'], 1e-9);
         self::assertSame(['round_wood', 'weekly_stems', 'sawn_timber', 'weekly_beams', 'stems_by_diameter'], array_column($response['sections'], 'key'), 'each chart directly below the cards of its section');
         $cards = self::cards($response);
-        self::assertSame(['5', '4', '1'], [$cards['stems_total']['value'], $cards['stems_processed']['value'], $cards['stems_unsawable']['value']]);
+        self::assertSame(['5', '3', '1'], [$cards['stems_total']['value'], $cards['stems_sawn']['value'], $cards['stems_unsawable']['value']]);
         $roundSawn = M_PI / 4 * (0.40 * 0.38 + 0.34 * 0.31) * 4.1;
         $roundUnsawable = M_PI / 4 * 0.30 * 0.30 * 4.1;
         $sawnTimber = (2 * 0.147 * 0.147 + 2 * 0.105 * 0.147 + 0.147 * 0.147 + 0.105 * 0.147) * 4.1;
@@ -187,7 +187,7 @@ class DashboardTest extends WebTestCase
         self::assertStringStartsWith(number_format($sawnTimber, 2, ',', '').' m³', $cards['beams_total']['secondary']);
         $small = number_format(3 * 0.105 * 0.147 * 4.1 / $roundSawn * 100, 1, ',', '');
         self::assertSame("$small\u{A0}%\u{A0}klein\u{A0}· ".number_format($sawnTimber / $roundSawn * 100, 1, ',', '')."\u{A0}%\u{A0}gesamt", $cards['yield']['secondary'], 'the unsawable stem is not in the denominator');
-        self::assertSame('3 gesägt + 1 nicht sägbar; 4 ÷ 5 Stämme', $cards['stems_processed']['inserted'], 'the beams make 104 sawn');
+        self::assertSame('3 ÷ 5 Stämme', $cards['stems_sawn']['inserted'], 'the beams make 104 sawn');
         self::assertStringNotContainsString('„', json_encode($response, \JSON_UNESCAPED_UNICODE), 'no quotation marks in the texts');
         self::assertSame('0,83 fm gesägt + 0,29 fm nicht sägbar', $cards['round_wood']['inserted']);
         self::assertStringContainsString('1 bearbeiteter Stamm ohne Durchmesser oder Länge fehlt in der Summe.', $cards['round_wood']['note']);
@@ -218,8 +218,8 @@ class DashboardTest extends WebTestCase
 
         $cards = self::cards($this->dashboard());
 
-        self::assertSame(['4', '3', '1'], [$cards['stems_total']['value'], $cards['stems_processed']['value'], $cards['stems_unsawable']['value']]);
-        self::assertSame('2 gesägt + 1 nicht sägbar; 3 ÷ 4 Stämme', $cards['stems_processed']['inserted']);
+        self::assertSame(['4', '2', '1'], [$cards['stems_total']['value'], $cards['stems_sawn']['value'], $cards['stems_unsawable']['value']]);
+        self::assertSame('2 ÷ 4 Stämme', $cards['stems_sawn']['inserted']);
         $sawnTimber = (0.147 * 0.147 + 0.105 * 0.147) * 4.1;
         self::assertSame(number_format($sawnTimber, 2, ',', '').' m³ · aus 2 Stämmen', $cards['beams_total']['secondary']);
         $round = M_PI / 4 * (0.40 * 0.40 + 0.30 * 0.30) * 4.1;
@@ -249,8 +249,8 @@ class DashboardTest extends WebTestCase
         $cards = self::cards($this->dashboard());
         $sheet = self::getContainer()->get(TimberReport::class)->build(new \DateTimeImmutable())->stems;
 
-        self::assertSame($sawn ? '1' : '0', $cards['stems_processed']['value']);
-        self::assertSame($sawn ? '1 gesägt + 0 nicht sägbar; 1 ÷ 1 Stämme' : '0 gesägt + 0 nicht sägbar; 0 ÷ 1 Stämme', $cards['stems_processed']['inserted']);
+        self::assertSame($sawn ? '1' : '0', $cards['stems_sawn']['value']);
+        self::assertSame($sawn ? '1 ÷ 1 Stämme' : '0 ÷ 1 Stämme', $cards['stems_sawn']['inserted']);
         self::assertSame($sawn ? 'ja' : 'nein', array_combine($sheet->headers, $sheet->rows[0])['Gesägt']);
     }
 
@@ -274,7 +274,7 @@ class DashboardTest extends WebTestCase
 
         self::assertNull($response['last_sync_at']);
         $cards = self::cards($response);
-        self::assertSame(['0', '0', '0'], [$cards['stems_total']['value'], $cards['stems_processed']['value'], $cards['beams_total']['value']]);
+        self::assertSame(['0', '0', '0'], [$cards['stems_total']['value'], $cards['stems_sawn']['value'], $cards['beams_total']['value']]);
         self::assertSame(['–', '–', '–'], [$cards['yield']['value'], $cards['tempo']['value'], $cards['supply']['value']]);
         self::assertNull($cards['yield']['inserted']);
         self::assertNull($cards['stems_unsawable']['secondary'], 'no share without processed stems');

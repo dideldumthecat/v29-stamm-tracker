@@ -67,28 +67,47 @@ class DashboardCardsTest extends TestCase
 
         self::assertSame(['8', 'Stämme', '13,00 Rm'], [$cards['stems_total']['value'], $cards['stems_total']['unit'], $cards['stems_total']['secondary']], 'Gepoltert without ≈');
         self::assertSame('10,00 + 3,00 Rm', $cards['stems_total']['inserted']);
-        self::assertSame('37,5 % der gepolterten', $cards['stems_processed']['secondary'], 'no Rm any more');
-        self::assertNull($cards['stems_processed']['note']);
+        self::assertSame('25,0 % der gepolterten', $cards['stems_sawn']['secondary'], 'two of eight; the unsawable ones are not sawn');
+        self::assertSame('2 ÷ 8 Stämme', $cards['stems_sawn']['inserted']);
+        self::assertNull($cards['stems_sawn']['note']);
         self::assertSame(['5,00', 'Rm', '38,5 % der gepolterten Rm', '5,00 Rm ÷ 13,00 Rm'], [$cards['rm_processed']['value'], $cards['rm_processed']['unit'], $cards['rm_processed']['secondary'], $cards['rm_processed']['inserted']], 'two quarters of p1; stem 6 adds no Rm');
         self::assertSame($cards['stems_total']['note'], $cards['rm_processed']['note']);
         self::assertSame('5 Stämme ≈ 8,00 Rm offen', $cards['supply']['secondary']);
         self::assertSame('Bei den Rm zählen nicht mit: 1 Polter ohne erfasste Raummeter (1 Stamm) und 2 Stämme ohne Polter.', $cards['stems_total']['note']);
         self::assertStringEndsWith('Bei den Rm zählen nicht mit: 1 Polter ohne erfasste Raummeter (1 Stamm) und 2 Stämme ohne Polter.', $cards['supply']['note']);
-        self::assertSame(['1', 'Stamm', '33,3 % der bearbeiteten'], [$cards['stems_unsawable']['value'], $cards['stems_unsawable']['unit'], $cards['stems_unsawable']['secondary']]);
+        self::assertSame(['1', 'Stamm', '12,5 % der gepolterten'], [$cards['stems_unsawable']['value'], $cards['stems_unsawable']['unit'], $cards['stems_unsawable']['secondary']]);
     }
 
     public function testRmProcessedStartsTheSecondRowAndHasNoShareWithoutStackedRm(): void
     {
         $cards = self::cards([self::stem('1', 'p2', sawnAt: '2026-11-10 UTC')]);
 
-        self::assertSame(['stems_total', 'stems_processed', 'stems_unsawable', 'round_wood', 'rm_processed', 'tempo', 'supply'], array_slice(array_keys($cards), 0, 7));
+        self::assertSame(['stems_total', 'stems_sawn', 'stems_unsawable', 'round_wood', 'rm_processed', 'tempo', 'supply'], array_slice(array_keys($cards), 0, 7));
         self::assertSame(['0,00', 'Rm', null, null, true], [$cards['rm_processed']['value'], $cards['rm_processed']['unit'], $cards['rm_processed']['secondary'], $cards['rm_processed']['inserted'], $cards['rm_processed']['starts_row']]);
-        self::assertSame([false, false, false, false], array_map(static fn (string $key) => $cards[$key]['starts_row'], ['stems_total', 'stems_processed', 'stems_unsawable', 'round_wood']));
+        self::assertSame([false, false, false, false], array_map(static fn (string $key) => $cards[$key]['starts_row'], ['stems_total', 'stems_sawn', 'stems_unsawable', 'round_wood']));
     }
 
-    public function testProcessedHasNoSecondLineWithoutStems(): void
+    public function testSawnAndUnsawableHaveNoSecondLineWithoutStems(): void
     {
-        self::assertNull(self::cards([])['stems_processed']['secondary']);
+        $cards = self::cards([]);
+
+        self::assertNull($cards['stems_sawn']['secondary']);
+        self::assertNull($cards['stems_unsawable']['secondary']);
+    }
+
+    public function testNoTextPointsToACardBearbeitetAndThePlaceWhereItIsUsedExplainsIt(): void
+    {
+        $cards = self::cards([self::stem('1', sawnAt: '2026-11-10 UTC'), self::stem('2', unsawableAt: '2026-11-10 UTC'), self::stem('3')]);
+
+        foreach ($cards as $card) {
+            self::assertStringNotContainsString('Karte Bearbeitet', implode(' ', array_filter([$card['formula'], $card['note']])));
+        }
+        self::assertSame('1 ÷ 3 Stämme', $cards['stems_unsawable']['inserted']);
+        self::assertStringContainsString('Anteil: Nicht sägbar ÷ Gepoltert.', $cards['stems_unsawable']['formula']);
+        self::assertStringContainsString('Offen = Gepoltert − Gesägt − Nicht sägbar.', $cards['supply']['formula']);
+        foreach (['rm_processed', 'tempo'] as $key) {
+            self::assertStringContainsString('Bearbeitet ist ein Stamm, der gesägt ist oder ein Häkchen bei Nicht sägbar hat.', $cards[$key]['formula']);
+        }
     }
 
     public function testAStemCountsInTheWeekItWasFirstProcessed(): void

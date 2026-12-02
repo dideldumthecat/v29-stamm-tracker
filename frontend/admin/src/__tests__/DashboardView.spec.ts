@@ -78,8 +78,8 @@ describe('dashboard', () => {
     expect(sectionOf(wrapper, 'Rundholz').get('p').text()).toBe('In Stämmen und Raummetern (Rm)')
     expect(cells(wrapper, 'Rundholz')).toEqual([
       'Gepoltert 5 Stämme 10,00 Rm',
-      'Bearbeitet 4 Stämme 80,0 % der gepolterten',
-      'Nicht sägbar 1 Stamm 25,0 % der bearbeiteten',
+      'Gesägt 3 Stämme 60,0 % der gepolterten',
+      'Nicht sägbar 1 Stamm 20,0 % der gepolterten',
       'Rundholz bearbeitet 1,12 fm 4 bearbeitete Stämme',
       'Rm bearbeitet 10,00 Rm 100,0 % der gepolterten Rm',
       'Tempo 1,5 Stämme / Woche ≈ 3,75 Rm / Woche',
