@@ -42,14 +42,12 @@ const openKey = ref<string | null>(null)
 <template>
   <main class="page-column py-8">
     <PageHeader title="Dashboard">
-      <template #aside>
-        <p v-if="dashboard?.last_sync_at" class="whitespace-nowrap text-mute">
-          <RefreshCwIcon
-            :size="16"
-            class="-mt-0.5 mr-1.5 inline-block align-middle"
-            aria-hidden="true"
-          />Letzter Sync: {{ formatAgo(dashboard.last_sync_at, now) }}
-        </p>
+      <template v-if="dashboard?.last_sync_at" #default>
+        <RefreshCwIcon
+          :size="16"
+          class="-mt-0.5 mr-1.5 inline-block align-middle"
+          aria-hidden="true"
+        />Letzter Sync: {{ formatAgo(dashboard.last_sync_at, now) }}
       </template>
     </PageHeader>
 

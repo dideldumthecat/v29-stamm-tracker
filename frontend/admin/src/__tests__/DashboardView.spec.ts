@@ -65,7 +65,9 @@ describe('dashboard', () => {
     const { wrapper } = await open()
 
     expect(wrapper.get('h1').text()).toBe('Dashboard')
-    expect(wrapper.text()).toContain('Letzter Sync: vor 1 Std.')
+    expect(wrapper.get('h1').element.nextElementSibling!.textContent).toContain(
+      'Letzter Sync: vor 1 Std.',
+    )
     expect(wrapper.findAll('h2').map((h2) => h2.text())).toEqual([
       'Rundholz',
       'Bearbeitete Stämme pro Woche',
