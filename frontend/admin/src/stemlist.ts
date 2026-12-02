@@ -1,6 +1,6 @@
 import type { LocationQueryRaw } from 'vue-router'
-import { bySortOrder, isInheritedValue, MID_DIAMETER_KEYS } from '@v29/shared/attributes'
-import { currentValue } from '@/itemValues'
+import { bySortOrder, isInheritedValue, MID_DIAMETER_KEYS, SAWN_KEY } from '@v29/shared/attributes'
+import { currentValue, UNSAWABLE_KEY } from '@/itemValues'
 import { diameterClassOf, formatDiameterClass } from '@/diameterClasses'
 import type {
   Attribute,
@@ -71,9 +71,18 @@ export interface Row extends RawRow {
   cells: Record<string, Cell>
 }
 
+/** Where a fixed column goes: right behind the last of the attribute columns with one of the keys, at the end without one. */
+function behindKeys(attributeColumns: Column[], keys: readonly string[]): number {
+  const index = attributeColumns
+    .map((column) => (keys as readonly (string | null)[]).includes(column.attribute!.key))
+    .lastIndexOf(true)
+  return index < 0 ? attributeColumns.length : index + 1
+}
+
 /**
  * Tag, one column per active attribute of the kind (V29 order), for stems the diameter class, whether processed and the number of beams, last change.
- * The class stands right behind the later of the columns of the two mid diameters (by key), without them (inactive) right before "Bearbeitet".
+ * The class stands right behind the later of the columns of the two mid diameters (by key), "Bearbeitet" right behind the later of "Gesägt" and
+ * "Nicht sägbar"; each of them at the end of the attribute columns if its attributes are inactive. "Balken" follows all attribute columns.
  * The first column is called "Stamm" or "Balken" like the kind; a stem list shows no column for beams of beams.
  */
 export function buildColumns(attributes: Attribute[], kind: ItemKind): Column[] {
@@ -88,10 +97,36 @@ export function buildColumns(attributes: Attribute[], kind: ItemKind): Column[] 
       align: attribute.type === 'number' || attribute.type === 'photo' ? 'right' : 'left',
       wraps: attribute.type === 'text' || attribute.type === 'choice',
     }))
-  const diameters = fromAttributes.map((column) =>
-    (MID_DIAMETER_KEYS as readonly (string | null)[]).includes(column.attribute!.key),
-  )
-  const afterDiameters = diameters.lastIndexOf(true) + 1 || fromAttributes.length
+  // Fixed columns of a list of stems between the attribute columns; one stays in front of the other if both want the same place
+  const fixed: { at: number; column: Column }[] =
+    kind === 'stem'
+      ? [
+          {
+            at: behindKeys(fromAttributes, MID_DIAMETER_KEYS),
+            column: {
+              id: 'diameter',
+              kind: 'diameter',
+              label: 'Mittendurchmesser',
+              align: 'left',
+              wraps: false,
+            },
+          },
+          {
+            at: behindKeys(fromAttributes, [SAWN_KEY, UNSAWABLE_KEY]),
+            column: {
+              id: 'processed',
+              kind: 'processed',
+              label: 'Bearbeitet',
+              align: 'left',
+              wraps: false,
+            },
+          },
+        ]
+      : []
+  const between = [...fromAttributes, null].flatMap((column, index) => [
+    ...fixed.filter(({ at }) => at === index).map(({ column }) => column),
+    ...(column ? [column] : []),
+  ])
   return [
     {
       id: 'tag',
@@ -100,27 +135,10 @@ export function buildColumns(attributes: Attribute[], kind: ItemKind): Column[] 
       align: 'left',
       wraps: false,
     },
+    ...between,
     ...(kind === 'stem'
-      ? [
-          ...fromAttributes.slice(0, afterDiameters),
-          {
-            id: 'diameter',
-            kind: 'diameter',
-            label: 'Mittendurchmesser',
-            align: 'left',
-            wraps: false,
-          } as Column,
-          ...fromAttributes.slice(afterDiameters),
-          {
-            id: 'processed',
-            kind: 'processed',
-            label: 'Bearbeitet',
-            align: 'left',
-            wraps: false,
-          } as Column,
-          { id: 'beams', kind: 'beams', label: 'Balken', align: 'right', wraps: false } as Column,
-        ]
-      : fromAttributes),
+      ? [{ id: 'beams', kind: 'beams', label: 'Balken', align: 'right', wraps: false } as Column]
+      : []),
     { id: 'changed', kind: 'changed', label: 'Geändert', align: 'left', wraps: false },
   ]
 }

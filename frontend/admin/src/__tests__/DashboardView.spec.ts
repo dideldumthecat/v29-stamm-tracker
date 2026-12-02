@@ -388,8 +388,8 @@ describe('dashboard', () => {
 
       expect(wrapper.get('h1').text()).toBe('Stämme')
       expect(wrapper.findAll('[data-chip]').map((chip) => squeezed(chip.text()))).toEqual([
-        'Mittendurchmesser: 32–33 cm',
         'Bearbeitet: ja',
+        'Mittendurchmesser: 32–33 cm',
       ])
     })
 

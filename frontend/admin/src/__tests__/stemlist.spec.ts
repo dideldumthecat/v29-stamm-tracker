@@ -45,11 +45,11 @@ describe('buildColumns', () => {
       'Lieferdatum',
       'Lagerplatz',
       'Gesägt',
+      'Bearbeitet',
       'Holzfeuchte',
       'Notiz',
       'Fotos',
       'Mittendurchmesser',
-      'Bearbeitet',
       'Balken',
       'Geändert',
     ])
@@ -488,59 +488,87 @@ describe('"Mittendurchmesser" and "Bearbeitet"', () => {
     return tags(applyFilters(stemRows, filters))
   }
 
-  it('are fixed columns of the list of stems, right before "Balken", and not in the list of beams', () => {
-    const labels = stemColumns.map((c) => c.label)
-    expect(labels.slice(-3)).toEqual(['Bearbeitet', 'Balken', 'Geändert'])
+  it('are fixed columns of the list of stems, and not in the list of beams', () => {
+    expect(stemColumns.map((c) => c.label).slice(-2)).toEqual(['Balken', 'Geändert'])
     expect(buildColumns(processingAttributes, 'beam').map((c) => c.kind)).not.toContain('diameter')
     expect(buildColumns(processingAttributes, 'beam').map((c) => c.kind)).not.toContain('processed')
   })
 
-  it('puts the class right behind the later of the two diameter columns, or before "Bearbeitet" without them', () => {
+  describe('place of the fixed columns', () => {
     const labelsOf = (list: Attribute[]) =>
       buildColumns(list, 'stem').map((c) => (c.kind === 'attribute' ? c.attribute!.key : c.kind))
-    const [max, min, ...rest] = processingAttributes
-    expect(labelsOf(processingAttributes)).toEqual([
-      'tag',
-      'mid_diameter_max',
-      'mid_diameter_min',
-      'diameter',
-      'sawn',
-      'unsawable',
-      'sawn_cross_section',
-      'processed',
-      'beams',
-      'changed',
-    ])
-    // V29 order decides, not the position in the list
-    expect(labelsOf([{ ...max, sort_order: 9 }, min, ...rest])).toEqual([
-      'tag',
-      'mid_diameter_min',
-      'sawn',
-      'unsawable',
-      'sawn_cross_section',
-      'mid_diameter_max',
-      'diameter',
-      'processed',
-      'beams',
-      'changed',
-    ])
-    // one of them inactive: behind the other
-    expect(labelsOf([{ ...max, active: false }, min, ...rest]).slice(0, 3)).toEqual([
-      'tag',
-      'mid_diameter_min',
-      'diameter',
-    ])
-    // both inactive: before "Bearbeitet"
-    expect(labelsOf([{ ...max, active: false }, { ...min, active: false }, ...rest])).toEqual([
-      'tag',
-      'sawn',
-      'unsawable',
-      'sawn_cross_section',
-      'diameter',
-      'processed',
-      'beams',
-      'changed',
-    ])
+    const [max, min, sawn, unsawable, ...rest] = processingAttributes
+    const inactive = (attribute: Attribute) => ({ ...attribute, active: false })
+
+    it('puts the class right behind the later of the two diameter columns, or at the end without them', () => {
+      expect(labelsOf(processingAttributes)).toEqual([
+        'tag',
+        'mid_diameter_max',
+        'mid_diameter_min',
+        'diameter',
+        'sawn',
+        'unsawable',
+        'processed',
+        'sawn_cross_section',
+        'beams',
+        'changed',
+      ])
+      // V29 order decides, not the position in the list
+      expect(labelsOf([{ ...max, sort_order: 9 }, min, sawn, unsawable, ...rest])).toEqual([
+        'tag',
+        'mid_diameter_min',
+        'sawn',
+        'unsawable',
+        'processed',
+        'sawn_cross_section',
+        'mid_diameter_max',
+        'diameter',
+        'beams',
+        'changed',
+      ])
+      // one of them inactive: behind the other
+      expect(labelsOf([inactive(max), min, sawn, unsawable, ...rest]).slice(0, 3)).toEqual([
+        'tag',
+        'mid_diameter_min',
+        'diameter',
+      ])
+      // both inactive: behind all attribute columns, in front of "Bearbeitet" if that goes there as well
+      expect(
+        labelsOf([inactive(max), inactive(min), inactive(sawn), inactive(unsawable), ...rest]),
+      ).toEqual(['tag', 'sawn_cross_section', 'diameter', 'processed', 'beams', 'changed'])
+    })
+
+    it('puts "Bearbeitet" right behind the later of "Gesägt" and "Nicht sägbar", and "Balken" behind all attribute columns', () => {
+      // both active: the later one decides, whatever the position in the list
+      expect(labelsOf([max, min, { ...sawn, sort_order: 9 }, unsawable, ...rest]).slice(3)).toEqual(
+        ['diameter', 'unsawable', 'sawn_cross_section', 'sawn', 'processed', 'beams', 'changed'],
+      )
+      // one active: behind it
+      expect(labelsOf([max, min, inactive(sawn), unsawable, ...rest]).slice(3)).toEqual([
+        'diameter',
+        'unsawable',
+        'processed',
+        'sawn_cross_section',
+        'beams',
+        'changed',
+      ])
+      expect(labelsOf([max, min, sawn, inactive(unsawable), ...rest]).slice(3)).toEqual([
+        'diameter',
+        'sawn',
+        'processed',
+        'sawn_cross_section',
+        'beams',
+        'changed',
+      ])
+      // both inactive: behind all attribute columns, right in front of "Balken"
+      expect(labelsOf([max, min, inactive(sawn), inactive(unsawable), ...rest]).slice(3)).toEqual([
+        'diameter',
+        'sawn_cross_section',
+        'processed',
+        'beams',
+        'changed',
+      ])
+    })
   })
 
   it('show the class as the two whole cm, "–" without a diameter, and ja or nein', () => {
