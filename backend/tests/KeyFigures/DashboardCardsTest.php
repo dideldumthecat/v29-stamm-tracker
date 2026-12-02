@@ -180,6 +180,16 @@ class DashboardCardsTest extends TestCase
         self::assertSame(['14×14 (groß)', '2', '50 % der Balken', 'large'], [$cards['beams_large']['label'], $cards['beams_large']['value'], $cards['beams_large']['secondary'], $cards['beams_large']['marker']]);
         self::assertSame(['10×14 (klein)', '1', '25 % der Balken', 'small'], [$cards['beams_small']['label'], $cards['beams_small']['value'], $cards['beams_small']['secondary'], $cards['beams_small']['marker']]);
         self::assertSame('1 Balken ohne lesbaren Querschnitt zählt weder als groß noch als klein.', $cards['beams_small']['note']);
-        self::assertSame('2 gesägte Stämme', $cards['yield']['secondary'], 'the unsawable stem does not count');
+        // Round wood of the two sawn stems 2 × 0,2827 fm; large pieces 2 × 0,0864 m³ (a beam and the stem sawn whole), the small beam adds 0,0617 m³ to the total only
+        self::assertSame(['Ausbeute', '30,6', '% groß', "10,9\u{A0}%\u{A0}klein\u{A0}· 41,5\u{A0}%\u{A0}gesamt"], [$cards['yield']['label'], $cards['yield']['value'], $cards['yield']['unit'], $cards['yield']['secondary']], 'large + small = total, the piece without a cross-section has no volume');
+        self::assertSame('groß: 0,17 m³ ÷ 0,57 fm; klein: 0,06 m³ ÷ 0,57 fm; gesamt: 0,23 m³ ÷ 0,57 fm; 2 gesägte Stämme', $cards['yield']['inserted'], 'the unsawable stem does not count');
+        self::assertStringEndsWith('Stücke ohne lesbaren Querschnitt zählen nur in gesamt, groß + klein kann also kleiner sein als gesamt.', $cards['yield']['note']);
+    }
+
+    public function testTheYieldOfLargeBeamsIsNoneWithoutASawnStem(): void
+    {
+        $yield = self::cards([self::stem('1', unsawableAt: '2026-11-10 UTC')])['yield'];
+
+        self::assertSame(['–', null, null, null], [$yield['value'], $yield['unit'], $yield['secondary'], $yield['inserted']]);
     }
 }

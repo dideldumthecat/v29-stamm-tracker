@@ -185,7 +185,8 @@ class DashboardTest extends WebTestCase
         $sawnTimber = (2 * 0.147 * 0.147 + 2 * 0.105 * 0.147 + 0.147 * 0.147 + 0.105 * 0.147) * 4.1;
         self::assertSame(number_format($roundSawn + $roundUnsawable, 2, ',', ''), $cards['round_wood']['value']);
         self::assertStringStartsWith(number_format($sawnTimber, 2, ',', '').' m³', $cards['beams_total']['secondary']);
-        self::assertSame(number_format($sawnTimber / $roundSawn * 100, 1, ',', ''), $cards['yield']['value'], 'the unsawable stem is not in the denominator');
+        $small = number_format(3 * 0.105 * 0.147 * 4.1 / $roundSawn * 100, 1, ',', '');
+        self::assertSame("$small\u{A0}%\u{A0}klein\u{A0}· ".number_format($sawnTimber / $roundSawn * 100, 1, ',', '')."\u{A0}%\u{A0}gesamt", $cards['yield']['secondary'], 'the unsawable stem is not in the denominator');
         self::assertSame('3 gesägt + 1 nicht sägbar; 4 ÷ 5 Stämme', $cards['stems_processed']['inserted'], 'the beams make 104 sawn');
         self::assertStringNotContainsString('„', json_encode($response, \JSON_UNESCAPED_UNICODE), 'no quotation marks in the texts');
         self::assertSame('0,83 fm gesägt + 0,29 fm nicht sägbar', $cards['round_wood']['inserted']);
@@ -221,7 +222,10 @@ class DashboardTest extends WebTestCase
         self::assertSame('2 gesägt + 1 nicht sägbar; 3 ÷ 4 Stämme', $cards['stems_processed']['inserted']);
         $sawnTimber = (0.147 * 0.147 + 0.105 * 0.147) * 4.1;
         self::assertSame(number_format($sawnTimber, 2, ',', '').' m³ · aus 2 Stämmen', $cards['beams_total']['secondary']);
-        self::assertSame(number_format($sawnTimber / (M_PI / 4 * (0.40 * 0.40 + 0.30 * 0.30) * 4.1) * 100, 1, ',', ''), $cards['yield']['value']);
+        $round = M_PI / 4 * (0.40 * 0.40 + 0.30 * 0.30) * 4.1;
+        $small = number_format(0.105 * 0.147 * 4.1 / $round * 100, 1, ',', '');
+        self::assertSame("$small\u{A0}%\u{A0}klein\u{A0}· ".number_format($sawnTimber / $round * 100, 1, ',', '')."\u{A0}%\u{A0}gesamt", $cards['yield']['secondary']);
+        self::assertSame(number_format(0.147 * 0.147 * 4.1 / $round * 100, 1, ',', ''), $cards['yield']['value'], 'only the 14,7 × 14,7 piece is large');
     }
 
     /** @return iterable<string, array{array<string, mixed>, bool, bool}> the values of stem 1, whether it has a beam, whether it is sawn */

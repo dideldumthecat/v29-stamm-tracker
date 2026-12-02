@@ -17,8 +17,10 @@ final class KeyFigures
 {
     /** Wanted format 14×14 is large, 10×14 small: the shorter side in cm decides. */
     public const LARGE_BEAM_MIN_SIDE_CM = 12;
-    public const LARGE_BEAM_LABEL = '14×14 (groß)';
-    public const SMALL_BEAM_LABEL = '10×14 (klein)';
+    public const LARGE_BEAM_SIZE = '14×14';
+    public const SMALL_BEAM_SIZE = '10×14';
+    public const LARGE_BEAM_LABEL = self::LARGE_BEAM_SIZE.' (groß)';
+    public const SMALL_BEAM_LABEL = self::SMALL_BEAM_SIZE.' (klein)';
     public const PRELIMINARY = 'Vorläufige Formel: Durchmesser mit Rinde, kein Abzug.';
 
     // --- Numbers ---------------------------------------------------------------------------------
@@ -179,7 +181,7 @@ final class KeyFigures
     public function totals(array $items, array $figures): SawingTotals
     {
         $stems = $sawnStems = $unsawableStems = $noRoundWood = $noSawnTimber = 0;
-        $roundSawn = $roundUnsawable = $beams = $wholeStems = 0.0;
+        $roundSawn = $roundUnsawable = $beams = $wholeStems = $largePieces = $smallPieces = 0.0;
         foreach ($items as $stem) {
             if (null !== $stem->parentId) {
                 continue;
@@ -195,11 +197,11 @@ final class KeyFigures
             foreach ($sawnTimber->pieces ?? [] as $piece) {
                 if (null === $piece->volume) {
                     ++$noSawnTimber;
-                } elseif ($sawnTimber->wholeStem) {
-                    $wholeStems += $piece->volume;
-                } else {
-                    $beams += $piece->volume;
+                    continue;
                 }
+                $sawnTimber->wholeStem ? $wholeStems += $piece->volume : $beams += $piece->volume;
+                // A piece with a volume has a cross-section, so it is large or small
+                'large' === self::beamSize($piece) ? $largePieces += $piece->volume : $smallPieces += $piece->volume;
             }
             $round = $figures[$stem->id]->roundWood->volume;
             if (null === $round) {
@@ -211,7 +213,7 @@ final class KeyFigures
             }
         }
 
-        return new SawingTotals($stems, $sawnStems, $unsawableStems, $noRoundWood, $noSawnTimber, $roundSawn, $roundUnsawable, $beams, $wholeStems);
+        return new SawingTotals($stems, $sawnStems, $unsawableStems, $noRoundWood, $noSawnTimber, $roundSawn, $roundUnsawable, $beams, $wholeStems, $largePieces, $smallPieces);
     }
 
     /**

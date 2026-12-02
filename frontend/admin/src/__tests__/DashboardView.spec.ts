@@ -89,7 +89,7 @@ describe('dashboard', () => {
       'Gesägt gesamt 6 Balken 0,46 m³ · aus 3 Stämmen',
       '14×14 (groß) 3 Balken 50 % der Balken',
       '10×14 (klein) 3 Balken 50 % der Balken',
-      'Ausbeute 55,0 % 3 gesägte Stämme',
+      'Ausbeute 32,1 % groß 22,9 % klein · 55,0 % gesamt',
     ])
   })
 
@@ -235,10 +235,10 @@ describe('dashboard', () => {
     await info('Ausbeute').trigger('click')
     expect(squeezed(popup()!.textContent!)).toBe(
       'So wird Ausbeute berechnet' +
-        'FormelSchnittholz ÷ Rundholz der gesägten Stämme' +
-        'Eingesetzt0,46 m³ ÷ 0,83 fm' +
-        'Ergebnis55,0 %' +
-        'Nur gesägte Stämme gehen ein. Als gesägt zählt ein Stamm, wenn Gesägt angehakt ist, Balken vorhanden sind oder Gesägter Querschnitt erfasst ist. Stämme mit Häkchen bei Nicht sägbar zählen nicht.',
+        'Formelgroß: Schnittholz der großen Balken ÷ Rundholz der gesägten Stämme; klein: Schnittholz der kleinen Balken ÷ Rundholz der gesägten Stämme; gesamt: Schnittholz ÷ Rundholz der gesägten Stämme. Groß ist ein Stück, dessen kleinere Querschnittsseite mindestens 12 cm misst (14×14), klein ein schmaleres (10×14).' +
+        'Eingesetztgroß: 0,27 m³ ÷ 0,83 fm; klein: 0,19 m³ ÷ 0,83 fm; gesamt: 0,46 m³ ÷ 0,83 fm; 3 gesägte Stämme' +
+        'Ergebnis32,1 % groß' +
+        'Nur gesägte Stämme gehen ein. Als gesägt zählt ein Stamm, wenn Gesägt angehakt ist, Balken vorhanden sind oder Gesägter Querschnitt erfasst ist. Stämme mit Häkchen bei Nicht sägbar zählen nicht. Stücke ohne lesbaren Querschnitt zählen nur in gesamt, groß + klein kann also kleiner sein als gesamt.',
     )
 
     await info('Nicht sägbar').trigger('click')

@@ -20,6 +20,10 @@ final readonly class SawingTotals
         public float $beams,
         /** Sawn timber of stems sawn whole. */
         public float $wholeStems,
+        /** Sawn timber of the large pieces (KeyFigures::beamSize()), beams and stems sawn whole alike. */
+        public float $largePieces,
+        /** Sawn timber of the small pieces (KeyFigures::beamSize()), beams and stems sawn whole alike. */
+        public float $smallPieces,
     ) {
     }
 
@@ -37,5 +41,17 @@ final readonly class SawingTotals
     public function yield(): ?float
     {
         return $this->roundSawn > 0 ? $this->sawnTimber() / $this->roundSawn : null;
+    }
+
+    /** Sawn timber of the large pieces ÷ round wood of the sawn stems, 0–1; null without round wood. */
+    public function yieldOfLarge(): ?float
+    {
+        return $this->roundSawn > 0 ? $this->largePieces / $this->roundSawn : null;
+    }
+
+    /** Sawn timber of the small pieces ÷ round wood of the sawn stems, 0–1; null without round wood. */
+    public function yieldOfSmall(): ?float
+    {
+        return $this->roundSawn > 0 ? $this->smallPieces / $this->roundSawn : null;
     }
 }

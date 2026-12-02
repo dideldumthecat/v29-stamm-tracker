@@ -137,6 +137,8 @@ final class DashboardCards
         $roundSawn = $totals->roundSawn;
         $sawnTimber = $totals->sawnTimber();
         $yield = $totals->yield();
+        $yieldLarge = $totals->yieldOfLarge();
+        $yieldSmall = $totals->yieldOfSmall();
 
         return [
             self::card('beams_total', 'Gesägt gesamt', self::count($all), 'Balken',
@@ -146,11 +148,13 @@ final class DashboardCards
                 ltrim(KeyFigures::leftOut($totals->noSawnTimber, 'Stück', 'Stücke', 'Querschnitt oder Länge')) ?: null),
             $size('beams_large', KeyFigures::LARGE_BEAM_LABEL, 'large', $sizes['large']),
             $size('beams_small', KeyFigures::SMALL_BEAM_LABEL, 'small', $sizes['small']),
-            self::card('yield', 'Ausbeute', null === $yield ? self::NONE : self::percent($yield), null === $yield ? null : '%',
-                1 === $totals->sawnStems ? '1 gesägter Stamm' : self::count($totals->sawnStems).' gesägte Stämme',
-                'Schnittholz ÷ Rundholz der gesägten Stämme',
-                $roundSawn > 0 ? \sprintf('%s m³ ÷ %s fm', self::decimal($sawnTimber, 2), self::decimal($roundSawn, 2)) : null,
-                \sprintf('Nur gesägte Stämme gehen ein. %s Stämme mit Häkchen bei %s zählen nicht.', $sawnRule, $unsawableName)),
+            // No-break spaces keep every value of the second line in one piece, so that it wraps at the dot only
+            self::card('yield', 'Ausbeute', null === $yieldLarge ? self::NONE : self::percent($yieldLarge), null === $yieldLarge ? null : '% groß',
+                null === $yield || null === $yieldSmall ? null : \sprintf("%s\u{A0}%%\u{A0}klein\u{A0}· %s\u{A0}%%\u{A0}gesamt", self::percent($yieldSmall), self::percent($yield)),
+                \sprintf('groß: Schnittholz der großen Balken ÷ Rundholz der gesägten Stämme; klein: Schnittholz der kleinen Balken ÷ Rundholz der gesägten Stämme; gesamt: Schnittholz ÷ Rundholz der gesägten Stämme. Groß ist ein Stück, dessen kleinere Querschnittsseite mindestens %d cm misst (%s), klein ein schmaleres (%s).', KeyFigures::LARGE_BEAM_MIN_SIDE_CM, KeyFigures::LARGE_BEAM_SIZE, KeyFigures::SMALL_BEAM_SIZE),
+                $roundSawn > 0 ? \sprintf('groß: %s m³ ÷ %s fm; klein: %s m³ ÷ %s fm; gesamt: %s m³ ÷ %s fm; %s', self::decimal($totals->largePieces, 2), self::decimal($roundSawn, 2), self::decimal($totals->smallPieces, 2), self::decimal($roundSawn, 2), self::decimal($sawnTimber, 2), self::decimal($roundSawn, 2),
+                    1 === $totals->sawnStems ? '1 gesägter Stamm' : self::count($totals->sawnStems).' gesägte Stämme') : null,
+                \sprintf('Nur gesägte Stämme gehen ein. %s Stämme mit Häkchen bei %s zählen nicht. Stücke ohne lesbaren Querschnitt zählen nur in gesamt, groß + klein kann also kleiner sein als gesamt.', $sawnRule, $unsawableName)),
         ];
     }
 
