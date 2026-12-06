@@ -111,13 +111,42 @@ export interface KeyFigure {
 export interface DashboardResponse {
   /** Server time of the newest event (received_at) or photo upload (uploaded_at), whichever is later; null = neither */
   last_sync_at: string | null
-  /** In display order; today "round_wood", "weekly_stems", "sawn_timber", "weekly_beams" and "stems_by_diameter". Later work steps (sorting …) come as further sections – the administration renders sections generically, without knowing their keys */
+  /** In display order; today "unsynced_devices" (only if a device is overdue, always first), "round_wood", "weekly_stems", "sawn_timber", "weekly_beams" and "stems_by_diameter". Later work steps (sorting …) come as further sections – the administration renders sections generically, without knowing their keys */
   sections: DashboardSection[]
 }
 
 /** The type says how the administration renders a section; within a type it knows no key. */
 export type DashboardSection =
-  DashboardCardsSection | DashboardDiameterSection | DashboardWeeksSection
+  | DashboardUnsyncedDevicesSection
+  | DashboardCardsSection
+  | DashboardDiameterSection
+  | DashboardWeeksSection
+
+/**
+ * "Länger nicht synchronisiert": devices on which data has been only on the phone for more than 24 hours (the oldest unsynced entry or photo,
+ * as the app reports it with every request, see X-Oldest-Pending-Age-Min in frontend/shared/contract.ts). Missing from the answer if there is none.
+ * A card in the form of the later irregularity cards (one per kind, a row of its own, no section heading). Example: fixtures/dashboard-unsynced-devices.json
+ */
+export interface DashboardUnsyncedDevicesSection {
+  type: 'unsynced_devices'
+  key: string
+  /** Users by their oldest unsynced entry, the oldest first; only their overdue devices, ordered the same way */
+  users: { name: string; devices: UnsyncedDevice[] }[]
+}
+
+export interface UnsyncedDevice {
+  /** The installation id of the app; one user can have several devices */
+  install_id: string
+  /** "SM-A515F, Android 13, Chrome"; null if the app sent none (older app versions) */
+  label: string | null
+  /** Entries without the photos, and photos, as of the device's last request */
+  pending_entries: number
+  pending_photos: number
+  /** Server time minus the reported age: since then data has been only on the device */
+  oldest_pending_at: string
+  /** Last successful sync or photo upload of this device; null = none since the server knows the device */
+  last_synced_at: string | null
+}
 
 /** Today "round_wood" and "sawn_timber" */
 export interface DashboardCardsSection {

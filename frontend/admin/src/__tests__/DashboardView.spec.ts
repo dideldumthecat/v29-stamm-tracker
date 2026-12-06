@@ -5,9 +5,11 @@ import type {
   DashboardCardsSection,
   DashboardDiameterSection,
   DashboardResponse,
+  DashboardUnsyncedDevicesSection,
   DashboardWeeksSection,
 } from '@/api/contract'
 import dashboardFixture from '@v29/shared/fixtures/dashboard-response.json' with { type: 'json' }
+import unsyncedFixture from '@v29/shared/fixtures/dashboard-unsynced-devices.json' with { type: 'json' }
 
 import { user } from '@/auth'
 import { createAdminRouter } from '@/router'
@@ -17,6 +19,7 @@ import { popup, pressEscape, stubBrowser } from './popup'
 
 const CODE = 'K7QM-4XHT-9RDP'
 const fixture = dashboardFixture as DashboardResponse
+const unsynced = unsyncedFixture as DashboardUnsyncedDevicesSection
 const roundWood = fixture.sections[0] as DashboardCardsSection
 const byDiameter = fixture.sections[4] as DashboardDiameterSection
 const weeklyStems = fixture.sections[1] as DashboardWeeksSection
@@ -509,5 +512,57 @@ describe('dashboard', () => {
 
       expect(diameters(wrapper)).not.toContain('Kein ⌀')
     })
+  })
+})
+
+describe('card "Länger nicht synchronisiert"', () => {
+  // The fixture is as the backend test builds it, at this time: two days after the first entry
+  beforeEach(() => vi.setSystemTime(new Date('2026-11-21T12:00:00Z')))
+  const card = (wrapper: VueWrapper) => sectionOf(wrapper, 'Länger nicht synchronisiert')
+  const rows = (wrapper: VueWrapper) =>
+    card(wrapper)
+      .findAll('tbody tr')
+      .map((row) => row.findAll('td').map((cell) => squeezed(cell.text())))
+
+  async function openWithDevices(section: DashboardUnsyncedDevicesSection = unsynced) {
+    return open((api) => api.setDashboard({ ...fixture, sections: [section, ...fixture.sections] }))
+  }
+
+  it('is the first section, in a red frame with title and explanation, above Rundholz', async () => {
+    const { wrapper } = await openWithDevices()
+
+    expect(wrapper.findAll('h2').map((h2) => h2.text())[0]).toBe('Länger nicht synchronisiert')
+    expect(wrapper.findAll('h2').map((h2) => h2.text())[1]).toBe('Rundholz')
+    expect(card(wrapper).classes()).toContain('border-alert')
+    expect(card(wrapper).get('h2').classes()).toEqual(
+      expect.arrayContaining(['text-alert', 'font-bold']),
+    )
+    expect(card(wrapper).find('h2 svg').exists()).toBe(true)
+    expect(card(wrapper).get('p').text()).toBe(
+      'Daten liegen seit über 24 Stunden nur auf diesen Geräten.',
+    )
+  })
+
+  it('has one row per device with the user only in the first row of their devices', async () => {
+    const { wrapper } = await openWithDevices()
+
+    expect(
+      card(wrapper)
+        .findAll('th')
+        .map((th) => th.text()),
+    ).toEqual(['Nutzer', 'Gerät', 'Einträge', 'Fotos', 'Offen seit', 'Letzter Sync'])
+    expect(rows(wrapper)).toEqual([
+      ['Sägewerk', 'SM-A515F, Android 13, Chrome', '4', '2', 'Do, 09:15', 'Do, 08:50'],
+      ['', 'iPhone, iOS 18.6, Safari', '1', '–', 'gestern, 10:00', 'unbekannt'],
+      ['Florian', 'Unbekanntes Gerät', '–', '3', 'Do, 15:00', 'Mi, 17:30'],
+    ])
+    const unknown = card(wrapper).findAll('tbody tr')[1]!.findAll('td')[5]!
+    expect(unknown.classes()).toContain('text-mute')
+  })
+
+  it('is not there without an overdue device', async () => {
+    const { wrapper } = await open()
+
+    expect(wrapper.text()).not.toContain('Länger nicht synchronisiert')
   })
 })

@@ -9,6 +9,7 @@ import DiameterClasses from '@/components/DiameterClasses.vue'
 import LoadFailure from '@/components/LoadFailure.vue'
 import LoadingStatus from '@/components/LoadingStatus.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import UnsyncedDevices from '@/components/UnsyncedDevices.vue'
 import WeeklyBeamsChart from '@/components/WeeklyBeamsChart.vue'
 import WeeklyStemsChart from '@/components/WeeklyStemsChart.vue'
 
@@ -53,9 +54,10 @@ const openKey = ref<string | null>(null)
       v-for="(section, index) in status === 'ready' ? dashboard!.sections : []"
       :key="section.key"
     >
+      <UnsyncedDevices v-if="section.type === 'unsynced_devices'" :section="section" />
       <!-- Below another section the next one starts with more room, as in the design; the first one follows the page header -->
       <DiameterClasses
-        v-if="section.type === 'diameter_classes'"
+        v-else-if="section.type === 'diameter_classes'"
         :section="section"
         :class="{ 'mt-10': index > 0 }"
       />
