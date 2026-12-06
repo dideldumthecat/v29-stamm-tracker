@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Device;
+namespace App\Alert;
 
 use App\Api\Timestamp;
 use Doctrine\DBAL\Connection;
@@ -45,7 +45,13 @@ final class UnsyncedDevices
             ];
         }
 
-        return ['type' => 'unsynced_devices', 'key' => 'unsynced_devices', 'users' => array_values($users)];
+        return [
+            'type' => 'unsynced_devices',
+            'key' => 'unsynced_devices',
+            'label' => 'Länger nicht synchronisiert',
+            'description' => 'Daten liegen seit über 24 Stunden nur auf diesen Geräten.',
+            'users' => array_values($users),
+        ];
     }
 
     private static function time(string $value): string

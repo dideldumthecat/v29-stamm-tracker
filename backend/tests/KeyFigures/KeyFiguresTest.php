@@ -293,6 +293,16 @@ class KeyFiguresTest extends TestCase
         self::assertSame(2, $result['without_diameter']);
     }
 
+    public function testTheStemsWithoutDiameterAreExactlyThoseTheClassesCountApart(): void
+    {
+        $items = [self::unsawable('1'), self::stem('2', sawnMarked: true), self::stem('3', 40, 40), self::unsawable('4', 30), self::beam('2', 'A'), self::stem('5', sawnMarked: true, width: 14.7, height: 14.7)];
+
+        $without = $this->figures->stemsWithoutDiameter($items);
+
+        self::assertSame(['1', '2', '5'], array_map(static fn (Measures $stem) => $stem->id, $without));
+        self::assertSame(\count($without), $this->figures->diameterClasses($items, self::NAMES)['without_diameter']);
+    }
+
     public function testRangeWithEmptyClassesAndPerClassFigures(): void
     {
         $classes = $this->classes([

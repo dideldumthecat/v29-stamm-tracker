@@ -233,19 +233,14 @@ final class KeyFigures
         $figures = $this->ofStems($items);
         $empty = ['stems' => 0, 'not_sawable' => 0, 'sawn' => 0, 'large' => 0, 'small' => 0, 'sawn_timber' => 0.0, 'round_wood' => 0.0];
         $classes = [];
-        $withoutDiameter = 0;
         foreach ($items as $stem) {
-            if (null !== $stem->parentId) {
+            $stemFigures = $figures[$stem->id] ?? null;
+            if (null === $stemFigures || !self::isProcessed($stem, $stemFigures)) {
                 continue;
             }
-            $stemFigures = $figures[$stem->id];
             $sawn = $stemFigures->isSawn();
-            if (!$sawn && !$stem->unsawableMarked) {
-                continue;
-            }
             $round = $stemFigures->roundWood;
             if (null === $mean = self::meanDiameter($round)) {
-                ++$withoutDiameter;
                 continue;
             }
             $from = self::diameterClass($mean);
@@ -292,8 +287,30 @@ final class KeyFigures
                 ['term' => 'Nicht sägbar', 'text' => 'zählt nur bei der Anzahl der Stämme (in Klammern dahinter), nicht bei Ausbeute und Balken je Stamm.'],
             ],
             'rows' => $rows,
-            'without_diameter' => $withoutDiameter,
+            'without_diameter' => \count($this->stemsWithoutDiameter($items, $figures)),
         ];
+    }
+
+    /** A stem (no beam) that is sawn or marked unsawable: "bearbeitet". */
+    private static function isProcessed(Measures $stem, StemFigures $figures): bool
+    {
+        return null === $stem->parentId && ($figures->isSawn() || $stem->unsawableMarked);
+    }
+
+    /**
+     * The one rule for processed stems without any diameter: counted as "ohne Durchmesser" in diameterClasses() and listed by the alert
+     * "Mittendurchmesser fehlt". One recorded diameter is enough.
+     *
+     * @param list<Measures>             $items   all stems and beams that are not voided
+     * @param array<string, StemFigures> $figures ofStems($items), if the caller has it already
+     *
+     * @return list<Measures>
+     */
+    public function stemsWithoutDiameter(array $items, ?array $figures = null): array
+    {
+        $figures ??= $this->ofStems($items);
+
+        return array_values(array_filter($items, static fn (Measures $stem) => isset($figures[$stem->id]) && self::isProcessed($stem, $figures[$stem->id]) && null === self::meanDiameter($figures[$stem->id]->roundWood)));
     }
 
     // --- The class of a stem by its mean diameter -------------------------------------------------------

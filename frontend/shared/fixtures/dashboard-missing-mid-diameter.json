@@ -1,0 +1,7 @@
+{
+  "type": "missing_mid_diameter",
+  "key": "missing_mid_diameter",
+  "label": "Mittendurchmesser fehlt",
+  "description": "3 bearbeitete Stämme (gesägt oder nicht sägbar) ohne Mittendurchmesser.",
+  "stems": [{ "tag": "68" }, { "tag": "99" }, { "tag": null }]
+}

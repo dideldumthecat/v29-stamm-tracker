@@ -179,8 +179,20 @@ class DashboardTest extends WebTestCase
         );
 
         $sections = $this->dashboardOnSaturday()['sections'];
-        self::assertSame(['unsynced_devices', 'round_wood'], \array_slice(array_column($sections, 'key'), 0, 2));
+        // The devices before the mid diameters (107 is sawn without one), both before every other section
+        self::assertSame(['unsynced_devices', 'missing_mid_diameter', 'round_wood'], \array_slice(array_column($sections, 'key'), 0, 3));
         self::assertSame('Ada', $sections[0]['users'][0]['name']);
+    }
+
+    public function testTheAlertCountsTheStemsOfTheRowWithoutDiameter(): void
+    {
+        $this->everyKindOfStem();
+
+        $sections = array_column($this->dashboardOnSaturday()['sections'], null, 'type');
+
+        // 107 is the one stem sawn without a diameter; the alert has no section if the row is empty
+        self::assertSame(1, $sections['diameter_classes']['without_diameter']);
+        self::assertSame([['tag' => '107']], $sections['missing_mid_diameter']['stems']);
     }
 
     public function testEveryKindOfStemMatchesTheFixture(): void
@@ -191,8 +203,9 @@ class DashboardTest extends WebTestCase
 
         $fixture = self::fixture();
         self::assertSame($fixture['last_sync_at'], $response['last_sync_at']);
-        self::assertEqualsWithDelta($fixture['sections'], $response['sections'], 1e-9);
-        self::assertSame(['round_wood', 'weekly_stems', 'sawn_timber', 'weekly_beams', 'stems_by_diameter'], array_column($response['sections'], 'key'), 'each chart directly below the cards of its section');
+        $sections = array_values(array_filter($response['sections'], static fn (array $section) => 'missing_mid_diameter' !== $section['type']));
+        self::assertEqualsWithDelta($fixture['sections'], $sections, 1e-9);
+        self::assertSame(['round_wood', 'weekly_stems', 'sawn_timber', 'weekly_beams', 'stems_by_diameter'], array_column($sections, 'key'), 'each chart directly below the cards of its section');
         $cards = self::cards($response);
         self::assertSame(['5', '3', '1'], [$cards['stems_total']['value'], $cards['stems_sawn']['value'], $cards['stems_unsawable']['value']]);
         $roundSawn = M_PI / 4 * (0.40 * 0.38 + 0.34 * 0.31) * 4.1;

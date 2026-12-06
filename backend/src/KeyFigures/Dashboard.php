@@ -2,8 +2,8 @@
 
 namespace App\KeyFigures;
 
+use App\Alert\Alerts;
 use App\Api\Timestamp;
-use App\Device\UnsyncedDevices;
 use App\Entity\TimberItem;
 use App\Pile\PileEditor;
 use Doctrine\ORM\EntityManagerInterface;
@@ -11,7 +11,7 @@ use Doctrine\ORM\EntityManagerInterface;
 /** DashboardResponse in frontend/admin/src/api/contract.ts: loads every item that is not voided and lets KeyFigures add up. */
 final class Dashboard
 {
-    public function __construct(private readonly EntityManagerInterface $em, private readonly MeasureLoader $loader, private readonly KeyFigures $figures, private readonly PileEditor $piles, private readonly DashboardCards $cards, private readonly DashboardWeeks $weeks, private readonly UnsyncedDevices $unsynced)
+    public function __construct(private readonly EntityManagerInterface $em, private readonly MeasureLoader $loader, private readonly KeyFigures $figures, private readonly PileEditor $piles, private readonly DashboardCards $cards, private readonly DashboardWeeks $weeks, private readonly Alerts $alerts)
     {
     }
 
@@ -30,13 +30,12 @@ final class Dashboard
 
         $cards = $this->cards->build($measures, $this->piles->all(), $names, $now);
         $weeks = $this->weeks->build($measures, $now);
-        $unsynced = $this->unsynced->section($now);
 
         return [
             'last_sync_at' => \is_string($last) ? Timestamp::format(new \DateTimeImmutable($last, new \DateTimeZone('UTC'))) : null,
             'sections' => [
-                // First, and only there if a device has data older than 24 hours that is not synced
-                ...(null === $unsynced ? [] : [$unsynced]),
+                // First: the alerts, each only if it has a hit
+                ...$this->alerts->sections($measures, $now),
                 // Each chart stands directly below the cards of its section: the stems below "Rundholz", the beams below "Schnittholz"
                 $cards[0],
                 $weeks[0],

@@ -2,9 +2,9 @@
 
 namespace App\Tests\Device;
 
+use App\Alert\UnsyncedDevices;
 use App\Controller\SessionController;
 use App\Device\DeviceRegistry;
-use App\Device\UnsyncedDevices;
 use App\Entity\User;
 use App\Entity\UserRole;
 use App\EventListener\DeviceListener;

@@ -1,6 +1,8 @@
 {
   "type": "unsynced_devices",
   "key": "unsynced_devices",
+  "label": "Länger nicht synchronisiert",
+  "description": "Daten liegen seit über 24 Stunden nur auf diesen Geräten.",
   "users": [
     {
       "name": "Sägewerk",
