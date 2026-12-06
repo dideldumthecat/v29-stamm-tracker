@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { ClockExclamationPointIcon, TriangleAlertIcon } from '@lucide/vue'
 import type { DashboardResponse } from '@/api/contract'
 
 import { formatAgo, useNow } from '@v29/shared/time'
 import { ApiError, request } from '@/api/client'
+import AlertCard from '@/components/AlertCard.vue'
 import DashboardCards from '@/components/DashboardCards.vue'
 import DiameterClasses from '@/components/DiameterClasses.vue'
 import LoadFailure from '@/components/LoadFailure.vue'
 import LoadingStatus from '@/components/LoadingStatus.vue'
+import MissingMidDiameter from '@/components/MissingMidDiameter.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import UnsyncedDevices from '@/components/UnsyncedDevices.vue'
 import WeeklyBeamsChart from '@/components/WeeklyBeamsChart.vue'
@@ -54,7 +57,27 @@ const openKey = ref<string | null>(null)
       v-for="(section, index) in status === 'ready' ? dashboard!.sections : []"
       :key="section.key"
     >
-      <UnsyncedDevices v-if="section.type === 'unsynced_devices'" :section="section" />
+      <!-- The alerts stand on top, each in a row of its own and close together; title, description and symbol per kind, the content in the slot -->
+      <AlertCard
+        v-if="section.type === 'unsynced_devices'"
+        :id="`section-${section.key}`"
+        :title="section.label"
+        :description="section.description"
+        :icon="ClockExclamationPointIcon"
+        :class="{ 'mt-4': index > 0 }"
+      >
+        <UnsyncedDevices :section="section" />
+      </AlertCard>
+      <AlertCard
+        v-else-if="section.type === 'missing_mid_diameter'"
+        :id="`section-${section.key}`"
+        :title="section.label"
+        :description="section.description"
+        :icon="TriangleAlertIcon"
+        :class="{ 'mt-4': index > 0 }"
+      >
+        <MissingMidDiameter :section="section" />
+      </AlertCard>
       <!-- Below another section the next one starts with more room, as in the design; the first one follows the page header -->
       <DiameterClasses
         v-else-if="section.type === 'diameter_classes'"

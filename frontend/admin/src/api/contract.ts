@@ -111,27 +111,48 @@ export interface KeyFigure {
 export interface DashboardResponse {
   /** Server time of the newest event (received_at) or photo upload (uploaded_at), whichever is later; null = neither */
   last_sync_at: string | null
-  /** In display order; today "unsynced_devices" (only if a device is overdue, always first), "round_wood", "weekly_stems", "sawn_timber", "weekly_beams" and "stems_by_diameter". Later work steps (sorting …) come as further sections – the administration renders sections generically, without knowing their keys */
+  /** In display order; today the alerts "unsynced_devices" and "missing_mid_diameter" (each only if it has a hit, always first, in this order), then "round_wood", "weekly_stems", "sawn_timber", "weekly_beams" and "stems_by_diameter". Later work steps (sorting …) come as further sections – the administration renders sections generically, without knowing their keys */
   sections: DashboardSection[]
 }
 
 /** The type says how the administration renders a section; within a type it knows no key. */
 export type DashboardSection =
-  | DashboardUnsyncedDevicesSection
-  | DashboardCardsSection
-  | DashboardDiameterSection
-  | DashboardWeeksSection
+  DashboardAlertSection | DashboardCardsSection | DashboardDiameterSection | DashboardWeeksSection
 
 /**
- * "Länger nicht synchronisiert": devices on which data has been only on the phone for more than 24 hours (the oldest unsynced entry or photo,
- * as the app reports it with every request, see X-Oldest-Pending-Age-Min in frontend/shared/contract.ts). Missing from the answer if there is none.
- * A card in the form of the later irregularity cards (one per kind, a row of its own, no section heading). Example: fixtures/dashboard-unsynced-devices.json
+ * An alert: something to look after, drawn as a red card at the top, without a section heading, one per kind in a row of its own.
+ * Missing from the answer if there is no hit. Every kind adds its content to this frame.
  */
-export interface DashboardUnsyncedDevicesSection {
-  type: 'unsynced_devices'
+export type DashboardAlertSection =
+  DashboardUnsyncedDevicesSection | DashboardMissingMidDiameterSection
+
+interface DashboardAlertBase {
+  type: string
   key: string
+  /** The title of the card, "Länger nicht synchronisiert" */
+  label: string
+  /** The grey line below the title */
+  description: string
+}
+
+/**
+ * Devices on which data has been only on the phone for more than 24 hours (the oldest unsynced entry or photo,
+ * as the app reports it with every request, see X-Oldest-Pending-Age-Min in frontend/shared/contract.ts). Example: fixtures/dashboard-unsynced-devices.json
+ */
+export interface DashboardUnsyncedDevicesSection extends DashboardAlertBase {
+  type: 'unsynced_devices'
   /** Users by their oldest unsynced entry, the oldest first; only their overdue devices, ordered the same way */
   users: { name: string; devices: UnsyncedDevice[] }[]
+}
+
+/**
+ * "Mittendurchmesser fehlt": the stems that the table "Stämme nach Mittendurchmesser" counts as "ohne Durchmesser" (processed, without any diameter).
+ * Example: fixtures/dashboard-missing-mid-diameter.json
+ */
+export interface DashboardMissingMidDiameterSection extends DashboardAlertBase {
+  type: 'missing_mid_diameter'
+  /** All of them, by tag ascending, stems without a tag last */
+  stems: { tag: string | null }[]
 }
 
 export interface UnsyncedDevice {

@@ -2,13 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory } from 'vue-router'
 import type {
+  DashboardAlertSection,
   DashboardCardsSection,
   DashboardDiameterSection,
+  DashboardMissingMidDiameterSection,
   DashboardResponse,
   DashboardUnsyncedDevicesSection,
   DashboardWeeksSection,
 } from '@/api/contract'
 import dashboardFixture from '@v29/shared/fixtures/dashboard-response.json' with { type: 'json' }
+import missingFixture from '@v29/shared/fixtures/dashboard-missing-mid-diameter.json' with { type: 'json' }
 import unsyncedFixture from '@v29/shared/fixtures/dashboard-unsynced-devices.json' with { type: 'json' }
 
 import { user } from '@/auth'
@@ -20,6 +23,7 @@ import { popup, pressEscape, stubBrowser } from './popup'
 const CODE = 'K7QM-4XHT-9RDP'
 const fixture = dashboardFixture as DashboardResponse
 const unsynced = unsyncedFixture as DashboardUnsyncedDevicesSection
+const missing = missingFixture as DashboardMissingMidDiameterSection
 const roundWood = fixture.sections[0] as DashboardCardsSection
 const byDiameter = fixture.sections[4] as DashboardDiameterSection
 const weeklyStems = fixture.sections[1] as DashboardWeeksSection
@@ -564,5 +568,57 @@ describe('card "Länger nicht synchronisiert"', () => {
     const { wrapper } = await open()
 
     expect(wrapper.text()).not.toContain('Länger nicht synchronisiert')
+  })
+})
+
+describe('card "Mittendurchmesser fehlt"', () => {
+  const card = (wrapper: VueWrapper) => sectionOf(wrapper, 'Mittendurchmesser fehlt')
+
+  async function openWith(...alerts: DashboardAlertSection[]) {
+    return open((api) =>
+      api.setDashboard({ ...fixture, sections: [...alerts, ...fixture.sections] }),
+    )
+  }
+
+  it('shows the description of the server and the stems as links in the format of the plaque', async () => {
+    const { wrapper } = await openWith(missing)
+
+    expect(card(wrapper).get('p').text()).toBe(missing.description)
+    expect(card(wrapper).find('h2 svg').exists()).toBe(true)
+    expect(squeezed(card(wrapper).get('ul').text())).toBe(
+      'Stamm 00068, Stamm 00099, Stamm ohne Kennung',
+    )
+    const links = card(wrapper).findAll('a')
+    expect(links.map((link) => link.attributes('href'))).toEqual(['/stems/68', '/stems/99'])
+    expect(links.map((link) => link.text())).toEqual(['00068', '00099'])
+  })
+
+  it('lists every stem, without a limit', async () => {
+    const stems = Array.from({ length: 120 }, (_, index) => ({ tag: String(index + 1) }))
+    const { wrapper } = await openWith({ ...missing, stems })
+
+    expect(card(wrapper).findAll('li')).toHaveLength(120)
+  })
+
+  it('stands after the card of the devices, both above the other sections and a small gap apart', async () => {
+    vi.setSystemTime(new Date('2026-11-21T12:00:00Z'))
+    const { wrapper } = await openWith(unsynced, missing)
+
+    expect(
+      wrapper
+        .findAll('h2')
+        .map((h2) => h2.text())
+        .slice(0, 3),
+    ).toEqual(['Länger nicht synchronisiert', 'Mittendurchmesser fehlt', 'Rundholz'])
+    expect(card(wrapper).classes()).toContain('mt-4')
+    expect(sectionOf(wrapper, 'Länger nicht synchronisiert').classes()).not.toContain('mt-4')
+    expect(sectionOf(wrapper, 'Rundholz').classes()).toContain('mt-10')
+  })
+
+  it('is not there without a hit, and the dashboard starts as before', async () => {
+    const { wrapper } = await open()
+
+    expect(wrapper.text()).not.toContain('Mittendurchmesser fehlt')
+    expect(wrapper.findAll('h2')[0]!.text()).toBe('Rundholz')
   })
 })
