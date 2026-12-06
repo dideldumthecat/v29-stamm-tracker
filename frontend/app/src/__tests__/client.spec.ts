@@ -42,7 +42,7 @@ describe('pending counts', () => {
       >
 
     await api.loadSnapshot()
-    setPendingCounts(() => ({ entries: 3, events: 5, photos: 0 }))
+    setPendingCounts(() => ({ entries: 3, events: 5, photos: 0, times: [] }))
     await api.sync([])
 
     expect(headersOfCall(0)).not.toHaveProperty('X-Pending-Entries')
@@ -52,6 +52,63 @@ describe('pending counts', () => {
       'X-Pending-Photos': '0',
       'Content-Type': 'application/json',
     })
+  })
+})
+
+describe('device headers', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    vi.resetModules()
+    vi.useRealTimers()
+  })
+
+  async function headersOfRequest(setup: (client: typeof import('@/api/client')) => void) {
+    vi.stubEnv('VITE_API', '')
+    const fetchMock = vi.fn(async () => Response.json({ accepted_event_ids: [], rejected: [] }))
+    vi.stubGlobal('fetch', fetchMock)
+    const client = await import('@/api/client')
+    setup(client)
+    await client.api.loadSnapshot()
+    return (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].headers as Record<
+      string,
+      string
+    >
+  }
+
+  it('sends installation id, label and the age of the oldest pending entry in minutes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'))
+
+    const headers = await headersOfRequest(({ setDevice, setPendingCounts }) => {
+      setDevice({
+        installId: '5b0e3a1c-7d2f-4c8e-9a41-0f6d2b7c3e11',
+        label: 'iPhone, iOS 18.6, Safari',
+      })
+      setPendingCounts(() => ({
+        entries: 2,
+        events: 2,
+        photos: 1,
+        times: ['2026-12-06T10:30:30.000Z', '2026-12-05T11:00:00.000Z', 'garbage'],
+      }))
+    })
+
+    expect(headers).toMatchObject({
+      'X-Install-Id': '5b0e3a1c-7d2f-4c8e-9a41-0f6d2b7c3e11',
+      'X-Device-Label': 'iPhone, iOS 18.6, Safari',
+      'X-Oldest-Pending-Age-Min': '1500',
+    })
+  })
+
+  it('sends no age when nothing is pending and no device headers before the device is known', async () => {
+    const headers = await headersOfRequest(({ setPendingCounts }) =>
+      setPendingCounts(() => ({ entries: 0, events: 0, photos: 0, times: [] })),
+    )
+
+    expect(headers).toHaveProperty('X-Pending-Entries', '0')
+    expect(headers).not.toHaveProperty('X-Oldest-Pending-Age-Min')
+    expect(headers).not.toHaveProperty('X-Install-Id')
+    expect(headers).not.toHaveProperty('X-Device-Label')
   })
 })
 

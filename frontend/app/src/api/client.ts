@@ -16,6 +16,7 @@ import snapshotFixture from '@v29/shared/fixtures/snapshot.json'
 import sessionFixture from '@v29/shared/fixtures/session-response.json'
 import { APP_BUILD } from '@/config/constants'
 import { record } from '@/diagnostics/record'
+import { oldestAgeMinutes } from '@/utils/syncReminder'
 
 export type User = SessionResponse['user']
 
@@ -46,12 +47,19 @@ export interface PhotoUpload extends PhotoUploadFields {
   blob: Blob
 }
 
-/** Not-yet-synced counts, for the server log only (headers X-Pending-*); the store registers where they come from. */
-type PendingCounts = { entries: number; events: number; photos: number }
+/** What is not yet synced (headers X-Pending-*, X-Oldest-Pending-Age-Min); `times` as in the sync reminder. The store registers where it comes from. */
+type PendingCounts = { entries: number; events: number; photos: number; times: string[] }
 let pendingCounts: (() => PendingCounts) | undefined
 
 export function setPendingCounts(counts: (() => PendingCounts) | undefined) {
   pendingCounts = counts
+}
+
+// Which installation sends the requests (headers X-Install-Id, X-Device-Label); set once at the start, see device.ts.
+let device: { installId: string; label: string } | undefined
+
+export function setDevice(value: typeof device) {
+  device = value
 }
 
 // When the last request to the API got a successful answer; in memory only, for the diagnostics of the next failure.
@@ -59,6 +67,7 @@ let lastSuccessAt: string | null = null
 
 function diagnosticHeaders(requestId: string): Record<string, string> {
   const pending = pendingCounts?.()
+  const age = pending ? oldestAgeMinutes(pending.times) : null
   return {
     'X-App-Build': APP_BUILD,
     'X-Request-Id': requestId,
@@ -66,7 +75,9 @@ function diagnosticHeaders(requestId: string): Record<string, string> {
       'X-Pending-Entries': String(pending.entries),
       'X-Pending-Events': String(pending.events),
       'X-Pending-Photos': String(pending.photos),
+      ...(age !== null && { 'X-Oldest-Pending-Age-Min': String(age) }),
     }),
+    ...(device && { 'X-Install-Id': device.installId, 'X-Device-Label': device.label }),
   }
 }
 

@@ -37,6 +37,14 @@ export type CalendarMonth = string
 //   no line on the server = it never did. Optional: older app versions do not send it, the server then logs null.
 //   Letters, digits and "-" up to 64 characters; anything else is logged as null.
 // X-Pending-Entries, X-Pending-Events, X-Pending-Photos: what the device still has to upload (counts).
+// X-Install-Id: the installation id of the app (a UUID, new when the device's data is gone). With it the server keeps one row
+//   per device (table "devices": user, label, last request, pending counts, last successful sync or photo upload) for the
+//   administration's dashboard card "Länger nicht synchronisiert". Without it (older app versions) or without a valid UUID the
+//   server records nothing; the administration sends none.
+// X-Oldest-Pending-Age-Min: age in whole minutes of the oldest entry or photo that is only on the device (same basis as the
+//   sync reminder); missing = nothing pending. The server stores "now minus age" as the time since which data is only on the device.
+// X-Device-Label: a readable device name, determined once at the start, e.g. "SM-A515F, Android 13, Chrome" or "iPhone, iOS 18.6, Safari"
+//   (model and system, then the browser; printable ASCII, comma separated, at most 80 characters, the server cuts at 80). May be missing.
 
 // --- POST /api/session ------------------------------------------------------
 // Called once when the invite code is entered. Request: { "token": "<the code>" }.

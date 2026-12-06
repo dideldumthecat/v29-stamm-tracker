@@ -12,6 +12,12 @@ export function overdueDays(times: string[], now = Date.now()): number | null {
   return now - oldest > DAY_MS ? Math.floor((now - oldest) / DAY_MS) : null
 }
 
+/** Whole minutes since the oldest of these times; null if there is none. Same basis as `overdueDays` (header X-Oldest-Pending-Age-Min). */
+export function oldestAgeMinutes(times: string[], now = Date.now()): number | null {
+  const oldest = Math.min(...times.map((time) => Date.parse(time)).filter(Number.isFinite))
+  return Number.isFinite(oldest) ? Math.max(0, Math.floor((now - oldest) / 60_000)) : null
+}
+
 /** The text of the reminder box on the sync page; `entries` without photos. */
 export function reminderText(entries: number, photos: number, days: number): string {
   const subject = [

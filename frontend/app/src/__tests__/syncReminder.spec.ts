@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { overdueDays, reminderText } from '@/utils/syncReminder'
+import { oldestAgeMinutes, overdueDays, reminderText } from '@/utils/syncReminder'
 
 describe('overdueDays', () => {
   const now = Date.parse('2026-12-06T12:00:00.000Z')
@@ -51,5 +51,19 @@ describe('reminderText', () => {
     expect(reminderText(1, 1, 1)).toBe(
       `1 Eintrag und 1 Foto liegen seit 1 Tag ${end} wurden ${tail}`,
     )
+  })
+})
+
+describe('oldestAgeMinutes', () => {
+  const now = Date.parse('2026-12-06T12:00:00Z')
+
+  it('is the age of the oldest time in whole minutes, null without a readable one', () => {
+    expect(oldestAgeMinutes(['2026-12-06T11:59:00Z', '2026-12-06T10:00:30Z', 'x'], now)).toBe(119)
+    expect(oldestAgeMinutes([], now)).toBeNull()
+    expect(oldestAgeMinutes(['x'], now)).toBeNull()
+  })
+
+  it('does not go below 0 for a time ahead of the clock', () => {
+    expect(oldestAgeMinutes(['2026-12-06T12:05:00Z'], now)).toBe(0)
   })
 })

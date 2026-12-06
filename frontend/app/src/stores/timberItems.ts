@@ -78,6 +78,7 @@ export const useTimberItemStore = defineStore('timberItems', () => {
     entries: pendingCount.value,
     events: events.value.length,
     photos: photos.value.length,
+    times: pendingTimes.value,
   }))
   const progress = ref<SyncProgress | null>(null)
   // The running sync lives here, not in a screen: a screen opened later sees it and can stop it.
