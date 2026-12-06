@@ -168,6 +168,21 @@ class DashboardTest extends WebTestCase
         return self::getContainer()->get(Dashboard::class)->build(new \DateTimeImmutable('2026-11-21 12:00:00 Europe/Berlin'));
     }
 
+    public function testAnOverdueDeviceMakesTheFirstSectionAndNoneLeavesItOut(): void
+    {
+        $this->everyKindOfStem();
+        self::assertNotContains('unsynced_devices', array_column($this->dashboardOnSaturday()['sections'], 'type'));
+
+        $this->em->getConnection()->executeStatement(
+            'INSERT INTO devices (install_id, user_id, label, first_seen_at, last_seen_at, pending_entries, pending_photos, oldest_pending_at) VALUES (?, ?, NULL, ?, ?, 1, 0, ?)',
+            [Uuid::v4()->toBinary(), $this->user->id->toBinary(), '2026-11-01 08:00:00', '2026-11-20 08:00:00', '2026-11-20 08:00:00'],
+        );
+
+        $sections = $this->dashboardOnSaturday()['sections'];
+        self::assertSame(['unsynced_devices', 'round_wood'], \array_slice(array_column($sections, 'key'), 0, 2));
+        self::assertSame('Ada', $sections[0]['users'][0]['name']);
+    }
+
     public function testEveryKindOfStemMatchesTheFixture(): void
     {
         $this->everyKindOfStem();
