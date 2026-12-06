@@ -67,6 +67,13 @@ export const useTimberItemStore = defineStore('timberItems', () => {
       events.value.filter((event) => isEntry(event) && !isPhotoEvent(event)).length +
       photos.value.length,
   )
+  // When each pending entry was recorded and each pending photo taken (the sync reminder).
+  const pendingTimes = computed(() => [
+    ...events.value
+      .filter((event) => isEntry(event) && !isPhotoEvent(event))
+      .map((event) => event.recorded_at),
+    ...photos.value.map((photo) => photo.taken_at),
+  ])
   setPendingCounts(() => ({
     entries: pendingCount.value,
     events: events.value.length,
@@ -401,6 +408,7 @@ export const useTimberItemStore = defineStore('timberItems', () => {
     removedBeams,
     events: readonly(events),
     pendingCount,
+    pendingTimes,
     photos: readonly(photos),
     progress: readonly(progress),
     isSyncing: readonly(isSyncing),

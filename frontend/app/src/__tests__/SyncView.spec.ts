@@ -253,3 +253,48 @@ describe('SyncView: discarding the removal of a synced beam', () => {
     expect(dialogButtons()).toEqual(['Verstanden'])
   })
 })
+
+describe('SyncView: reminder after more than 24 hours', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.useFakeTimers({ toFake: ['Date'] })
+  })
+  afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('shows the box above the list with the counts and days, not below 24 hours', async () => {
+    const store = useTimberItemStore()
+    vi.setSystemTime('2026-11-02T08:00:00.000Z')
+    store.createTimberItem(42)
+    vi.setSystemTime('2026-11-02T20:00:00.000Z')
+    const early = await mountView()
+    expect(early.text()).not.toContain('Länger nicht synchronisiert')
+    early.unmount()
+
+    vi.setSystemTime('2026-11-05T09:00:00.000Z')
+    const wrapper = await mountView()
+    const box = wrapper.find('[role="status"]')
+    expect(box.text()).toContain('Länger nicht synchronisiert')
+    expect(box.text()).toContain(
+      '1 Eintrag liegt seit 3 Tagen nur auf diesem Gerät und wurde noch nicht hochgeladen.',
+    )
+    expect(wrapper.find('section').exists()).toBe(true)
+  })
+
+  it('goes away without a reload once everything is synced', async () => {
+    const store = useTimberItemStore()
+    vi.setSystemTime('2026-11-02T08:00:00.000Z')
+    const stem = store.createTimberItem(42)
+    vi.setSystemTime('2026-11-05T09:00:00.000Z')
+    const wrapper = await mountView()
+    expect(wrapper.text()).toContain('Länger nicht synchronisiert')
+
+    await syncWithoutPhotos(store.events.map((event) => event.id))
+    await wrapper.vm.$nextTick()
+    expect(stem.id).toBeDefined()
+    expect(wrapper.text()).not.toContain('Länger nicht synchronisiert')
+  })
+})

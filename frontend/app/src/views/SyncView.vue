@@ -4,8 +4,10 @@ import { RouterLink, useRouter } from 'vue-router'
 import {
   ChevronRightIcon,
   CircleCheckIcon,
+  ClockExclamationPointIcon,
   PauseIcon,
   RefreshCwIcon,
+  TriangleAlertIcon,
   Trash2Icon,
   XIcon,
 } from '@lucide/vue'
@@ -17,6 +19,8 @@ import { formatValueLine } from '@/utils/attributeDraft'
 import { formatAgo, formatRecent, useNow } from '@v29/shared/time'
 import { formatBytes } from '@/utils/photo'
 import { plural } from '@/utils/plural'
+import { useSyncReminder } from '@/composables/useSyncReminder'
+import { reminderText } from '@/utils/syncReminder'
 import { useToast } from '@/composables/useToast'
 import ConfirmSheet from '@/components/ConfirmSheet.vue'
 import FormattedTag from '@v29/shared/FormattedTag.vue'
@@ -26,6 +30,12 @@ import SignInForm from '@/components/SignInForm.vue'
 const router = useRouter()
 const store = useTimberItemStore()
 const now = useNow()
+const overdue = useSyncReminder()
+const overdueText = computed(() =>
+  overdue.value === null
+    ? null
+    : reminderText(store.pendingCount - store.photos.length, store.photos.length, overdue.value),
+)
 
 // Set after a successful sync: the page stays on the result until the user leaves.
 // A sync right after sign-in elsewhere hands its result over when it rejected something.
@@ -274,6 +284,17 @@ function onMainButton() {
     </div>
 
     <div v-else class="flex flex-col gap-5 py-4 px-gutter">
+      <div
+        v-if="overdueText"
+        class="flex flex-col gap-1 rounded-lg border-2 border-alert bg-paper px-3.5 py-3 text-sm leading-copy"
+        role="status"
+      >
+        <strong class="flex items-center gap-2 text-base text-alert"
+          ><ClockExclamationPointIcon :size="20" class="shrink-0" aria-hidden="true" />Länger nicht
+          synchronisiert</strong
+        >
+        <span>{{ overdueText }}</span>
+      </div>
       <RejectedAlerts :rejected="result?.rejected ?? []" />
       <section v-for="section in sections" :key="section.itemId">
         <!-- A removed beam has no screen to link to: its heading stands alone. -->
@@ -357,7 +378,10 @@ function onMainButton() {
         class="flex flex-col gap-1 rounded-lg border-2 border-alert bg-paper px-3.5 py-3 text-sm leading-copy"
         role="alert"
       >
-        <strong class="text-base text-alert">Synchronisieren fehlgeschlagen</strong>
+        <strong class="flex items-center gap-2 text-base text-alert"
+          ><TriangleAlertIcon :size="20" class="shrink-0" aria-hidden="true" />Synchronisieren
+          fehlgeschlagen</strong
+        >
         <span>{{ failureText }}</span>
       </div>
       <SignInForm v-if="failure?.status === 401" @signed-in="onSync" />
