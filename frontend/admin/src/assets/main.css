@@ -17,6 +17,11 @@
   @apply mx-auto w-full max-w-[1280px] px-(--page-gutter);
 }
 
+/* The space above the heading of the content pages (login, imprint, privacy, not found): the same on all of them. */
+@utility content-top {
+  @apply pt-8 md:pt-16 lg:pt-24;
+}
+
 /* A white card on the grey page background. */
 @utility card {
   @apply rounded-xl border border-line bg-paper;
@@ -43,6 +48,8 @@
      App.vue, below it scrolls away) and the bar of a page that has one (the stem list, --sticky-bar-height). The table head and the first column
      of the stem list add their sizes (--table-head-height, --stem-column-width): focused elements land clear of all of it. */
   html {
+    /* The scrollbar's place stays free on short pages too: the centred column does not shift between pages */
+    scrollbar-gutter: stable;
     --sticky-top: var(--sticky-bar-height, 0px);
     scroll-padding-top: calc(var(--sticky-top) + var(--table-head-height, 0px) + 8px);
     scroll-padding-left: calc(var(--stem-column-width, 0px) + 8px);

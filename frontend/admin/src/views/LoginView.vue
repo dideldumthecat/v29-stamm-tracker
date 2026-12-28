@@ -5,6 +5,7 @@ import { formatInviteInput, isInviteCode } from '@v29/shared/invite'
 
 import { ApiError } from '@/api/client'
 import { signIn } from '@/auth'
+import PageHeader from '@/components/PageHeader.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -52,9 +53,9 @@ async function onSubmit() {
 </script>
 
 <template>
-  <main class="page-column py-16">
-    <div class="mx-auto flex max-w-sm flex-col gap-4">
-      <h1 class="text-2xl font-bold">V29 Stamm-Tracker – Administration</h1>
+  <main class="page-column content-top pb-8">
+    <div class="mx-auto max-w-sm">
+      <PageHeader title="Administration – Login" />
       <form class="flex flex-col gap-3" @submit.prevent="onSubmit">
         <label for="invite-code" class="font-bold">Einladungscode</label>
         <div class="relative">

@@ -52,6 +52,10 @@ export function fakeApi(codes: Record<string, string>, { offline = false, pageSi
         role = granted
         return json(200, { user: { id: 'x', name: 'Ada' } })
       }
+      if (call === 'GET /api/session') {
+        const signedIn = role && role !== 'user'
+        return json(200, { user: signedIn ? { id: 'x', name: 'Ada', role } : null })
+      }
       if (call === 'DELETE /api/session') {
         if (signOutFails) return json(500)
         role = null

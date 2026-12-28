@@ -27,33 +27,39 @@ async function signIn(wrapper: Awaited<ReturnType<typeof start>>['wrapper'], cod
 }
 
 beforeEach(() => {
-  user.value = null
+  user.value = undefined
 })
 afterEach(() => vi.unstubAllGlobals())
 
 describe('router guard', () => {
   it('sends a visitor without sign-in to the login and back after signing in', async () => {
     const api = fakeApi(CODES)
-    const { router, wrapper } = await start('/x?y=1')
+    const { router, wrapper } = await start('/users?y=1')
 
     expect(router.currentRoute.value.name).toBe('login')
-    expect(router.currentRoute.value.query.redirect).toBe('/x?y=1')
+    expect(router.currentRoute.value.query.redirect).toBe('/users?y=1')
 
     await signIn(wrapper, ADMIN)
 
-    expect(router.currentRoute.value.fullPath).toBe('/x?y=1')
-    expect(wrapper.get('h1').text()).toBe('V29 Stamm-Tracker – Administration')
-    expect(api.calls).toEqual(['GET /api/admin/me', 'POST /api/session', 'GET /api/admin/me'])
+    expect(router.currentRoute.value.fullPath).toBe('/users?y=1')
+    expect(wrapper.get('h1').text()).toBe('Nutzer')
+    expect(api.calls.slice(0, 3)).toEqual([
+      'GET /api/session',
+      'POST /api/session',
+      'GET /api/admin/me',
+    ])
   })
 
   it('asks the server only once per page load', async () => {
     const api = fakeApi(CODES)
     const { router, wrapper } = await start('/login')
     await signIn(wrapper, ADMIN)
-    await router.push('/a')
-    await router.push('/b')
+    const checks = () => api.calls.filter((call) => call === 'GET /api/session').length
+    const afterSignIn = checks()
+    await router.push('/users')
+    await router.push('/activity')
 
-    expect(api.calls.filter((call) => call === 'GET /api/admin/me')).toHaveLength(1)
+    expect(checks()).toBe(afterSignIn)
   })
 
   it('ignores a redirect to another site', async () => {
@@ -64,7 +70,7 @@ describe('router guard', () => {
     expect(router.currentRoute.value.fullPath).toBe('/')
   })
 
-  it('opens the dashboard for "/" and shows the placeholder for an unknown path', async () => {
+  it('opens the dashboard for "/" and shows the 404 page for an unknown path', async () => {
     fakeApi(CODES)
     const { router, wrapper } = await start('/login')
     await signIn(wrapper, ADMIN)
@@ -73,7 +79,8 @@ describe('router guard', () => {
     expect(wrapper.get('h1').text()).toBe('Dashboard')
 
     await router.push('/gibt-es-nicht')
-    expect(wrapper.get('h1').text()).toBe('V29 Stamm-Tracker – Administration')
+    expect(wrapper.get('h1').text()).toBe('Seite nicht gefunden')
+    expect(wrapper.find('header nav').exists()).toBe(true)
   })
 
   it('shows a retry instead of the login when the server cannot be reached, and opens the page with its URL after it', async () => {
@@ -101,14 +108,107 @@ describe('router guard', () => {
     const api = fakeApi(CODES)
     const { router, wrapper } = await start('/login')
     await signIn(wrapper, ADMIN)
-    await router.push('/page')
+    await router.push('/users')
 
     api.expireSession()
     await expect(request('GET', 'admin/me')).rejects.toMatchObject({ status: 401 })
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('login')
-    expect(router.currentRoute.value.query.redirect).toBe('/page')
+    expect(router.currentRoute.value.query.redirect).toBe('/users')
     expect(user.value).toBeNull()
+  })
+})
+
+describe('public pages', () => {
+  const PAGES = [
+    ['/imprint', 'Impressum'],
+    ['/privacy-policy', 'Datenschutzerklärung'],
+  ]
+
+  it.each(PAGES)('opens %s without sign-in and without header', async (path, title) => {
+    fakeApi(CODES)
+    const { router, wrapper } = await start(path)
+
+    expect(router.currentRoute.value.fullPath).toBe(path)
+    expect(wrapper.get('h1').text()).toBe(title)
+    expect(wrapper.find('header nav').exists()).toBe(false)
+  })
+
+  it.each(PAGES)('opens %s without a connection', async (path, title) => {
+    fakeApi(CODES, { offline: true })
+    const { wrapper } = await start(path)
+
+    expect(wrapper.get('h1').text()).toBe(title)
+    expect(wrapper.find('[role=alert]').exists()).toBe(false)
+  })
+
+  it('opens the 404 page for an unknown path without sign-in and without header', async () => {
+    fakeApi(CODES)
+    const { router, wrapper } = await start('/gibt-es-nicht')
+
+    expect(router.currentRoute.value.fullPath).toBe('/gibt-es-nicht')
+    expect(wrapper.get('h1').text()).toBe('Seite nicht gefunden')
+    expect(wrapper.get('main a').attributes('href')).toBe('/')
+    expect(wrapper.find('header nav').exists()).toBe(false)
+  })
+
+  it('shows a visitor the slim header with links to the start and the login', async () => {
+    fakeApi(CODES)
+    const { wrapper } = await start('/imprint')
+
+    const links = wrapper.get('header').findAll('a')
+    expect(links.map((link) => link.attributes('href'))).toEqual(['/', '/login'])
+    expect(links[0]?.attributes('aria-label')).toBe('V29 Stamm-Tracker')
+    expect(links[1]?.text()).toBe('Anmelden')
+    expect(wrapper.find('header button').exists()).toBe(false)
+  })
+
+  it('shows a visitor the slim header without "Anmelden" on the login', async () => {
+    fakeApi(CODES)
+    const { wrapper } = await start('/login')
+
+    const links = wrapper.get('header').findAll('a')
+    expect(links.map((link) => link.attributes('href'))).toEqual(['/'])
+    expect(wrapper.findAll('h1').map((heading) => heading.text())).toEqual([
+      'Administration – Login',
+    ])
+  })
+
+  it('shows a signed-in user no header on the login', async () => {
+    fakeApi(CODES)
+    await fetch('/api/session', { method: 'POST', body: JSON.stringify({ token: ADMIN }) })
+    const { wrapper } = await start('/login')
+
+    expect(wrapper.find('header a').exists()).toBe(false)
+  })
+
+  it.each(['/imprint', '/login'])(
+    'shows no header on %s while the sign-in check is running',
+    async (path) => {
+      // the server never answers, so the check stays open
+      vi.stubGlobal('fetch', () => new Promise(() => {}))
+      const router = createAdminRouter(createMemoryHistory())
+      await router.push(path)
+      const wrapper = mount(App, { global: { plugins: [router] } })
+
+      expect(wrapper.find('header a').exists()).toBe(false)
+    },
+  )
+
+  it.each(['/imprint', '/login'])('asks only who is signed in on %s', async (path) => {
+    const api = fakeApi(CODES)
+    await start(path)
+
+    expect(api.calls).toEqual(['GET /api/session'])
+  })
+
+  it('keeps the header for a signed-in user on a direct page load', async () => {
+    fakeApi(CODES)
+    await fetch('/api/session', { method: 'POST', body: JSON.stringify({ token: ADMIN }) })
+    const { wrapper } = await start('/imprint')
+
+    expect(wrapper.find('header nav').exists()).toBe(true)
+    expect(wrapper.find('header a[href="/login"]').exists()).toBe(false)
   })
 })
 
@@ -123,7 +223,7 @@ describe('login', () => {
 
     expect(wrapper.get('[role=alert]').text()).toBe(message)
     expect(router.currentRoute.value.name).toBe('login')
-    expect(wrapper.find('header').exists()).toBe(false)
+    expect(wrapper.find('header nav').exists()).toBe(false)
   })
 
   it('reports a missing connection', async () => {
@@ -186,9 +286,9 @@ describe('sign out', () => {
 
     expect(api.calls).toContain('DELETE /api/session')
     expect(router.currentRoute.value.name).toBe('login')
-    expect(wrapper.find('header').exists()).toBe(false)
+    expect(wrapper.find('header nav').exists()).toBe(false)
 
-    await router.push('/x')
+    await router.push('/users')
     expect(router.currentRoute.value.name).toBe('login')
   })
 })
@@ -254,6 +354,14 @@ describe('frame', () => {
 
     const link = wrapper.get('footer a[href="https://alexandersumma.de"]')
     expect(link.text()).toBe('Alexander Summa')
-    expect(wrapper.get('footer').text()).toContain('love')
+    expect(wrapper.get('footer').text()).toContain('Built by')
+  })
+
+  it('links the imprint and the privacy page below the login', async () => {
+    fakeApi(CODES)
+    const { wrapper } = await start('/login')
+
+    expect(wrapper.get('footer a[href="/imprint"]').text()).toBe('Impressum')
+    expect(wrapper.get('footer a[href="/privacy-policy"]').text()).toBe('Datenschutzerklärung')
   })
 })

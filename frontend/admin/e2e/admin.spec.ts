@@ -12,7 +12,7 @@ import { createFakeUsers } from '../src/__tests__/fakeUsers'
 import { snapshotFixture, stemPhotos } from '../src/__tests__/fakeSnapshot'
 
 /**
- * The API is imitated in the browser (no backend needed): POST/DELETE /api/session and GET /api/admin/me
+ * The API is imitated in the browser (no backend needed): GET/POST/DELETE /api/session and GET /api/admin/me
  * behave like the real ones, with one code per role; GET /api/admin/activity answers from the fixture of the
  * 31 October (one page; the test of "Ältere laden" asks for smaller pages).
  */
@@ -36,6 +36,10 @@ async function fakeApi(page: Page) {
       if (!granted) return route.fulfill({ status: 401 })
       role = granted
       return route.fulfill({ json: { user: { id: 'x', name: 'Ada' } } })
+    }
+    if (call === 'GET /api/session') {
+      const signedIn = role && role !== 'user'
+      return route.fulfill({ json: { user: signedIn ? { id: 'x', name: 'Ada', role } : null } })
     }
     if (call === 'DELETE /api/session') {
       role = null
@@ -106,7 +110,7 @@ test.beforeEach(async ({ page }) => fakeApi(page))
 
 for (const [path, landing, heading] of [
   ['/admin/', '/admin/', 'Dashboard'],
-  ['/admin/x', '/admin/x', 'V29 Stamm-Tracker – Administration'],
+  ['/admin/users', '/admin/users', 'Nutzer'],
 ]) {
   test(`${path} leads to the sign-in and, after signing in, back to the page`, async ({ page }) => {
     await page.goto(path)
@@ -127,14 +131,14 @@ test('no connection at the start: a retry instead of the sign-in, then the page 
   await signIn(page, 'K7QM4XHT9RDP')
   await expect(page.locator('h1')).toHaveText('Dashboard')
 
-  // the last route handler wins: the call to /admin/me gets no answer until the handler is removed
+  // the last route handler wins: the call to /session gets no answer until the handler is removed
   const noAnswer = (route: Route) => route.abort()
-  await page.route('**/api/admin/me', noAnswer)
+  await page.route('**/api/session', noAnswer)
   await page.goto('/admin/activity?tags=104')
   await expect(page.getByRole('alert')).toContainText('keine Verbindung zum Server')
   await expect(page).toHaveURL(/\/admin\/activity\?tags=104$/)
 
-  await page.unroute('**/api/admin/me', noAnswer)
+  await page.unroute('**/api/session', noAnswer)
   await page.getByRole('button', { name: 'Erneut versuchen' }).click()
 
   await expect(page.locator('h1')).toHaveText('Aktivität')
@@ -153,7 +157,7 @@ test('the frame: active navigation item, credit, and one 1280px column from head
 }) => {
   await page.setViewportSize({ width: 1920, height: 900 })
   await page.goto('/admin/login')
-  await expect(page.getByRole('banner')).toHaveCount(0)
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Anmelden' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Alexander Summa', exact: true })).toBeVisible()
   await signIn(page, 'K7QM4XHT9RDP')
 
@@ -178,7 +182,7 @@ test('the frame: active navigation item, credit, and one 1280px column from head
   const edge = 352
   expect(await left(page.getByRole('banner').locator('svg'))).toBe(edge)
   expect(await left(page.getByRole('heading', { level: 1 }))).toBe(edge)
-  await expect(page.getByRole('contentinfo')).toContainText('Built with')
+  await expect(page.getByRole('contentinfo')).toContainText('Built by')
   await expect(page.getByRole('link', { name: 'Alexander Summa', exact: true })).toHaveAttribute(
     'href',
     'https://alexandersumma.de',
@@ -202,7 +206,12 @@ test('formats the code while typing and refuses an incomplete one without asking
   page,
 }) => {
   let asked = false
-  await page.route('**/api/session', (route) => ((asked = true), route.fulfill({ status: 401 })))
+  await page.route('**/api/session', (route) => {
+    // the check on page load is a GET; only a sign-in attempt counts
+    if (route.request().method() !== 'POST') return route.fallback()
+    asked = true
+    return route.fulfill({ status: 401 })
+  })
   await page.goto('/admin/login')
   const field = page.getByLabel('Einladungscode')
 
@@ -226,13 +235,13 @@ test('an unknown code is refused', async ({ page }) => {
 })
 
 test('a code of the role user has no access, on any page', async ({ page }) => {
-  await page.goto('/admin/x')
+  await page.goto('/admin/users')
   await signIn(page, 'w3zv8nbc2f6g')
   await expect(page.getByRole('alert')).toHaveText(
     'Dieser Code hat keinen Zugang zur Administration.',
   )
 
-  await page.goto('/admin/x')
+  await page.goto('/admin/users')
   await expect(page).toHaveURL(/\/admin\/login/)
 })
 
@@ -242,7 +251,7 @@ test('signing out leads every page back to the sign-in', async ({ page }) => {
   await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
   await expect(page).toHaveURL(/\/admin\/login$/)
 
-  await page.goto('/admin/x')
+  await page.goto('/admin/users')
   await expect(page).toHaveURL(/\/admin\/login\?redirect=/)
 })
 

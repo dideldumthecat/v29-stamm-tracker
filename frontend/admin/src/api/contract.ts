@@ -17,6 +17,14 @@ export interface AdminMeResponse {
   user: { id: Uuid; name: string; role: UserRole }
 }
 
+// --- GET /api/session --------------------------------------------------------
+// Who is signed in to the administration, asked on page load. Needs no sign-in and is always 200: `user` is null without
+// a cookie, with an unknown or revoked one and for the role user. Not cacheable. Used by the administration only.
+
+export interface SessionStateResponse {
+  user: AdminMeResponse['user'] | null
+}
+
 // --- GET /api/admin/activity -------------------------------------------------
 // Who recorded what and when, newest first. Query (all optional): from=YYYY-MM-DD, to=YYYY-MM-DD (days in German time,
 // both inclusive), user=<uuid> or several, separated by commas (an entry matches if it is from any of them),

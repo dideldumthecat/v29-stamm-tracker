@@ -107,7 +107,7 @@ ddev frontend run dev          # capture app (5173) and administration (5174); a
 
 - `user` – the capture app only. `admin` – additionally the administration. `superadmin` – like `admin`; there is at most one (`app:user:create` and `app:user:role` refuse a second), and nobody can change or block it in the administration.
 - Users are never deleted (events refer to them), only blocked. A blocked user is out at once; unblocking makes the same invite code work again. The invite code is a password: only its hash is stored. It is shown once, when the user is created or "Neuer Code" issues a new one (the old one stops working); whoever loses it gets a new one.
-- The administration signs in with the same invite codes as the app (`/admin/login`) and lets in `admin` and `superadmin` only; `GET /api/admin/me` and everything else below `/api/admin/` answers 403 for `user`.
+- The administration signs in with the same invite codes as the app (`/admin/login`) and lets in `admin` and `superadmin` only; `GET /api/admin/me` and everything else below `/api/admin/` answers 403 for `user`. On page load it asks `GET /api/session`, which is public and always 200 (`user` is `null` without access), so visitors without sign-in see no failed request.
 - The app and the administration share the sign-in cookie: signing out in the administration signs the app out in the same browser too.
 
 ### Console commands

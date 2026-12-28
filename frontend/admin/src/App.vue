@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LogOutIcon } from '@lucide/vue'
+import { LogOutIcon, UserIcon } from '@lucide/vue'
 import AuthorCredit from '@v29/shared/AuthorCredit.vue'
 import V29Logo from '@v29/shared/V29Logo.vue'
 
@@ -31,6 +31,11 @@ useSizeVariable(header, '--header-height', 'height')
 const footer = useTemplateRef<HTMLElement>('footer')
 useSizeVariable(footer, '--footer-height', 'height')
 
+// Only a definite "no sign-in" counts: while the check runs, `user` is undefined and no header shows.
+const isVisitor = computed(
+  () => (route.meta.public === true || route.name === 'login') && user.value === null,
+)
+
 const retry = () => router.replace(connectionLost.value ?? '/')
 
 async function onSignOut() {
@@ -51,7 +56,7 @@ async function onSignOut() {
   <div class="flex min-h-dvh flex-col has-data-wide:w-max">
     <!-- The global focus ring is ink: on the black header it would vanish -->
     <header
-      v-if="user && route.name !== 'login'"
+      v-if="(user && route.name !== 'login') || isVisitor"
       ref="header"
       class="sticky left-0 z-50 w-[100cqw] bg-ink text-paper **:focus-visible:outline-paper lg:top-0"
     >
@@ -59,7 +64,7 @@ async function onSignOut() {
         <!-- Logo, title and name lead to the dashboard; the name of the link says where it goes, starting with the visible title -->
         <RouterLink
           :to="{ name: 'dashboard' }"
-          aria-label="V29 Stamm-Tracker – Dashboard"
+          :aria-label="user ? 'V29 Stamm-Tracker – Dashboard' : 'V29 Stamm-Tracker'"
           class="mr-auto flex items-center gap-3 rounded-lg"
         >
           <!-- 42 = heading line (24) + gap (2) + name line (16), as in the app header -->
@@ -69,36 +74,46 @@ async function onSignOut() {
               <span class="sr-only">V29 </span>Stamm-Tracker
             </div>
             <!-- paper at 85 % on ink is about #dadada, contrast ≈ 14:1 -->
-            <div class="text-xs text-paper/85">{{ user.name }}</div>
+            <div v-if="user" class="text-xs text-paper/85">{{ user.name }}</div>
           </div>
         </RouterLink>
-        <nav
-          aria-label="Hauptnavigation"
-          class="flex flex-wrap gap-1 max-lg:order-last max-lg:basis-full"
+        <template v-if="user">
+          <nav
+            aria-label="Hauptnavigation"
+            class="flex flex-wrap gap-1 max-lg:order-last max-lg:basis-full"
+          >
+            <RouterLink
+              v-for="item in navigation"
+              :key="item.label"
+              :to="item.to"
+              class="flex min-h-11 items-center rounded-lg px-3.5 aria-[current=page]:bg-paper aria-[current=page]:text-ink"
+            >
+              {{ item.label }}
+            </RouterLink>
+          </nav>
+          <p v-if="error" class="text-sm font-semibold" role="alert">Abmelden fehlgeschlagen.</p>
+          <!-- Gear and "Abmelden" side by side, 44 px each; the pair is pulled out by the padding of the buttons so that the icons end at the column edge -->
+          <div class="-mr-2.5 flex">
+            <AdminMenu />
+            <button
+              type="button"
+              class="flex size-11 items-center justify-center rounded-lg"
+              aria-label="Abmelden"
+              title="Abmelden"
+              @click="onSignOut"
+            >
+              <LogOutIcon aria-hidden="true" />
+            </button>
+          </div>
+        </template>
+        <RouterLink
+          v-else-if="route.name !== 'login'"
+          :to="{ name: 'login' }"
+          class="flex min-h-11 items-center gap-2 rounded-lg whitespace-nowrap"
         >
-          <RouterLink
-            v-for="item in navigation"
-            :key="item.label"
-            :to="item.to"
-            class="flex min-h-11 items-center rounded-lg px-3.5 aria-[current=page]:bg-paper aria-[current=page]:text-ink"
-          >
-            {{ item.label }}
-          </RouterLink>
-        </nav>
-        <p v-if="error" class="text-sm font-semibold" role="alert">Abmelden fehlgeschlagen.</p>
-        <!-- Gear and "Abmelden" side by side, 44 px each; the pair is pulled out by the padding of the buttons so that the icons end at the column edge -->
-        <div class="-mr-2.5 flex">
-          <AdminMenu />
-          <button
-            type="button"
-            class="flex size-11 items-center justify-center rounded-lg"
-            aria-label="Abmelden"
-            title="Abmelden"
-            @click="onSignOut"
-          >
-            <LogOutIcon aria-hidden="true" />
-          </button>
-        </div>
+          <UserIcon aria-hidden="true" />
+          Anmelden
+        </RouterLink>
       </div>
     </header>
     <div class="flex-1">
@@ -108,8 +123,14 @@ async function onSignOut() {
       <RouterView v-else :key="String(route.name)" />
     </div>
     <footer ref="footer" class="sticky left-0 w-[100cqw]">
-      <div class="page-column py-8 text-center text-caption text-mute">
+      <div
+        class="page-column flex flex-wrap justify-center gap-x-4 gap-y-1 py-8 text-caption text-mute"
+      >
         <AuthorCredit />
+        <RouterLink :to="{ name: 'imprint' }" class="underline">Impressum</RouterLink>
+        <RouterLink :to="{ name: 'privacyPolicy' }" class="underline"
+          >Datenschutzerklärung</RouterLink
+        >
       </div>
     </footer>
   </div>
