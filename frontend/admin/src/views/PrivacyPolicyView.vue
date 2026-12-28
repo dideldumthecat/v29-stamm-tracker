@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import PrivacyPolicyText from '@v29/shared/PrivacyPolicyText.vue'
+
 import TextPage from '@/components/TextPage.vue'
 </script>
 
 <template>
   <TextPage title="Datenschutzerklärung">
-    <p>Die Datenschutzerklärung wird noch ergänzt.</p>
+    <PrivacyPolicyText />
   </TextPage>
 </template>
