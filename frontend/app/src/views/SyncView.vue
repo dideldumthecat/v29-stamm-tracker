@@ -13,6 +13,7 @@ import {
 } from '@lucide/vue'
 import { ApiError } from '@/api/client'
 import type { Event } from '@v29/shared/contract'
+import { useInviteDraftStore } from '@/stores/inviteDraft'
 import { useTimberItemStore, type StoredPhoto, type SyncResult } from '@/stores/timberItems'
 import { checkForUpdateNow } from '@/composables/useUpdateCheck'
 import { formatValueLine } from '@/utils/attributeDraft'
@@ -52,6 +53,8 @@ const transferredText = computed(() =>
     .join(', '),
 )
 const failure = ref<ApiError | null>(null)
+// A code typed before leaving for the privacy policy: the sign-in form is there again on return.
+const isSignInResumed = ref(useInviteDraftStore().input !== '')
 
 function itemInfo(itemId: string) {
   // A removed beam is gone from the items, but its rows must still name it.
@@ -208,6 +211,7 @@ function photoNotice({ photos, cancelled }: SyncResult): string | null {
 }
 
 async function onSync() {
+  isSignInResumed.value = false
   failure.value = null
   // The "Angehalten" toast of the previous run no longer applies.
   useToast().hide()
@@ -384,7 +388,7 @@ function onMainButton() {
         >
         <span>{{ failureText }}</span>
       </div>
-      <SignInForm v-if="failure?.status === 401" @signed-in="onSync" />
+      <SignInForm v-if="failure?.status === 401 || isSignInResumed" @signed-in="onSync" />
       <button
         v-else-if="transferred !== null && isDone"
         type="button"

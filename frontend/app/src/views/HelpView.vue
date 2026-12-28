@@ -74,6 +74,9 @@ const { isPersisted } = useStoragePersistence()
         {{ isPersisted === null ? 'unbekannt' : isPersisted ? 'ja' : 'nein' }}
       </p>
       <p>App-Version: {{ APP_BUILD }}</p>
+      <RouterLink :to="{ name: 'privacy-policy' }" class="py-2 underline">
+        Datenschutzerklärung
+      </RouterLink>
       <AuthorCredit />
     </div>
   </div>

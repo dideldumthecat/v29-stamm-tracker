@@ -68,8 +68,8 @@ export async function splitIntoBeams() {
 }
 
 // Memory history: no browser URL needed in the test environment.
-export async function mountAt(path: string) {
-  const router = createRouter({ history: createMemoryHistory(), routes })
+export async function mountAt(path: string, history = createMemoryHistory()) {
+  const router = createRouter({ history, routes })
   router.push(path)
   await router.isReady()
   const wrapper = mount(App, {

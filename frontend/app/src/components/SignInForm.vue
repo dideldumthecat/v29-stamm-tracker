@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref, useTemplateRef, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { XIcon } from '@lucide/vue'
 import { ApiError } from '@/api/client'
 import FieldError from '@/components/FieldError.vue'
 import { useFieldError } from '@/composables/useFieldError'
+import { useInviteDraftStore } from '@/stores/inviteDraft'
 import { useTimberItemStore } from '@/stores/timberItems'
 import { formatInviteInput, isInviteCode } from '@v29/shared/invite'
 
@@ -11,7 +13,7 @@ const emit = defineEmits<{ 'signed-in': [] }>()
 
 const store = useTimberItemStore()
 
-const input = ref('')
+const { input } = storeToRefs(useInviteDraftStore())
 watch(input, (text) => (input.value = formatInviteInput(text)))
 const error = ref<string | null>(null)
 const { errorId, errorBorder, errorAttrs } = useFieldError(error)
@@ -44,6 +46,7 @@ async function onSubmit() {
   } finally {
     isBusy.value = false
   }
+  input.value = ''
   emit('signed-in')
 }
 </script>
@@ -86,5 +89,11 @@ async function onSubmit() {
     >
       {{ isBusy ? 'Anmelden …' : 'Anmelden' }}
     </button>
+    <RouterLink
+      :to="{ name: 'privacy-policy' }"
+      class="flex min-h-11 items-center justify-center text-caption text-mute underline"
+    >
+      Datenschutzerklärung
+    </RouterLink>
   </form>
 </template>

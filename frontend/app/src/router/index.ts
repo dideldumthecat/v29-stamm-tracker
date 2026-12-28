@@ -24,6 +24,11 @@ export const routes: RouteRecordRaw[] = [
   },
   { path: '/sync', name: 'sync', component: () => import('@/views/SyncView.vue') },
   { path: '/help', name: 'help', component: () => import('@/views/HelpView.vue') },
+  {
+    path: '/privacy-policy',
+    name: 'privacy-policy',
+    component: () => import('@/views/PrivacyPolicyView.vue'),
+  },
   // Unknown paths (e.g. old bookmarks) fall back to the start screen.
   { path: '/:pathMatch(.*)*', redirect: { name: 'start' } },
 ]
