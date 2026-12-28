@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { XIcon } from '@lucide/vue'
+import { ArrowLeftIcon } from '@lucide/vue'
 import PrivacyPolicyText from '@v29/shared/PrivacyPolicyText.vue'
 
 const router = useRouter()
 
 // Back to where the link was; a page opened directly has nothing to go back to.
-function close() {
+function goBack() {
   if (router.options.history.state.back) router.back()
   else void router.push({ name: 'start' })
 }
@@ -18,10 +18,10 @@ function close() {
       <button
         type="button"
         class="flex size-11 shrink-0 items-center justify-center rounded-lg border-2 border-current"
-        aria-label="Schließen"
-        @click="close"
+        aria-label="Zurück"
+        @click="goBack"
       >
-        <XIcon :size="22" aria-hidden="true" />
+        <ArrowLeftIcon :size="22" aria-hidden="true" />
       </button>
       <h1 class="min-w-0 flex-1 text-center text-xl font-bold wrap-break-word hyphens-auto">
         Datenschutzerklärung

@@ -26,7 +26,7 @@ describe('privacy policy', () => {
     await vi.waitFor(() => expect(wrapper.find('h1').text()).toBe('Datenschutzerklärung'))
     expect(wrapper.text()).toContain('1. Verantwortlicher')
 
-    await wrapper.get('button[aria-label="Schließen"]').trigger('click')
+    await wrapper.get('button[aria-label="Zurück"]').trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('start'))
     await flushPromises()
     expect(wrapper.get('input').element.value).toBe('K7QM-4')
@@ -41,14 +41,14 @@ describe('privacy policy', () => {
     await wrapper.get(LINK).trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('privacy-policy'))
     await flushPromises()
-    await wrapper.get('button[aria-label="Schließen"]').trigger('click')
+    await wrapper.get('button[aria-label="Zurück"]').trigger('click')
 
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('help'))
   })
 
-  it('closes to the start screen when opened directly', async () => {
+  it('goes back to the start screen when opened directly', async () => {
     const { wrapper, router } = await mountAt('/privacy-policy')
-    await wrapper.get('button[aria-label="Schließen"]').trigger('click')
+    await wrapper.get('button[aria-label="Zurück"]').trigger('click')
 
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('start'))
   })
