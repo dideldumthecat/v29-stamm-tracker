@@ -238,6 +238,29 @@ class ApiTest extends WebTestCase
         }
     }
 
+    public function testSessionStateNamesAnAdministratorAndAnswersNullForEveryoneElse(): void
+    {
+        foreach (['Ada' => UserRole::Admin, 'Sam' => UserRole::Superadmin, 'Rex' => UserRole::Admin, 'Uli' => UserRole::User] as $name => $role) {
+            $this->em->persist(new User($name, $role, Groups::v29($this->em), User::hashToken(User::normalizeToken($name.'-test-token')),
+                revokedAt: 'Rex' === $name ? new \DateTimeImmutable() : null));
+        }
+        $this->em->flush();
+
+        foreach (['Ada' => 'admin', 'Sam' => 'superadmin'] as $name => $role) {
+            $response = $this->request('GET', '/api/session', as: $name);
+            self::assertResponseStatusCodeSame(200, $name);
+            self::assertSame(['name' => $name, 'role' => $role], ['name' => $response['user']['name'], 'role' => $response['user']['role']]);
+            self::assertTrue(Uuid::isValid($response['user']['id']));
+            self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        }
+        // no cookie, unknown, revoked, no access to the administration
+        foreach ([null, 'Unknown', 'Rex', 'Uli'] as $as) {
+            $response = $this->request('GET', '/api/session', as: $as);
+            self::assertResponseStatusCodeSame(200, (string) $as);
+            self::assertSame(['user' => null], $response);
+        }
+    }
+
     public function testSignOutClearsTheCookieWithoutASignIn(): void
     {
         $this->request('DELETE', '/api/session', as: null);

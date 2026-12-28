@@ -3,6 +3,7 @@
 namespace App\User;
 
 use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Invite codes: made here, shared by the console command and the administration (both show only the code).
@@ -24,6 +25,12 @@ final class Invites
         $user->tokenHash = User::hashToken($code);
 
         return self::format($code);
+    }
+
+    /** The owner of the token, revoked or not; the caller decides what a revoked user may do. */
+    public static function owner(EntityManagerInterface $em, string $token): ?User
+    {
+        return $em->getRepository(User::class)->findOneBy(['tokenHash' => User::hashToken(User::normalizeToken($token))]);
     }
 
     private static function format(string $code): string

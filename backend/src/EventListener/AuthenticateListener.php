@@ -5,6 +5,7 @@ namespace App\EventListener;
 use App\Api\SignInDenied;
 use App\Controller\SessionController;
 use App\Entity\User;
+use App\User\Invites;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -33,7 +34,7 @@ final class AuthenticateListener
         }
 
         $token = $request->cookies->getString(SessionController::COOKIE);
-        $user = '' === $token ? null : $this->em->getRepository(User::class)->findOneBy(['tokenHash' => User::hashToken(User::normalizeToken($token))]);
+        $user = '' === $token ? null : Invites::owner($this->em, $token);
         if (!$user || $user->revokedAt) {
             $event->setResponse(($this->denied)($request, $user, '' !== $token));
 

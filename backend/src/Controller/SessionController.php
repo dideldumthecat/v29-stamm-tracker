@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Api\SignInDenied;
 use App\Entity\User;
+use App\User\Invites;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Cookie;
@@ -25,7 +26,7 @@ final class SessionController extends AbstractController
             throw new BadRequestHttpException('token must be a non-empty string.');
         }
         $token = User::normalizeToken($token);
-        $user = $em->getRepository(User::class)->findOneBy(['tokenHash' => User::hashToken($token)]);
+        $user = Invites::owner($em, $token);
         if (!$user || $user->revokedAt) {
             return $denied($request, $user, true);
         }
@@ -41,6 +42,26 @@ final class SessionController extends AbstractController
             ->withSecure()
             ->withHttpOnly()
             ->withSameSite(Cookie::SAMESITE_STRICT));
+
+        return $response;
+    }
+
+    /**
+     * Tells the administration who is signed in (SessionStateResponse in frontend/admin/src/api/contract.ts). Always 200,
+     * so that a visitor without sign-in causes no failed request.
+     */
+    #[Route('/api/session', methods: ['GET'])]
+    public function state(Request $request, EntityManagerInterface $em): Response
+    {
+        $token = $request->cookies->getString(self::COOKIE);
+        $user = '' === $token ? null : Invites::owner($em, $token);
+        if ($user?->revokedAt || !$user?->role->canAdminister()) {
+            $user = null;
+        }
+        // For the request log, as above.
+        $request->attributes->set('user', $user);
+        $response = $this->json(['user' => $user ? ['id' => $user->id->toRfc4122(), 'name' => $user->name, 'role' => $user->role->value] : null]);
+        $response->headers->set('Cache-Control', 'no-store');
 
         return $response;
     }
