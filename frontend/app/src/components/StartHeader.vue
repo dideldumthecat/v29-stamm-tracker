@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { InfoIcon } from '@lucide/vue'
+import { CircleQuestionMarkIcon } from '@lucide/vue'
 import V29Logo from '@v29/shared/V29Logo.vue'
 import SyncButton from '@/components/SyncButton.vue'
 import { useTimberItemStore } from '@/stores/timberItems'
@@ -26,17 +26,15 @@ const now = useNow()
             store.currentUser.name
           }}</span>
         </div>
-      </div>
-      <div class="flex shrink-0 items-center gap-1.5">
         <RouterLink
           :to="{ name: 'help' }"
-          class="flex size-11 shrink-0 items-center justify-center"
+          class="-ml-2 flex size-11 shrink-0 items-center justify-center"
           aria-label="Hilfe"
         >
-          <InfoIcon :size="24" aria-hidden="true" />
+          <CircleQuestionMarkIcon :size="24" aria-hidden="true" />
         </RouterLink>
-        <SyncButton :pending-count="store.pendingCount" />
       </div>
+      <SyncButton :pending-count="store.pendingCount" />
     </header>
     <p class="border-b border-line py-2 px-gutter text-center text-caption text-mute">
       Stand der Daten:
