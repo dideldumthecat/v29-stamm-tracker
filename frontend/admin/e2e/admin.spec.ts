@@ -1531,7 +1531,8 @@ test.describe('stem list', () => {
   })
 
   test('keeps the drop-downs inside a narrow window', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 700 })
+    // Tall enough for the filter buttons: the emulated phone misplaces a click after scrolling down to one.
+    await page.setViewportSize({ width: 390, height: 800 })
     await page.goto('/admin/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     for (const name of ['Holzart', 'Geändert']) {
