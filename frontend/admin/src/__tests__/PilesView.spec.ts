@@ -11,14 +11,14 @@ const ADMIN = 'K7QM-4XHT-9RDP'
 async function open(configure?: (api: ReturnType<typeof fakeApi>) => void) {
   const api = fakeApi({ [ADMIN]: 'admin' })
   const router = createAdminRouter(createMemoryHistory())
-  await router.push('/login')
+  await router.push('/insights/login')
   const wrapper = mount(App, { attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
   await wrapper.get('input').setValue(ADMIN)
   await wrapper.get('form').trigger('submit')
   await flushPromises()
   configure?.(api)
-  await router.push('/pile-data')
+  await router.push('/admin/pile-data')
   await flushPromises()
   return { api, router, wrapper }
 }

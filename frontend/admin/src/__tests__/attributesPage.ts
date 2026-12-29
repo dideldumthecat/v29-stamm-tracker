@@ -9,12 +9,12 @@ import { fakeApi } from './fakeApi'
 export const CODE = 'K7QM-4XHT-9RDP'
 
 export async function open(
-  path = '/attributes',
+  path = '/admin/attributes',
   configure?: (api: ReturnType<typeof fakeApi>) => void,
 ) {
   const api = fakeApi({ [CODE]: 'admin' })
   const router = createAdminRouter(createMemoryHistory())
-  await router.push('/login')
+  await router.push('/insights/login')
   const wrapper = mount(App, { attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
   await wrapper.get('input').setValue(CODE)

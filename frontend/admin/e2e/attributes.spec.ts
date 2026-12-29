@@ -8,7 +8,7 @@ test.describe('attributes', () => {
   test.beforeEach(async ({ page }) => {
     // Selecting scrolls the page; without animation the measurements below do not have to wait for it (one test has it with)
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/admin/activity')
+    await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
     await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Merkmale', exact: true }).click()
@@ -221,7 +221,7 @@ test.describe('attributes', () => {
 
       await page.getByRole('link', { name: 'Aktivität', exact: true }).click()
       await dialog.getByRole('button', { name: 'Verwerfen', exact: true }).click()
-      await expect(page).toHaveURL(/\/admin\/activity/)
+      await expect(page).toHaveURL(/\/insights\/activity/)
     })
   }
 

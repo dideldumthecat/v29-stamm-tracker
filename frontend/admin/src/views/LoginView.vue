@@ -46,9 +46,17 @@ async function onSubmit() {
   } finally {
     isBusy.value = false
   }
-  // Only paths of this application, never another site.
+  // Only paths of this application, never another site or the capture app. The second check sees the path
+  // with its dot segments resolved (/insights/.. is /).
+  const inArea = (path: string) => /^\/(insights|admin)([/?#]|$)/.test(path)
   const redirect = route.query.redirect
-  await router.push(typeof redirect === 'string' && /^\/(?!\/)/.test(redirect) ? redirect : '/')
+  await router.push(
+    typeof redirect === 'string' &&
+      inArea(redirect) &&
+      inArea(new URL(redirect, window.location.origin).pathname)
+      ? redirect
+      : { name: 'dashboard' },
+  )
 }
 </script>
 

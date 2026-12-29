@@ -28,7 +28,7 @@ const tile = (wrapper: VueWrapper, name: string) =>
   wrapper.findAll('section button').find((button) => button.text().startsWith(name))!
 const placeholder = (wrapper: VueWrapper) => wrapper.find('[data-placeholder]')
 const nameField = (wrapper: VueWrapper) => settings(wrapper).get('input[type=text]')
-async function start(path = '/attributes') {
+async function start(path = '/admin/attributes') {
   const opened = await open(path)
   await buttonWith(opened.wrapper, 'Merkmal hinzufügen')!.trigger('click')
   await flushPromises()
@@ -101,7 +101,7 @@ describe('step 2: the form', () => {
   })
 
   it('is valid for beams in the view "Balken", and the type is text with "ändern"', async () => {
-    const { wrapper } = await start('/attributes?view=beam')
+    const { wrapper } = await start('/admin/attributes?view=beam')
     await tile(wrapper, 'Zahl').trigger('click')
 
     expect(boxes(wrapper).slice(0, 2)).toEqual([false, true])
@@ -272,7 +272,7 @@ describe('the form of a new attribute, in the order of the settings', () => {
   })
 
   it('is valid for the beam only and not inheritable when made in the view "Balken" without "Stamm"', async () => {
-    const opened = await start('/attributes?view=beam')
+    const opened = await start('/admin/attributes?view=beam')
     const { wrapper } = opened
     await tile(wrapper, 'Text').trigger('click')
 
@@ -466,7 +466,7 @@ describe('a draft', () => {
     const { wrapper, router } = opened
     await create(opened, 'Text', 'Bemerkung')
 
-    await router.push('/activity')
+    await router.push('/insights/activity')
     await flushPromises()
     expect(dialog()).not.toBeNull()
     expect(router.currentRoute.value.name).toBe('attributes')
@@ -474,7 +474,7 @@ describe('a draft', () => {
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('attributes')
 
-    await router.push('/activity')
+    await router.push('/insights/activity')
     await flushPromises()
     dialogButton('Verwerfen').click()
     await flushPromises()
@@ -486,17 +486,17 @@ describe('a draft', () => {
     const { wrapper, router } = await open()
     await field(wrapper, 'Lagerplatz').trigger('click')
     await flushPromises()
-    await router.push('/stems')
+    await router.push('/insights/stems')
     await flushPromises()
     expect(dialog()).toBeNull()
     expect(router.currentRoute.value.name).toBe('stems')
 
-    await router.push('/attributes')
+    await router.push('/admin/attributes')
     await flushPromises()
     await field(wrapper, 'Lagerplatz').trigger('click')
     await flushPromises()
     await nameField(wrapper).setValue('Ort')
-    await router.push('/beams')
+    await router.push('/insights/beams')
     await flushPromises()
     expect(dialog()).not.toBeNull()
     expect(router.currentRoute.value.name).toBe('attributes')

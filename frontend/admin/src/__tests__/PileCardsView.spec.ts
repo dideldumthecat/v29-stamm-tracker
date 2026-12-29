@@ -14,13 +14,13 @@ async function open(prepare: (api: ReturnType<typeof fakeApi>) => void = () => {
   const api = fakeApi({ [CODE]: 'admin' })
   prepare(api)
   const router = createAdminRouter(createMemoryHistory())
-  await router.push('/login')
+  await router.push('/insights/login')
   const wrapper = mount(App, { attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
   await wrapper.get('input').setValue(CODE)
   await wrapper.get('form').trigger('submit')
   await flushPromises()
-  await router.push('/piles')
+  await router.push('/insights/piles')
   await flushPromises()
   return { api, router, wrapper }
 }
@@ -70,7 +70,7 @@ describe('page Polter', () => {
   it('keeps the master data on its own route behind the gear', async () => {
     const { router, wrapper } = await open()
 
-    await router.push('/pile-data')
+    await router.push('/admin/pile-data')
     await flushPromises()
     expect(wrapper.get('h1').text()).toBe('Polter')
     expect(wrapper.text()).toContain('Polter hinzufügen')

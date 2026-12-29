@@ -13,14 +13,14 @@ const SUPERADMIN = 'S4PA-2DM1-N8QX'
 async function open(code = SUPERADMIN, configure?: (api: ReturnType<typeof fakeApi>) => void) {
   const api = fakeApi({ [ADMIN]: 'admin', [SUPERADMIN]: 'superadmin' })
   const router = createAdminRouter(createMemoryHistory())
-  await router.push('/login')
+  await router.push('/insights/login')
   const wrapper = mount(App, { attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
   await wrapper.get('input').setValue(code)
   await wrapper.get('form').trigger('submit')
   await flushPromises()
   configure?.(api)
-  await router.push('/users')
+  await router.push('/admin/users')
   await flushPromises()
   return { api, router, wrapper }
 }

@@ -32,7 +32,7 @@ async function open(prepare: (api: ReturnType<typeof fakeApi>) => void = () => {
   const api = fakeApi({ [CODE]: 'admin' })
   prepare(api)
   const router = createAdminRouter(createMemoryHistory())
-  await router.push('/login')
+  await router.push('/insights/login')
   const wrapper = mount(App, { attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
   await wrapper.get('input').setValue(CODE)
@@ -348,12 +348,21 @@ describe('dashboard', () => {
         .findAll('tbody a')
         .map((link) => [link.attributes('aria-label'), link.attributes('href')])
       expect(links).toEqual([
-        ['Stämme 38–39 cm in der Stammliste zeigen', '/stems?Mittendurchmesser=38&Bearbeitet=yes'],
-        ['Stämme 32–33 cm in der Stammliste zeigen', '/stems?Mittendurchmesser=32&Bearbeitet=yes'],
-        ['Stämme 30–31 cm in der Stammliste zeigen', '/stems?Mittendurchmesser=30&Bearbeitet=yes'],
+        [
+          'Stämme 38–39 cm in der Stammliste zeigen',
+          '/insights/stems?Mittendurchmesser=38&Bearbeitet=yes',
+        ],
+        [
+          'Stämme 32–33 cm in der Stammliste zeigen',
+          '/insights/stems?Mittendurchmesser=32&Bearbeitet=yes',
+        ],
+        [
+          'Stämme 30–31 cm in der Stammliste zeigen',
+          '/insights/stems?Mittendurchmesser=30&Bearbeitet=yes',
+        ],
         [
           'Stämme ohne Durchmesser in der Stammliste zeigen',
-          '/stems?Mittendurchmesser=none&Bearbeitet=yes',
+          '/insights/stems?Mittendurchmesser=none&Bearbeitet=yes',
         ],
       ])
       // the rows of the empty classes 36–37 and 34–35 have no arrow
@@ -589,7 +598,10 @@ describe('card "Mittendurchmesser fehlt"', () => {
       'Stamm 00068, Stamm 00099, Stamm ohne Kennung',
     )
     const links = card(wrapper).findAll('a')
-    expect(links.map((link) => link.attributes('href'))).toEqual(['/stems/68', '/stems/99'])
+    expect(links.map((link) => link.attributes('href'))).toEqual([
+      '/insights/stems/68',
+      '/insights/stems/99',
+    ])
     expect(links.map((link) => link.text())).toEqual(['00068', '00099'])
   })
 

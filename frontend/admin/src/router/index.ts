@@ -17,32 +17,48 @@ import TimberItemsView from '@/views/TimberItemsView.vue'
 import TimberItemView from '@/views/TimberItemView.vue'
 import UsersView from '@/views/UsersView.vue'
 
-// History mode below /admin/; Apache serves admin/index.html for every path there (backend/public/.htaccess).
-export function createAdminRouter(history: RouterHistory = createWebHistory('/admin/')) {
+// History mode over two areas: the read-only pages below /insights, the settings below /admin.
+// Apache serves insights/index.html for both (backend/public/.htaccess).
+export function createAdminRouter(history: RouterHistory = createWebHistory('/')) {
   const router = createRouter({
     history,
     routes: [
-      { path: '/login', name: 'login', component: LoginView },
-      { path: '/imprint', name: 'imprint', component: ImprintView, meta: { public: true } },
+      { path: '/insights/login', name: 'login', component: LoginView },
       {
-        path: '/privacy-policy',
+        path: '/insights/imprint',
+        name: 'imprint',
+        component: ImprintView,
+        meta: { public: true },
+      },
+      {
+        path: '/insights/privacy-policy',
         name: 'privacyPolicy',
         component: PrivacyPolicyView,
         meta: { public: true },
       },
-      { path: '/', name: 'dashboard', component: DashboardView },
-      { path: '/activity', name: 'activity', component: ActivityView },
-      { path: '/attributes', name: 'attributes', component: AttributesView },
-      { path: '/users', name: 'users', component: UsersView },
-      { path: '/groups', name: 'groups', component: GroupsView },
-      { path: '/piles', name: 'piles', component: PileCardsView },
-      { path: '/pile-data', name: 'pileData', component: PilesView },
+      { path: '/insights/', name: 'dashboard', component: DashboardView },
+      { path: '/insights/activity', name: 'activity', component: ActivityView },
+      { path: '/admin/attributes', name: 'attributes', component: AttributesView },
+      { path: '/admin/users', name: 'users', component: UsersView },
+      { path: '/admin/groups', name: 'groups', component: GroupsView },
+      { path: '/insights/piles', name: 'piles', component: PileCardsView },
+      { path: '/admin/pile-data', name: 'pileData', component: PilesView },
       // One view for both lists; the router decides which. Another name makes another instance (App.vue keys the view by it).
-      { path: '/stems', name: 'stems', component: TimberItemsView, props: { kind: 'stem' } },
-      { path: '/beams', name: 'beams', component: TimberItemsView, props: { kind: 'beam' } },
+      {
+        path: '/insights/stems',
+        name: 'stems',
+        component: TimberItemsView,
+        props: { kind: 'stem' },
+      },
+      {
+        path: '/insights/beams',
+        name: 'beams',
+        component: TimberItemsView,
+        props: { kind: 'beam' },
+      },
       // One view for both details; the path follows the kind of the tag (see `itemRoute`, and the guard below for a tag of the other kind)
-      { path: '/stems/:tag', name: 'stem', component: TimberItemView },
-      { path: '/beams/:tag', name: 'beam', component: TimberItemView },
+      { path: '/insights/stems/:tag', name: 'stem', component: TimberItemView },
+      { path: '/insights/beams/:tag', name: 'beam', component: TimberItemView },
       { path: '/:pathMatch(.*)*', component: NotFoundView, meta: { public: true } },
     ],
   })

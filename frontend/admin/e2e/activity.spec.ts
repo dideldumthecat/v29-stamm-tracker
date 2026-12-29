@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => fakeApi(page))
 
 test.describe('activity', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/admin/activity')
+    await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(page.locator('h1')).toHaveText('Aktivität')
   })
@@ -259,7 +259,7 @@ test.describe('activity', () => {
   test('keeps the bar above "Waldesruh" with 0 of N and the chips, and removing the chip brings the list back', async ({
     page,
   }) => {
-    await page.goto('/admin/activity?tags=999')
+    await page.goto('/insights/activity?tags=999')
     await expect(page.getByRole('heading', { name: 'Waldesruh', exact: true })).toBeVisible()
     const bar = resultsBar(page)
     await expect(bar.getByText('0 von 6 Einträgen')).toBeVisible()
@@ -443,7 +443,7 @@ test.describe('activity', () => {
 for (const width of [1000, 390]) {
   test(`the open details do not scroll the page at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
-    await page.goto('/admin/activity')
+    await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
     // the entry with the most cards, so the widest content
     await page

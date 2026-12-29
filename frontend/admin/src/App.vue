@@ -36,7 +36,7 @@ const isVisitor = computed(
   () => (route.meta.public === true || route.name === 'login') && user.value === null,
 )
 
-const retry = () => router.replace(connectionLost.value ?? '/')
+const retry = () => router.replace(connectionLost.value ?? { name: 'dashboard' })
 
 async function onSignOut() {
   error.value = false

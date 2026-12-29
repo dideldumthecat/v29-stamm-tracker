@@ -61,10 +61,10 @@ export default defineConfig(() => ({
       workbox: {
         // The default list lacks woff2: without it the font would be missing offline
         globPatterns: ['**/*.{js,css,html,woff2}'],
-        // SPA routing: unknown paths get index.html from the cache – except API and administration,
-        // which are served by Symfony on the same origin
+        // SPA routing: unknown paths get index.html from the cache – except API and administration (/admin, /insights),
+        // which are served by the server on the same origin
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api(\/|$)/, /^\/admin(\/|$)/],
+        navigateFallbackDenylist: [/^\/api(\/|$)/, /^\/admin(\/|$)/, /^\/insights(\/|$)/],
       },
       // Service worker also in the dev server, so offline behaviour can be tested without a build
       devOptions: {

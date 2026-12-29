@@ -11,7 +11,7 @@
     "test:unit": "vitest",
     "tests": "vitest run",
     "build-only": "vite build",
-    "postbuild": "rsync -rt --omit-dir-times --delete dist/ ../../backend/public/admin/",
+    "postbuild": "rsync -rt --omit-dir-times --delete dist/ ../../backend/public/insights/",
     "type-check": "vue-tsc --build",
     "test:e2e": "playwright test",
     "test:e2e:quick": "playwright test --project=desktop"

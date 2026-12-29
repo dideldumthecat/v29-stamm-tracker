@@ -18,7 +18,7 @@ Built pro bono for **V29**, a collective of architects building a publicly funde
 
 Everything is stored on the device first. Out in the woods there is usually no network, so the app works fully offline – including looking up what is already known about a log. New versions install themselves as soon as no unsaved input would be lost.
 
-**Administration** (desktop-first, online only, served below `/admin`, signs in with the same invite codes):
+**Administration** (desktop-first, online only, read-only pages below `/insights`, settings below `/admin`, signs in with the same invite codes):
 
 - Lists of logs and of beams with sorting and filters per column, shareable as links.
 - Detail view of a log or beam: photos, attributes, key figures (round wood, sawn timber, yield) and the history of its changes.
@@ -90,7 +90,7 @@ ddev console app:user:create "Name" --role=superadmin   # prints the invite code
 ddev frontend run dev          # capture app (5173) and administration (5174); alone: dev:app, dev:admin
 ```
 
-- Administration: https://v29-stamm-tracker.ddev.site:5174/admin/
+- Administration: https://v29-stamm-tracker.ddev.site:5174/insights/
 - App: https://v29-stamm-tracker.ddev.site:5173 – uses a fake API with the fixtures by default; set `VITE_API=` in `frontend/app/.env.development.local` for the real backend.
 - API: https://v29-stamm-tracker.ddev.site/api/ping
 
@@ -152,7 +152,7 @@ ddev share --provider=cloudflared                 # open the printed address on 
 
 ## Deployment
 
-Every push to `main` runs lint, build, unit tests, PHPStan and PHPUnit on GitHub (`.github/workflows/checks.yaml`). A manually started GitHub Actions workflow (`.github/workflows/deploy.yaml`) runs these checks first and then builds the app into `backend/public/` and the administration into `backend/public/admin/`, dumps the database on the server (see below), uploads `backend/` via rsync over SSH, clears the cache and runs migrations on the server.
+Every push to `main` runs lint, build, unit tests, PHPStan and PHPUnit on GitHub (`.github/workflows/checks.yaml`). A manually started GitHub Actions workflow (`.github/workflows/deploy.yaml`) runs these checks first and then builds the app into `backend/public/` and the administration into `backend/public/insights/`, dumps the database on the server (see below), uploads `backend/` via rsync over SSH, clears the cache and runs migrations on the server.
 
 **One-time setup**
 

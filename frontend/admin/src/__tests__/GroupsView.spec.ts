@@ -12,14 +12,14 @@ const ADMIN = 'K7QM-4XHT-9RDP'
 async function open(configure?: (api: ReturnType<typeof fakeApi>) => void) {
   const api = fakeApi({ [ADMIN]: 'admin' })
   const router = createAdminRouter(createMemoryHistory())
-  await router.push('/login')
+  await router.push('/insights/login')
   const wrapper = mount(App, { attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
   await wrapper.get('input').setValue(ADMIN)
   await wrapper.get('form').trigger('submit')
   await flushPromises()
   configure?.(api)
-  await router.push('/groups')
+  await router.push('/admin/groups')
   await flushPromises()
   return { api, router, wrapper }
 }
@@ -145,7 +145,7 @@ describe('an open group', () => {
     await openGroup(wrapper, 'Sägewerk')
 
     expect(panel(wrapper).get('ul[aria-labelledby$="-members"]').text()).toContain('Bruno')
-    expect(panel(wrapper).get('a').attributes('href')).toBe('/users')
+    expect(panel(wrapper).get('a').attributes('href')).toBe('/admin/users')
     expect(panel(wrapper).text()).toContain(
       'Wer zu welcher Gruppe gehört, legst du auf der Seite Nutzer fest.',
     )

@@ -5,12 +5,12 @@ import { fakeApi, signIn, pageWidth, overflowWidth } from './helpers'
 test.beforeEach(async ({ page }) => fakeApi(page))
 
 for (const [path, landing, heading] of [
-  ['/admin/', '/admin/', 'Dashboard'],
+  ['/insights/', '/insights/', 'Dashboard'],
   ['/admin/users', '/admin/users', 'Nutzer'],
 ]) {
   test(`${path} leads to the sign-in and, after signing in, back to the page`, async ({ page }) => {
     await page.goto(path)
-    await expect(page).toHaveURL(/\/admin\/login\?redirect=/)
+    await expect(page).toHaveURL(/\/insights\/login\?redirect=/)
 
     await signIn(page, 'K7QM4XHT9RDP')
 
@@ -23,22 +23,22 @@ for (const [path, landing, heading] of [
 test('no connection at the start: a retry instead of the sign-in, then the page with its filter', async ({
   page,
 }) => {
-  await page.goto('/admin/login')
+  await page.goto('/insights/login')
   await signIn(page, 'K7QM4XHT9RDP')
   await expect(page.locator('h1')).toHaveText('Dashboard')
 
   // the last route handler wins: the call to /session gets no answer until the handler is removed
   const noAnswer = (route: Route) => route.abort()
   await page.route('**/api/session', noAnswer)
-  await page.goto('/admin/activity?tags=104')
+  await page.goto('/insights/activity?tags=104')
   await expect(page.getByRole('alert')).toContainText('keine Verbindung zum Server')
-  await expect(page).toHaveURL(/\/admin\/activity\?tags=104$/)
+  await expect(page).toHaveURL(/\/insights\/activity\?tags=104$/)
 
   await page.unroute('**/api/session', noAnswer)
   await page.getByRole('button', { name: 'Erneut versuchen' }).click()
 
   await expect(page.locator('h1')).toHaveText('Aktivität')
-  await expect(page).toHaveURL(/\/admin\/activity\?tags=104$/)
+  await expect(page).toHaveURL(/\/insights\/activity\?tags=104$/)
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
@@ -46,7 +46,7 @@ test('the frame: active navigation item, credit, and one 1280px column from head
   page,
 }) => {
   await page.setViewportSize({ width: 1920, height: 900 })
-  await page.goto('/admin/login')
+  await page.goto('/insights/login')
   await expect(page.getByRole('banner').getByRole('link', { name: 'Anmelden' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Alexander Summa', exact: true })).toBeVisible()
   await signIn(page, 'K7QM4XHT9RDP')
@@ -63,7 +63,7 @@ test('the frame: active navigation item, credit, and one 1280px column from head
   )
   // logo and title lead back
   await page.getByRole('link', { name: 'V29 Stamm-Tracker – Dashboard', exact: true }).click()
-  await expect(page).toHaveURL(/\/admin\/$/)
+  await expect(page).toHaveURL(/\/insights\/$/)
   await expect(page.locator('h1')).toHaveText('Dashboard')
   const left = (locator: Locator) =>
     locator.first().evaluate((element) => element.getBoundingClientRect().left)
@@ -82,7 +82,7 @@ test('the frame: active navigation item, credit, and one 1280px column from head
 for (const width of [1000, 390]) {
   test(`no horizontal scroll at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
-    await page.goto('/admin/')
+    await page.goto('/insights/')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(page.getByRole('banner')).toBeVisible()
     expect(await overflowWidth(page)).toBe(0)
@@ -99,7 +99,7 @@ test('formats the code while typing and refuses an incomplete one without asking
     asked = true
     return route.fulfill({ status: 401 })
   })
-  await page.goto('/admin/login')
+  await page.goto('/insights/login')
   const field = page.getByLabel('Einladungscode')
 
   await field.pressSequentially('k7qm4')
@@ -115,10 +115,10 @@ test('formats the code while typing and refuses an incomplete one without asking
 })
 
 test('an unknown code is refused', async ({ page }) => {
-  await page.goto('/admin/login')
+  await page.goto('/insights/login')
   await signIn(page, 'AAAA-AAAA-AAAA')
   await expect(page.getByRole('alert')).toHaveText('Code unbekannt oder gesperrt.')
-  await expect(page).toHaveURL(/\/admin\/login/)
+  await expect(page).toHaveURL(/\/insights\/login/)
 })
 
 test('a code of the role user has no access, on any page', async ({ page }) => {
@@ -129,15 +129,36 @@ test('a code of the role user has no access, on any page', async ({ page }) => {
   )
 
   await page.goto('/admin/users')
-  await expect(page).toHaveURL(/\/admin\/login/)
+  await expect(page).toHaveURL(/\/insights\/login/)
 })
 
 test('signing out leads every page back to the sign-in', async ({ page }) => {
-  await page.goto('/admin/')
+  await page.goto('/insights/')
   await signIn(page, 'K7QM4XHT9RDP')
   await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
-  await expect(page).toHaveURL(/\/admin\/login$/)
+  await expect(page).toHaveURL(/\/insights\/login$/)
 
   await page.goto('/admin/users')
-  await expect(page).toHaveURL(/\/admin\/login\?redirect=/)
+  await expect(page).toHaveURL(/\/insights\/login\?redirect=/)
+})
+
+test('a redirect outside the two areas is ignored', async ({ page }) => {
+  await page.goto('/insights/login?redirect=/')
+  await signIn(page, 'K7QM4XHT9RDP')
+  await expect(page).toHaveURL(/\/insights\/$/)
+  await expect(page.locator('h1')).toHaveText('Dashboard')
+})
+
+test('every settings page survives a reload', async ({ page }) => {
+  await page.goto('/insights/login')
+  await signIn(page, 'K7QM4XHT9RDP')
+  await expect(page.locator('h1')).toHaveText('Dashboard')
+
+  for (const path of ['/admin/users', '/admin/groups', '/admin/attributes', '/admin/pile-data']) {
+    await page.goto(path)
+    await page.reload()
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+    await expect(page.locator('h1')).toBeVisible()
+    await expect(page.locator('h1')).not.toHaveText('Seite nicht gefunden')
+  }
 })

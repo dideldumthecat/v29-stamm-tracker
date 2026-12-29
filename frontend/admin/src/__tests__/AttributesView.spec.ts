@@ -32,7 +32,7 @@ const SYSTEM_NOTE =
 
 describe('access', () => {
   it('opens the page from the gear in the header, which is white on that page', async () => {
-    const { wrapper, router } = await open('/activity')
+    const { wrapper, router } = await open('/insights/activity')
     const gear = wrapper.get('button[aria-label="Verwaltung"]')
     expect(gear.classes()).not.toContain('bg-paper')
 
@@ -50,7 +50,7 @@ describe('access', () => {
   })
 
   it('keeps "Abmelden" next to the gear', async () => {
-    const { wrapper } = await open('/activity')
+    const { wrapper } = await open('/insights/activity')
     expect(
       wrapper.findAll('header button').map((button) => button.attributes('aria-label')),
     ).toEqual(['Verwaltung', 'Abmelden'])
@@ -128,7 +128,7 @@ describe('the preview', () => {
   })
 
   it('shows what the stem alone has and the beams inherit in the view "Balken" as the app does: grey, no input, "Vom Stamm geerbt"', async () => {
-    const { wrapper } = await open('/attributes?view=beam')
+    const { wrapper } = await open('/admin/attributes?view=beam')
     const inherited = field(wrapper, 'Holzart')
 
     expect(inherited.attributes('aria-label')).toBe('Holzart (vom Stamm geerbt)')
@@ -155,7 +155,7 @@ describe('the preview', () => {
   })
 
   it('counts them, lets them be selected and moved like the others', async () => {
-    const { wrapper, router, api } = await open('/attributes?view=beam')
+    const { wrapper, router, api } = await open('/admin/attributes?view=beam')
     expect(countText(wrapper)).toBe('8 Merkmale')
 
     await field(wrapper, 'Holzart').trigger('click')
@@ -219,7 +219,7 @@ describe('the preview', () => {
   })
 
   it('shows inactive attributes only on request, struck through with the hint', async () => {
-    const { wrapper, router } = await open('/attributes?view=beam')
+    const { wrapper, router } = await open('/admin/attributes?view=beam')
     expect(previewNames(wrapper)).not.toContain('Entlastungsschnitt (deaktiviert)')
 
     await wrapper.get('input[type=checkbox]').setValue(true)
@@ -234,10 +234,10 @@ describe('the preview', () => {
   })
 
   it('reads view, inactive and selection from the URL', async () => {
-    const { wrapper, api } = await open('/attributes?view=beam&inactive=1')
+    const { wrapper, api } = await open('/admin/attributes?view=beam&inactive=1')
     const id = attributeOf(api, 'Entlastungsschnitt').id
 
-    await wrapper.vm.$router.push(`/attributes?view=beam&inactive=1&attribute=${id}`)
+    await wrapper.vm.$router.push(`/admin/attributes?view=beam&inactive=1&attribute=${id}`)
     await flushPromises()
 
     expect(wrapper.get<HTMLInputElement>('input[type=checkbox]').element.checked).toBe(true)
@@ -249,7 +249,7 @@ describe('the preview', () => {
     const { wrapper, api } = await open()
     const id = attributeOf(api, 'Sortierklasse').id
 
-    await wrapper.vm.$router.push(`/attributes?attribute=${id}`)
+    await wrapper.vm.$router.push(`/admin/attributes?attribute=${id}`)
     await flushPromises()
 
     expect(settings(wrapper).exists()).toBe(false)
@@ -257,8 +257,8 @@ describe('the preview', () => {
   })
 
   it('says so when it cannot load', async () => {
-    const { wrapper } = await open('/activity', (api) => api.failAttributes())
-    await wrapper.vm.$router.push('/attributes')
+    const { wrapper } = await open('/insights/activity', (api) => api.failAttributes())
+    await wrapper.vm.$router.push('/admin/attributes')
     await flushPromises()
 
     expect(wrapper.get('[role=alert]').text()).toContain('Hier ist grad der Wurm drin')
@@ -434,7 +434,7 @@ describe('the settings', () => {
   })
 
   it('points the options of the piles to the page "Polter"; their options are text, not fields', async () => {
-    const { wrapper } = await open('/attributes', (api) => {
+    const { wrapper } = await open('/admin/attributes', (api) => {
       Object.assign(attributeOf(api, 'Holzart'), { key: 'source', is_system: true })
     })
     await field(wrapper, 'Holzart').trigger('click')
@@ -444,7 +444,7 @@ describe('the settings', () => {
     expect(squeezed(hint.text())).toBe(
       'Die Optionen sind die Polter. Du pflegst sie auf der Seite Polter.',
     )
-    expect(hint.get('a').attributes('href')).toBe('/pile-data')
+    expect(hint.get('a').attributes('href')).toBe('/admin/pile-data')
     expect(settings(wrapper).find('input[aria-label="Auswahl-Option 1"]').exists()).toBe(false)
 
     await field(wrapper, 'Gesägt').trigger('click')
@@ -546,7 +546,7 @@ describe('the settings', () => {
   })
 
   it('hide "Wert vererbbar" of a system attribute that is not valid for the stem, and show it otherwise', async () => {
-    const { wrapper } = await open('/attributes?view=beam', (fake) => {
+    const { wrapper } = await open('/admin/attributes?view=beam', (fake) => {
       const notes = fake.attributes.attributes.find((attribute) => attribute.key === 'notes')!
       notes.applies_to = ['beam']
       notes.is_inheritable = true
@@ -613,7 +613,7 @@ describe('the settings', () => {
   })
 
   it('name the attributes that hide a system attribute and show the options as text', async () => {
-    const { wrapper, api } = await open('/attributes', (fake) => {
+    const { wrapper, api } = await open('/admin/attributes', (fake) => {
       const sawn = fake.attributes.attributes.find((attribute) => attribute.key === 'sawn')!
       sawn.hidden_when = [
         fake.attributes.attributes.find((attribute) => attribute.name === 'Entlastungsschnitt')!.id,
@@ -865,7 +865,7 @@ describe('unsaved changes', () => {
   })
 
   it('ask about "Inaktive zeigen" only when the selection goes with it', async () => {
-    const { wrapper, api } = await open('/attributes?view=beam&inactive=1')
+    const { wrapper, api } = await open('/admin/attributes?view=beam&inactive=1')
     await field(wrapper, 'Entlastungsschnitt').trigger('click')
     await flushPromises()
     await settings(wrapper).get('input[type=text]').setValue('Anders')
@@ -1089,20 +1089,20 @@ describe('bringing the settings into view', () => {
   })
 
   it('scrolls to the selected field when the page loads with it in the URL, and to the placeholder of a new attribute', async () => {
-    const { wrapper } = await open(`/attributes?attribute=${idOf('Lagerplatz')}`)
+    const { wrapper } = await open(`/admin/attributes?attribute=${idOf('Lagerplatz')}`)
     expect(scrolledToField()).toHaveLength(1)
     expect(scrolledToField()[0].element.getAttribute('aria-label')).toBe('Lagerplatz')
     expect(scrolledToField()[0].options).toEqual(smooth)
     wrapper.unmount()
 
     vi.mocked(Element.prototype.scrollIntoView).mockClear()
-    await open('/attributes?attribute=new')
+    await open('/admin/attributes?attribute=new')
     expect(scrolledToField()).toHaveLength(1)
     expect(scrolledToField()[0].element.hasAttribute('data-placeholder')).toBe(true)
   })
 
   it('scrolls to the selection that back brings', async () => {
-    const { router, wrapper } = await open('/attributes')
+    const { router, wrapper } = await open('/admin/attributes')
     await field(wrapper, 'Holzart').trigger('click')
     await flushPromises()
     await field(wrapper, 'Lagerplatz').trigger('click')
@@ -1158,7 +1158,7 @@ describe('bringing the settings into view', () => {
 
   it('does not scroll to the field below lg', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width') }))
-    const { wrapper } = await open(`/attributes?attribute=${idOf('Lagerplatz')}`)
+    const { wrapper } = await open(`/admin/attributes?attribute=${idOf('Lagerplatz')}`)
     await field(wrapper, 'Holzart').trigger('click')
     await flushPromises()
 

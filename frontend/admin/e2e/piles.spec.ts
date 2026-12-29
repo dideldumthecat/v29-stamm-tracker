@@ -7,10 +7,10 @@ test.beforeEach(async ({ page }) => fakeApi(page))
 test.describe('pile cards', () => {
   test('the page Polter lists the cards, newest pile first', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
-    await page.goto('/admin/activity')
+    await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
     await page.getByRole('navigation').getByRole('link', { name: 'Polter', exact: true }).click()
-    await expect(page).toHaveURL(/\/admin\/piles$/)
+    await expect(page).toHaveURL(/\/insights\/piles$/)
     await expect(page.locator('h1')).toHaveText('Polter')
     await expect(page.getByText('Zuletzt angelegter Polter oben.')).toBeVisible()
     await expect(page.locator('h2')).toHaveText([
@@ -30,7 +30,7 @@ test.describe('piles', () => {
     page.getByRole('region', { name: `Polter ${label} bearbeiten`, exact: true })
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/admin/activity')
+    await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
     await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Polter', exact: true }).click()

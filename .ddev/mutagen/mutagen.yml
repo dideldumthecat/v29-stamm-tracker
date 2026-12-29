@@ -30,7 +30,7 @@ sync:
         - "/frontend/admin/test-results"
         - "/frontend/admin/playwright-report"
         # Built app and administration (index.php, .htaccess and php.ini stay synced)
-        - "/backend/public/admin"
+        - "/backend/public/insights"
         - "/backend/public/assets"
         - "/backend/public/index.html"
         - "/backend/public/manifest.webmanifest"

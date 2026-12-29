@@ -149,7 +149,7 @@ describe('sorting the attributes with the keyboard', () => {
 
 describe('the order in the view "Balken"', () => {
   it('moves only among the attributes of the view, the others keep their places', async () => {
-    const { wrapper, api } = await open('/attributes?view=beam')
+    const { wrapper, api } = await open('/admin/attributes?view=beam')
     const before = stored(api)
     // the stem attributes that the beams inherit are in it, "Lagerplatz" (stem only, not inheritable) is not
     expect(names(wrapper)).toEqual([

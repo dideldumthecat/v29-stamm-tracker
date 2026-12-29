@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 /**
- * E2E tests run inside the DDEV web container against a production build (`vite preview`, below /admin/),
+ * E2E tests run inside the DDEV web container against a production build (`vite preview`, below /insights/),
  * built into its own folder so it never ends up in backend/public. Playwright builds and starts it itself.
  * The administration is desktop-first, but must stay usable on a phone: one project each.
  */
@@ -24,7 +24,7 @@ export default defineConfig({
   webServer: {
     command:
       'npx vite build --outDir dist-e2e --emptyOutDir && npx vite preview --outDir dist-e2e --port 4174 --strictPort',
-    url: 'http://localhost:4174/admin/',
+    url: 'http://localhost:4174/insights/',
     reuseExistingServer: false,
     timeout: 120 * 1000,
   },

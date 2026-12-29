@@ -21,12 +21,12 @@ test.describe('stem list', () => {
   test('Balken lists the beams, filters by tag, opens a beam and keeps its own URL; the path follows the kind', async ({
     page,
   }) => {
-    await page.goto('/admin/activity')
+    await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
     const links = page.getByRole('navigation').getByRole('link')
     await expect(links).toHaveText(['Dashboard', 'Aktivität', 'Polter', 'Stämme', 'Balken'])
     await links.filter({ hasText: 'Balken' }).click()
-    await expect(page).toHaveURL(/\/admin\/beams$/)
+    await expect(page).toHaveURL(/\/insights\/beams$/)
     await expect(page.locator('h1')).toHaveText('Balken')
     await expect(page.getByText('3 Balken', { exact: true })).toBeVisible()
     await expect(tags(page)).toHaveText(['00104-A', '00104-B', '00104-C'])
@@ -36,34 +36,34 @@ test.describe('stem list', () => {
     )
 
     await page.getByRole('textbox', { name: 'Kennung', exact: true }).fill('104-B')
-    await expect(page).toHaveURL(/\/admin\/beams\?tags=104-B$/)
+    await expect(page).toHaveURL(/\/insights\/beams\?tags=104-B$/)
     await expect(tags(page)).toHaveText(['00104-B'])
     await expect(page.getByText('1 von 3 Balken')).toBeVisible()
 
     await page.getByRole('link', { name: '00104-B', exact: true }).click()
-    await expect(page).toHaveURL(/\/admin\/beams\/104-B$/)
+    await expect(page).toHaveURL(/\/insights\/beams\/104-B$/)
     await page.getByRole('button', { name: 'Zurück', exact: true }).click()
-    await expect(page).toHaveURL(/\/admin\/beams\?tags=104-B$/)
+    await expect(page).toHaveURL(/\/insights\/beams\?tags=104-B$/)
 
     // the list of stems has its own filter state
     await links.filter({ hasText: 'Stämme' }).click()
-    await expect(page).toHaveURL(/\/admin\/stems$/)
+    await expect(page).toHaveURL(/\/insights\/stems$/)
     await expect(page.getByText('4 Stämme', { exact: true })).toBeVisible()
 
     // a tag on the path of the other kind goes to the right one
-    await page.goto('/admin/beams/104')
-    await expect(page).toHaveURL(/\/admin\/stems\/104$/)
-    await page.goto('/admin/stems/104-A')
-    await expect(page).toHaveURL(/\/admin\/beams\/104-A$/)
+    await page.goto('/insights/beams/104')
+    await expect(page).toHaveURL(/\/insights\/stems\/104$/)
+    await page.goto('/insights/stems/104-A')
+    await expect(page).toHaveURL(/\/insights\/beams\/104-A$/)
   })
 
   test('opens from the navigation, sorts, filters by tag and keeps both through the detail view', async ({
     page,
   }) => {
-    await page.goto('/admin/activity')
+    await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
     await page.getByRole('navigation').getByRole('link', { name: 'Stämme', exact: true }).click()
-    await expect(page).toHaveURL(/\/admin\/stems$/)
+    await expect(page).toHaveURL(/\/insights\/stems$/)
     await expect(page.locator('h1')).toHaveText('Stämme')
     await expect(page.getByText('4 Stämme', { exact: true })).toBeVisible()
     await expect(tags(page)).toHaveText(['00007', '00104', '01500', 'ohne Kennung'])
@@ -87,11 +87,11 @@ test.describe('stem list', () => {
     const size = page.viewportSize()!
     await page.setViewportSize({ width: size.width, height: Math.max(size.height, 1200) })
     await page.getByRole('link', { name: '00104', exact: true }).click()
-    await expect(page).toHaveURL(/\/admin\/stems\/104$/)
+    await expect(page).toHaveURL(/\/insights\/stems\/104$/)
     await expect(page.locator('h1')).toHaveText('00104')
 
     await page.getByRole('button', { name: 'Zurück', exact: true }).click()
-    await expect(page).toHaveURL(/\/admin\/stems\?tags=1-200&sort=Balken&dir=desc$/)
+    await expect(page).toHaveURL(/\/insights\/stems\?tags=1-200&sort=Balken&dir=desc$/)
     await expect(page.getByRole('textbox', { name: 'Kennung', exact: true })).toHaveValue('1-200')
     await expect(page.getByText('2 von 4 Stämmen')).toBeVisible()
     await expect(tags(page).first()).toHaveText('00104')
@@ -100,7 +100,7 @@ test.describe('stem list', () => {
   test('sorts the notes by whether there is one: with a note first, then without', async ({
     page,
   }) => {
-    await page.goto('/admin/stems')
+    await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     await sortOn(page, 'Notiz')
     await expect(tags(page)).toHaveText(['00104', 'ohne Kennung', '00007', '01500'])
@@ -111,9 +111,9 @@ test.describe('stem list', () => {
   test('writes filters and sort with their names, and the copied link opens the same list', async ({
     page,
   }) => {
-    await page.goto('/admin/stems')
+    await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
-    await page.goto('/admin/stems?Lagerplatz=Polter Süd,Polter Nord&sort=Geändert&dir=desc')
+    await page.goto('/insights/stems?Lagerplatz=Polter Süd,Polter Nord&sort=Geändert&dir=desc')
     const chips = page.getByRole('list', { name: 'Aktive Filter', exact: true })
     await expect(chips).toHaveText(/Lagerplatz: Polter Nord, Polter Süd/)
     // any change rewrites the URL in the readable form
@@ -141,7 +141,7 @@ test.describe('stem list', () => {
         json: { ...snapshotFixture, timber_items: [...snapshotFixture.timber_items, ...stems] },
       }),
     )
-    await page.goto('/admin/stems')
+    await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(tags(page)).toHaveCount(64)
   }
@@ -157,7 +157,7 @@ test.describe('stem list', () => {
   test('filters through the drop-downs of the columns: ticks, chips, back button, link, reset', async ({
     page,
   }) => {
-    await page.goto('/admin/stems')
+    await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(tags(page)).toHaveCount(4)
     const chips = page.getByRole('list', { name: 'Aktive Filter', exact: true })
@@ -234,7 +234,7 @@ test.describe('stem list', () => {
     await popup.getByLabel('Stieleiche').check()
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Filter zurücksetzen', exact: true }).click()
-    await expect(page).toHaveURL(/\/admin\/stems$/)
+    await expect(page).toHaveURL(/\/insights\/stems$/)
     await expect(tags(page)).toHaveCount(4)
     await expect(page.getByRole('textbox', { name: 'Kennung', exact: true })).toHaveValue('')
   })
@@ -242,7 +242,7 @@ test.describe('stem list', () => {
   test('searches a text while typing, takes a range and opens the filters by keyboard', async ({
     page,
   }) => {
-    await page.goto('/admin/stems')
+    await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
 
     await filterButton(page, 'Notiz').focus()
@@ -274,7 +274,7 @@ test.describe('stem list', () => {
   test('keeps the bar above "Waldesruh" with 0 of N and the chips, and removing the chip brings the table back', async ({
     page,
   }) => {
-    await page.goto('/admin/stems?tags=300-400')
+    await page.goto('/insights/stems?tags=300-400')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(page.getByRole('heading', { name: 'Waldesruh', exact: true })).toBeVisible()
     const bar = resultsBar(page)
@@ -294,7 +294,7 @@ test.describe('stem list', () => {
   test('finds the stem of a beam tag, and offers no "Nicht erfasst" for "Geändert"', async ({
     page,
   }) => {
-    await page.goto('/admin/stems')
+    await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     await page.getByRole('textbox', { name: 'Kennung', exact: true }).fill('104-a')
     await expect(tags(page)).toHaveText(['00104'])
@@ -320,7 +320,7 @@ test.describe('stem list', () => {
     await expect(link).toHaveCount(0)
 
     // only stems come back that sort after the ones shown, so nothing above moves
-    await page.goto('/admin/stems?tags=1-1999')
+    await page.goto('/insights/stems?tags=1-1999')
     await expect(link).toBeVisible()
     const arrows = (await page
       .getByRole('button', { name: 'Tabelle nach rechts scrollen', exact: true })
@@ -333,7 +333,7 @@ test.describe('stem list', () => {
     await page.evaluate(() => window.scrollTo(0, 800))
     await expect(link).toBeInViewport()
     await link.click()
-    await expect(page).toHaveURL(/\/admin\/stems$/)
+    await expect(page).toHaveURL(/\/insights\/stems$/)
     await expect(page.getByRole('textbox', { name: 'Kennung', exact: true })).toBeFocused()
     expect(await page.evaluate(() => window.scrollY)).toBe(800)
     await expect(link).toHaveCount(0)
@@ -346,7 +346,7 @@ test.describe('stem list', () => {
     // eslint-disable-next-line playwright/no-skipped-test
     test.skip(isMobile, 'the emulated phone widens the window to the table, the bar never wraps')
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/admin/stems')
+    await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     const id = (name: string) => snapshotFixture.attributes.find((a) => a.name === name)!.id
     const filters = [
@@ -366,7 +366,7 @@ test.describe('stem list', () => {
     const heights: number[] = []
     const lines: number[] = []
     for (const count of [1, 6, 8, 11]) {
-      await page.goto(`/admin/stems?${filters.slice(0, count).join('&')}`)
+      await page.goto(`/insights/stems?${filters.slice(0, count).join('&')}`)
       await expect(page.getByRole('list', { name: 'Aktive Filter', exact: true })).toBeVisible()
       heights.push((await bar.boundingBox())!.height)
       lines.push(
@@ -397,7 +397,7 @@ test.describe('stem list', () => {
   test('picks the days of "Geändert" with the date pickers; an old link and a reload keep them', async ({
     page,
   }) => {
-    await page.goto('/admin/stems')
+    await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     await filterButton(page, 'Geändert').click()
     const popup = page.getByRole('dialog', { name: filterName('Geändert'), exact: true })
@@ -433,7 +433,7 @@ test.describe('stem list', () => {
     await expect(page.getByRole('button', { name: /^Geändert:/, exact: true })).toHaveCount(0)
 
     // an old link still works
-    await page.goto('/admin/stems?f.changed=2026-10-01~2026-12-31')
+    await page.goto('/insights/stems?f.changed=2026-10-01~2026-12-31')
     await expect(
       page.getByRole('button', { name: 'Geändert: 01.10.2026–31.12.2026', exact: true }),
     ).toBeVisible()
@@ -442,7 +442,7 @@ test.describe('stem list', () => {
   test('keeps the drop-downs inside a narrow window', async ({ page }) => {
     // Tall enough for the filter buttons: the emulated phone misplaces a click after scrolling down to one.
     await page.setViewportSize({ width: 390, height: 800 })
-    await page.goto('/admin/stems')
+    await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     for (const name of ['Holzart', 'Geändert']) {
       await filterButton(page, name).click()
@@ -465,7 +465,7 @@ test.describe('stem list', () => {
     // enough filters for a second line of chips
     const id = (name: string) => snapshotFixture.attributes.find((a) => a.name === name)!.id
     await page.goto(
-      `/admin/stems?tags=1-1999&f.${id('Holzart')}=none&f.${id('Gesägt')}=yes,no,none&f.${id('Notiz')}=none`,
+      `/insights/stems?tags=1-1999&f.${id('Holzart')}=none&f.${id('Gesägt')}=yes,no,none&f.${id('Notiz')}=none`,
     )
     const bar = resultsBar(page)
     await expect(page.getByRole('list', { name: 'Aktive Filter', exact: true })).toBeVisible()
@@ -617,7 +617,7 @@ test.describe('stem list', () => {
     await page.route('**/api/snapshot', (route) =>
       route.fulfill({ json: { ...snapshotFixture, attributes: [] } }),
     )
-    await page.goto('/admin/stems')
+    await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(tags(page)).toHaveCount(4)
 
@@ -635,7 +635,7 @@ test.describe('stem list', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1400, height: 800 })
-    await page.goto('/admin/stems')
+    await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(tags(page)).toHaveCount(4)
     const natural = (await cardBox(page)).width
@@ -688,7 +688,7 @@ test.describe('stem list', () => {
     // eslint-disable-next-line playwright/no-skipped-test
     test.skip(isMobile, 'a phone pans instead of scrolling the window')
     await page.setViewportSize({ width: 1100, height: 800 })
-    await page.goto('/admin/stems')
+    await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(tags(page)).toHaveCount(4)
 
@@ -706,7 +706,7 @@ test.describe('stem list', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 800 })
-    await page.goto('/admin/stems?tags=300-400')
+    await page.goto('/insights/stems?tags=300-400')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(page.getByRole('heading', { name: 'Waldesruh', exact: true })).toBeVisible()
     expect(await overflowWidth(page)).toBe(0)

@@ -15,7 +15,7 @@ test.describe('users', () => {
         },
       })
     })
-    await page.goto('/admin/activity')
+    await page.goto('/insights/activity')
   })
 
   const open = async (page: Page, code: string) => {

@@ -34,14 +34,14 @@ afterEach(() => vi.unstubAllGlobals())
 describe('router guard', () => {
   it('sends a visitor without sign-in to the login and back after signing in', async () => {
     const api = fakeApi(CODES)
-    const { router, wrapper } = await start('/users?y=1')
+    const { router, wrapper } = await start('/admin/users?y=1')
 
     expect(router.currentRoute.value.name).toBe('login')
-    expect(router.currentRoute.value.query.redirect).toBe('/users?y=1')
+    expect(router.currentRoute.value.query.redirect).toBe('/admin/users?y=1')
 
     await signIn(wrapper, ADMIN)
 
-    expect(router.currentRoute.value.fullPath).toBe('/users?y=1')
+    expect(router.currentRoute.value.fullPath).toBe('/admin/users?y=1')
     expect(wrapper.get('h1').text()).toBe('Nutzer')
     expect(api.calls.slice(0, 3)).toEqual([
       'GET /api/session',
@@ -52,33 +52,41 @@ describe('router guard', () => {
 
   it('asks the server only once per page load', async () => {
     const api = fakeApi(CODES)
-    const { router, wrapper } = await start('/login')
+    const { router, wrapper } = await start('/insights/login')
     await signIn(wrapper, ADMIN)
     const checks = () => api.calls.filter((call) => call === 'GET /api/session').length
     const afterSignIn = checks()
-    await router.push('/users')
-    await router.push('/activity')
+    await router.push('/admin/users')
+    await router.push('/insights/activity')
 
     expect(checks()).toBe(afterSignIn)
   })
 
-  it('ignores a redirect to another site', async () => {
+  it.each([
+    '',
+    '?redirect=//evil.example',
+    '?redirect=//evil.example/insights/',
+    '?redirect=https://evil.example/admin/users',
+    '?redirect=/',
+    '?redirect=/sync',
+    '?redirect=/insights/..',
+  ])('opens the dashboard after signing in on the login%s', async (query) => {
     fakeApi(CODES)
-    const { router, wrapper } = await start('/login?redirect=//evil.example')
+    const { router, wrapper } = await start(`/insights/login${query}`)
     await signIn(wrapper, ADMIN)
 
-    expect(router.currentRoute.value.fullPath).toBe('/')
+    expect(router.currentRoute.value.fullPath).toBe('/insights/')
   })
 
-  it('opens the dashboard for "/" and shows the 404 page for an unknown path', async () => {
+  it('opens the dashboard for "/insights/" and shows the 404 page for an unknown path', async () => {
     fakeApi(CODES)
-    const { router, wrapper } = await start('/login')
+    const { router, wrapper } = await start('/insights/login')
     await signIn(wrapper, ADMIN)
-    await router.push('/')
+    await router.push('/insights/')
     expect(router.currentRoute.value.name).toBe('dashboard')
     expect(wrapper.get('h1').text()).toBe('Dashboard')
 
-    await router.push('/gibt-es-nicht')
+    await router.push('/insights/gibt-es-nicht')
     expect(wrapper.get('h1').text()).toBe('Seite nicht gefunden')
     expect(wrapper.find('header nav').exists()).toBe(true)
   })
@@ -87,9 +95,9 @@ describe('router guard', () => {
     const api = fakeApi(CODES)
     await fetch('/api/session', { method: 'POST', body: JSON.stringify({ token: ADMIN }) })
     api.setOffline(true)
-    const { router, wrapper } = await start('/x')
+    const { router, wrapper } = await start('/insights/x')
     // mounting runs the guard for the start of the memory history ("/"); the real browser starts at the page itself
-    await router.push('/activity?tags=104')
+    await router.push('/insights/activity?tags=104')
     await flushPromises()
 
     expect(router.currentRoute.value.name).not.toBe('login')
@@ -100,29 +108,29 @@ describe('router guard', () => {
     await wrapper.get('[role=alert] button').trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.fullPath).toBe('/activity?tags=104')
+    expect(router.currentRoute.value.fullPath).toBe('/insights/activity?tags=104')
     expect(wrapper.find('[role=alert]').exists()).toBe(false)
   })
 
   it('goes to the login when a later request is refused', async () => {
     const api = fakeApi(CODES)
-    const { router, wrapper } = await start('/login')
+    const { router, wrapper } = await start('/insights/login')
     await signIn(wrapper, ADMIN)
-    await router.push('/users')
+    await router.push('/admin/users')
 
     api.expireSession()
     await expect(request('GET', 'admin/me')).rejects.toMatchObject({ status: 401 })
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('login')
-    expect(router.currentRoute.value.query.redirect).toBe('/users')
+    expect(router.currentRoute.value.query.redirect).toBe('/admin/users')
     expect(user.value).toBeNull()
   })
 })
 
 describe('public pages', () => {
   const PAGES = [
-    ['/imprint', 'Impressum'],
-    ['/privacy-policy', 'Datenschutzerklärung'],
+    ['/insights/imprint', 'Impressum'],
+    ['/insights/privacy-policy', 'Datenschutzerklärung'],
   ]
 
   it.each(PAGES)('opens %s without sign-in and without header', async (path, title) => {
@@ -144,20 +152,20 @@ describe('public pages', () => {
 
   it('opens the 404 page for an unknown path without sign-in and without header', async () => {
     fakeApi(CODES)
-    const { router, wrapper } = await start('/gibt-es-nicht')
+    const { router, wrapper } = await start('/insights/gibt-es-nicht')
 
-    expect(router.currentRoute.value.fullPath).toBe('/gibt-es-nicht')
+    expect(router.currentRoute.value.fullPath).toBe('/insights/gibt-es-nicht')
     expect(wrapper.get('h1').text()).toBe('Seite nicht gefunden')
-    expect(wrapper.get('main a').attributes('href')).toBe('/')
+    expect(wrapper.get('main a').attributes('href')).toBe('/insights/')
     expect(wrapper.find('header nav').exists()).toBe(false)
   })
 
   it('shows a visitor the slim header with links to the start and the login', async () => {
     fakeApi(CODES)
-    const { wrapper } = await start('/imprint')
+    const { wrapper } = await start('/insights/imprint')
 
     const links = wrapper.get('header').findAll('a')
-    expect(links.map((link) => link.attributes('href'))).toEqual(['/', '/login'])
+    expect(links.map((link) => link.attributes('href'))).toEqual(['/insights/', '/insights/login'])
     expect(links[0]?.attributes('aria-label')).toBe('V29 Stamm-Tracker')
     expect(links[1]?.text()).toBe('Anmelden')
     expect(wrapper.find('header button').exists()).toBe(false)
@@ -165,10 +173,10 @@ describe('public pages', () => {
 
   it('shows a visitor the slim header without "Anmelden" on the login', async () => {
     fakeApi(CODES)
-    const { wrapper } = await start('/login')
+    const { wrapper } = await start('/insights/login')
 
     const links = wrapper.get('header').findAll('a')
-    expect(links.map((link) => link.attributes('href'))).toEqual(['/'])
+    expect(links.map((link) => link.attributes('href'))).toEqual(['/insights/'])
     expect(wrapper.findAll('h1').map((heading) => heading.text())).toEqual([
       'Administration – Login',
     ])
@@ -177,12 +185,12 @@ describe('public pages', () => {
   it('shows a signed-in user no header on the login', async () => {
     fakeApi(CODES)
     await fetch('/api/session', { method: 'POST', body: JSON.stringify({ token: ADMIN }) })
-    const { wrapper } = await start('/login')
+    const { wrapper } = await start('/insights/login')
 
     expect(wrapper.find('header a').exists()).toBe(false)
   })
 
-  it.each(['/imprint', '/login'])(
+  it.each(['/insights/imprint', '/insights/login'])(
     'shows no header on %s while the sign-in check is running',
     async (path) => {
       // the server never answers, so the check stays open
@@ -195,20 +203,23 @@ describe('public pages', () => {
     },
   )
 
-  it.each(['/imprint', '/login'])('asks only who is signed in on %s', async (path) => {
-    const api = fakeApi(CODES)
-    await start(path)
+  it.each(['/insights/imprint', '/insights/login'])(
+    'asks only who is signed in on %s',
+    async (path) => {
+      const api = fakeApi(CODES)
+      await start(path)
 
-    expect(api.calls).toEqual(['GET /api/session'])
-  })
+      expect(api.calls).toEqual(['GET /api/session'])
+    },
+  )
 
   it('keeps the header for a signed-in user on a direct page load', async () => {
     fakeApi(CODES)
     await fetch('/api/session', { method: 'POST', body: JSON.stringify({ token: ADMIN }) })
-    const { wrapper } = await start('/imprint')
+    const { wrapper } = await start('/insights/imprint')
 
     expect(wrapper.find('header nav').exists()).toBe(true)
-    expect(wrapper.find('header a[href="/login"]').exists()).toBe(false)
+    expect(wrapper.find('header a[href="/insights/login"]').exists()).toBe(false)
   })
 })
 
@@ -218,7 +229,7 @@ describe('login', () => {
     [USER, 'Dieser Code hat keinen Zugang zur Administration.'],
   ])('shows why the code %s does not work and stays on the login', async (code, message) => {
     fakeApi(CODES)
-    const { router, wrapper } = await start('/login')
+    const { router, wrapper } = await start('/insights/login')
     await signIn(wrapper, code)
 
     expect(wrapper.get('[role=alert]').text()).toBe(message)
@@ -228,7 +239,7 @@ describe('login', () => {
 
   it('reports a missing connection', async () => {
     fakeApi(CODES, { offline: true })
-    const { wrapper } = await start('/login')
+    const { wrapper } = await start('/insights/login')
     await signIn(wrapper, ADMIN)
 
     expect(wrapper.get('[role=alert]').text()).toBe('Keine Verbindung zum Server.')
@@ -239,7 +250,7 @@ describe('login', () => {
     ['pasted with spaces and hyphens', ' k7qm 4xht-9rdp '],
   ])('formats the code as it comes in: %s', async (_, text) => {
     fakeApi(CODES)
-    const { wrapper } = await start('/login')
+    const { wrapper } = await start('/insights/login')
     await wrapper.get('input').setValue(text)
 
     expect((wrapper.get('input').element as HTMLInputElement).value).toBe(ADMIN)
@@ -247,7 +258,7 @@ describe('login', () => {
 
   it('takes the hyphen away together with the next character (backspace)', async () => {
     fakeApi(CODES)
-    const { wrapper } = await start('/login')
+    const { wrapper } = await start('/insights/login')
     await wrapper.get('input').setValue('K7QM4')
     expect((wrapper.get('input').element as HTMLInputElement).value).toBe('K7QM-4')
     await wrapper.get('input').setValue('K7QM-')
@@ -256,7 +267,7 @@ describe('login', () => {
 
   it('does not ask the server about an incomplete code', async () => {
     const api = fakeApi(CODES)
-    const { wrapper } = await start('/login')
+    const { wrapper } = await start('/insights/login')
     const before = api.calls.length
     await signIn(wrapper, 'K7QM-4XHT')
 
@@ -266,7 +277,7 @@ describe('login', () => {
 
   it('clears the field with the × button', async () => {
     fakeApi(CODES)
-    const { wrapper } = await start('/login')
+    const { wrapper } = await start('/insights/login')
     await wrapper.get('input').setValue('ABC')
     await wrapper.get('button[aria-label="Code löschen"]').trigger('click')
 
@@ -277,7 +288,7 @@ describe('login', () => {
 describe('sign out', () => {
   it('shows the name, signs out and sends every page back to the login', async () => {
     const api = fakeApi(CODES)
-    const { router, wrapper } = await start('/login')
+    const { router, wrapper } = await start('/insights/login')
     await signIn(wrapper, ADMIN)
     expect(wrapper.get('header').text()).toContain('Ada')
 
@@ -288,7 +299,7 @@ describe('sign out', () => {
     expect(router.currentRoute.value.name).toBe('login')
     expect(wrapper.find('header nav').exists()).toBe(false)
 
-    await router.push('/users')
+    await router.push('/admin/users')
     expect(router.currentRoute.value.name).toBe('login')
   })
 })
@@ -296,9 +307,9 @@ describe('sign out', () => {
 describe('frame', () => {
   it('marks the page of the current route in the navigation', async () => {
     fakeApi(CODES)
-    const { router, wrapper } = await start('/login')
+    const { router, wrapper } = await start('/insights/login')
     await signIn(wrapper, ADMIN)
-    await router.push('/activity')
+    await router.push('/insights/activity')
 
     expect(wrapper.findAll('nav a').map((link) => link.text())).toEqual([
       'Dashboard',
@@ -310,18 +321,18 @@ describe('frame', () => {
     const current = wrapper.get('nav [aria-current=page]')
     expect(current.text()).toBe('Aktivität')
 
-    await router.push('/')
+    await router.push('/insights/')
     expect(wrapper.get('nav [aria-current=page]').text()).toBe('Dashboard')
 
-    await router.push('/x')
+    await router.push('/insights/x')
     expect(wrapper.find('nav [aria-current]').exists()).toBe(false)
   })
 
   it('leads to the dashboard with logo and title', async () => {
     fakeApi(CODES)
-    const { router, wrapper } = await start('/login')
+    const { router, wrapper } = await start('/insights/login')
     await signIn(wrapper, ADMIN)
-    await router.push('/activity')
+    await router.push('/insights/activity')
 
     await wrapper.get('header a[aria-label="V29 Stamm-Tracker – Dashboard"]').trigger('click')
     await flushPromises()
@@ -331,7 +342,7 @@ describe('frame', () => {
 
   it('keeps the sign-out button with the name "Abmelden" and shows an error if it fails', async () => {
     const api = fakeApi(CODES)
-    const { router, wrapper } = await start('/login')
+    const { router, wrapper } = await start('/insights/login')
     await signIn(wrapper, ADMIN)
     api.failSignOut()
 
@@ -344,24 +355,29 @@ describe('frame', () => {
     expect(router.currentRoute.value.name).not.toBe('login')
   })
 
-  it.each(['/login', '/'])('shows the credit with the link below %s', async (path) => {
-    fakeApi(CODES)
-    const { router, wrapper } = await start('/login')
-    if (path === '/') {
-      await signIn(wrapper, ADMIN)
-      await router.push(path)
-    }
+  it.each(['/insights/login', '/insights/'])(
+    'shows the credit with the link below %s',
+    async (path) => {
+      fakeApi(CODES)
+      const { router, wrapper } = await start('/insights/login')
+      if (path === '/insights/') {
+        await signIn(wrapper, ADMIN)
+        await router.push(path)
+      }
 
-    const link = wrapper.get('footer a[href="https://alexandersumma.de"]')
-    expect(link.text()).toBe('Alexander Summa')
-    expect(wrapper.get('footer').text()).toContain('Built by')
-  })
+      const link = wrapper.get('footer a[href="https://alexandersumma.de"]')
+      expect(link.text()).toBe('Alexander Summa')
+      expect(wrapper.get('footer').text()).toContain('Built by')
+    },
+  )
 
   it('links the imprint and the privacy page below the login', async () => {
     fakeApi(CODES)
-    const { wrapper } = await start('/login')
+    const { wrapper } = await start('/insights/login')
 
-    expect(wrapper.get('footer a[href="/imprint"]').text()).toBe('Impressum')
-    expect(wrapper.get('footer a[href="/privacy-policy"]').text()).toBe('Datenschutzerklärung')
+    expect(wrapper.get('footer a[href="/insights/imprint"]').text()).toBe('Impressum')
+    expect(wrapper.get('footer a[href="/insights/privacy-policy"]').text()).toBe(
+      'Datenschutzerklärung',
+    )
   })
 })

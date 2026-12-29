@@ -154,3 +154,9 @@ test('a failed request is reported to the server by itself', async ({ page }) =>
     context: { status: 401, route: '/sync' },
   })
 })
+
+test('the service worker leaves the administration to the server', async ({ request }) => {
+  const worker = await (await request.get('/sw.js')).text()
+  expect(worker).toContain(String.raw`/^\/admin(\/|$)/`)
+  expect(worker).toContain(String.raw`/^\/insights(\/|$)/`)
+})

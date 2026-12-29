@@ -8,31 +8,31 @@ test.describe('detail view', () => {
   test('opens from the activity with its filter and "Zurück" leads back to it', async ({
     page,
   }) => {
-    await page.goto('/admin/activity?tags=104')
+    await page.goto('/insights/activity?tags=104')
     await signIn(page, 'K7QM4XHT9RDP')
     await page.getByText('Details anzeigen').click()
     await page.getByRole('article').getByRole('link', { name: '00104-C', exact: true }).click()
 
-    await expect(page).toHaveURL(/\/admin\/beams\/104-C$/)
+    await expect(page).toHaveURL(/\/insights\/beams\/104-C$/)
     await expect(page.locator('h1')).toHaveText('00104-C')
     await expect(page.getByRole('link', { name: 'Aus Stamm 00104', exact: true })).toBeVisible()
     await expect(page.getByText('Vom Stamm geerbt').first()).toBeVisible()
 
     await page.getByRole('button', { name: 'Zurück', exact: true }).click()
-    await expect(page).toHaveURL(/\/admin\/activity\?tags=104$/)
+    await expect(page).toHaveURL(/\/insights\/activity\?tags=104$/)
   })
 
   test('a pasted link has a "Zurück" link to the activity', async ({ page }) => {
-    await page.goto('/admin/stems/00104')
+    await page.goto('/insights/stems/00104')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(page.locator('h1')).toHaveText('00104')
     await page.getByRole('link', { name: 'Zurück', exact: true }).click()
-    await expect(page).toHaveURL(/\/admin\/activity$/)
+    await expect(page).toHaveURL(/\/insights\/activity$/)
   })
 
   test('opens the gallery, zooms, moves the photo by dragging and closes it', async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 900 })
-    await page.goto('/admin/stems/104')
+    await page.goto('/insights/stems/104')
     await signIn(page, 'K7QM4XHT9RDP')
     await page.getByRole('button', { name: 'Foto vergrößern', exact: true }).click()
 
@@ -79,7 +79,7 @@ test.describe('detail view', () => {
           : page.locator('section, details').filter({ hasText: new RegExp(`^\\s*${name}`) })
       ).boundingBox())!
     await page.setViewportSize({ width: 1200, height: 900 })
-    await page.goto('/admin/stems/104')
+    await page.goto('/insights/stems/104')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(page.locator('h1')).toHaveText('00104')
     const [photos, beams, figures, values, history] = [
@@ -112,7 +112,7 @@ test.describe('detail view', () => {
   })
 
   test('shows the key figures and opens and closes the formula of one', async ({ page }) => {
-    await page.goto('/admin/stems/104')
+    await page.goto('/insights/stems/104')
     await signIn(page, 'K7QM4XHT9RDP')
     const card = page.locator('section', {
       has: page.getByRole('heading', { name: 'Kennzahlen', exact: true }),
@@ -142,7 +142,7 @@ test.describe('detail view', () => {
   }) => {
     const photos = page.locator('section[aria-label="Fotos"]')
     await page.setViewportSize({ width: 1200, height: 500 })
-    await page.goto('/admin/stems/104')
+    await page.goto('/insights/stems/104')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(page.locator('h1')).toHaveText('00104')
     await page.locator('summary', { hasText: 'Verlauf' }).click()
@@ -159,7 +159,7 @@ test.describe('detail view', () => {
   })
 
   test('opens the history as a timeline by device time and turns the chevron', async ({ page }) => {
-    await page.goto('/admin/stems/104')
+    await page.goto('/insights/stems/104')
     await signIn(page, 'K7QM4XHT9RDP')
     const details = page.locator('details', { hasText: 'Verlauf' })
     const summary = details.locator('summary')
@@ -184,7 +184,7 @@ test.describe('detail view', () => {
   for (const width of [1000, 390]) {
     test(`does not scroll the page sideways at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
-      await page.goto('/admin/stems/104')
+      await page.goto('/insights/stems/104')
       await signIn(page, 'K7QM4XHT9RDP')
       await expect(page.locator('h1')).toHaveText('00104')
       await expect(page.locator('summary', { hasText: /^\s*Verlauf\s*$/ })).toBeVisible()

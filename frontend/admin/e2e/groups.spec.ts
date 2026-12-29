@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => fakeApi(page))
 
 test.describe('groups', () => {
   const open = async (page: Page, code: string) => {
-    await page.goto('/admin/activity')
+    await page.goto('/insights/activity')
     await signIn(page, code)
     await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
     await expect(page.getByRole('menuitem')).toHaveText(['Nutzer', 'Gruppen', 'Merkmale', 'Polter'])

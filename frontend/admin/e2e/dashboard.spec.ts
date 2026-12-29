@@ -15,7 +15,7 @@ test.describe('dashboard: stems by diameter', () => {
   test('sorts by every column, a click turns the direction, the row without diameter stays last', async ({
     page,
   }) => {
-    await page.goto('/admin/')
+    await page.goto('/insights/')
     await signIn(page, 'K7QM4XHT9RDP')
 
     await expect(header(page, 'Durchmesser')).toHaveAttribute('aria-sort', 'descending')
@@ -42,7 +42,7 @@ test.describe('dashboard: stems by diameter', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 800 })
-    await page.goto('/admin/')
+    await page.goto('/insights/')
     await signIn(page, 'K7QM4XHT9RDP')
 
     const row = card(page).getByRole('row', { name: /^32–33 cm/ })
@@ -82,7 +82,7 @@ test.describe('dashboard: stems by diameter, layout', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1000, height: 800 })
-    await page.goto('/admin/')
+    await page.goto('/insights/')
     await signIn(page, 'K7QM4XHT9RDP')
 
     // the arrow does not make a row higher than one without
@@ -102,7 +102,7 @@ test.describe('dashboard: stems by diameter, layout', () => {
         .getByRole('row', { name: /^32–33 cm/ })
         .getByRole('img', { name: 'Ausbeute 26,1 %', exact: true }),
     )
-    await expect(page).toHaveURL(/\/admin\/stems\?Mittendurchmesser=32&Bearbeitet=yes$/)
+    await expect(page).toHaveURL(/\/insights\/stems\?Mittendurchmesser=32&Bearbeitet=yes$/)
     await expect(
       page.getByRole('button', { name: 'Mittendurchmesser: 32–33 cm', exact: true }),
     ).toBeVisible()
@@ -113,7 +113,7 @@ test.describe('dashboard: stems by diameter, layout', () => {
       .getByRole('link', { name: 'Stämme ohne Durchmesser in der Stammliste zeigen' })
       .focus()
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\/admin\/stems\?Mittendurchmesser=none&Bearbeitet=yes$/)
+    await expect(page).toHaveURL(/\/insights\/stems\?Mittendurchmesser=none&Bearbeitet=yes$/)
     await expect(
       page.getByRole('button', { name: 'Mittendurchmesser: Nicht erfasst', exact: true }),
     ).toBeVisible()
@@ -123,7 +123,7 @@ test.describe('dashboard: stems by diameter, layout', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 800 })
-    await page.goto('/admin/')
+    await page.goto('/insights/')
     await signIn(page, 'K7QM4XHT9RDP')
 
     const row = card(page).getByRole('row', { name: /^32–33 cm/ })
@@ -136,14 +136,14 @@ test.describe('dashboard: stems by diameter, layout', () => {
     expect(arrowBox!.x + arrowBox!.width).toBeGreaterThan(rowBox!.x + rowBox!.width - 20)
     expect(arrowBox!.x).toBeGreaterThan(countBox!.x)
     await clickAt(page, row.getByText('14×14 je Stamm 1,0', { exact: true }))
-    await expect(page).toHaveURL(/\/admin\/stems\?Mittendurchmesser=32&Bearbeitet=yes$/)
+    await expect(page).toHaveURL(/\/insights\/stems\?Mittendurchmesser=32&Bearbeitet=yes$/)
   })
 
   test('shows the unsawable stems in brackets behind the count, the counts end on one edge', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1000, height: 800 })
-    await page.goto('/admin/')
+    await page.goto('/insights/')
     await signIn(page, 'K7QM4XHT9RDP')
 
     await expect(
@@ -163,7 +163,7 @@ test.describe('dashboard: stems by diameter, layout', () => {
     const row = () => card(page).getByRole('row', { name: /^32–33 cm/ })
     const bar = () => row().getByRole('img', { name: 'Ausbeute 26,1 %', exact: true })
     await page.setViewportSize({ width: 768, height: 800 })
-    await page.goto('/admin/')
+    await page.goto('/insights/')
     await signIn(page, 'K7QM4XHT9RDP')
 
     expect((await bar().boundingBox())!.width).toBeGreaterThanOrEqual(80)
@@ -221,7 +221,7 @@ test.describe('dashboard: weekly charts', () => {
       }),
     )
     await page.setViewportSize({ width: 1280, height: 900 })
-    await page.goto('/admin/')
+    await page.goto('/insights/')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(page.locator('h1')).toHaveText('Dashboard')
 

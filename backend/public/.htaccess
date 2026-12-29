@@ -1,4 +1,4 @@
-# The start page is the built Vue app, the administration lives in admin/ (both copied here by `npm run build`).
+# The start page is the built Vue app, the administration lives in insights/ (both copied here by `npm run build`).
 # Without a build, the front controller serves as fallback.
 DirectoryIndex index.html index.php
 
@@ -53,14 +53,23 @@ DirectoryIndex index.html index.php
     RewriteCond %{REQUEST_URI} ^/(api|_profiler|_wdt)(/|$)
     RewriteRule ^ %{ENV:BASE}/index.php [L]
 
-    # Administration (own Vue project in admin/): existing files as they are (missing assets stay 404),
-    # every other path gets its shell.
-    RewriteCond %{REQUEST_URI} ^/admin(/|$)
+    # Administration (own Vue project in admin/): the read-only pages live below /insights, the settings below /admin.
+    # Existing files are served as they are (missing assets stay 404).
+    RewriteCond %{REQUEST_URI} ^/insights(/|$)
     RewriteCond %{REQUEST_FILENAME} -f [OR]
-    RewriteCond %{REQUEST_URI} ^/admin/assets/
+    RewriteCond %{REQUEST_URI} ^/insights/assets/
     RewriteRule ^ - [L]
-    RewriteCond %{REQUEST_URI} ^/admin(/|$)
-    RewriteRule ^ %{ENV:BASE}/admin/index.html [L]
+
+    # Every other path below /insights and the settings pages get the shell of the administration.
+    RewriteCond %{REQUEST_URI} ^/insights(/|$) [OR]
+    RewriteCond %{REQUEST_URI} ^/admin/(users|groups|attributes|pile-data)/?$
+    RewriteRule ^ %{ENV:BASE}/insights/index.html [L]
+
+    # Every other path at or below /admin has moved to /insights; the query string is kept.
+    # HTTPS is spelled out: TLS may end before Apache, which would then build an http:// address,
+    # and the sign-in cookie is only sent over HTTPS.
+    RewriteCond %{REQUEST_URI} ^/admin(?:/(.*))?$
+    RewriteRule ^ https://%{HTTP_HOST}%{ENV:BASE}/insights/%1 [R=302,L]
 
     # Existing files (assets, service worker, manifest, icons) are served as they are.
     # Everything else is an app route and gets the SPA shell – except missing assets,
@@ -88,7 +97,7 @@ DirectoryIndex index.html index.php
     <FilesMatch "^(index\.html|sw\.js|registerSW\.js|manifest\.webmanifest)$">
         Header set Cache-Control "no-cache"
     </FilesMatch>
-    <If "%{REQUEST_URI} =~ m#^/(admin/)?assets/#">
+    <If "%{REQUEST_URI} =~ m#^/(insights/)?assets/#">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </If>
 </IfModule>
