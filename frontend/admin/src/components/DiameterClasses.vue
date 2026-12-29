@@ -154,7 +154,7 @@ const percent = (share: number) => `${formatOneDecimal(share * 100)}\u00a0%`
               <span v-if="row.yield === null" role="img" aria-label="kein gesägter Stamm">
                 <span class="text-mute md:hidden">Ausbeute </span>–
               </span>
-              <span v-else class="flex items-center gap-3">
+              <span v-else class="flex items-center gap-3 md:gap-2">
                 <!-- Light background = the rest, dark part = the yield -->
                 <span
                   role="img"
@@ -163,7 +163,7 @@ const percent = (share: number) => `${formatOneDecimal(share * 100)}\u00a0%`
                 >
                   <span class="block h-full bg-ink" :style="{ width: `${row.yield * 100}%` }" />
                 </span>
-                <span class="w-16 text-right">{{ percent(row.yield) }}</span>
+                <span class="w-16 text-right md:w-14">{{ percent(row.yield) }}</span>
               </span>
             </td>
             <td
