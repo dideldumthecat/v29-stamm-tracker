@@ -1613,7 +1613,9 @@ test.describe('stem list', () => {
         page.getByRole('heading', { level: 1 }),
         page.getByRole('textbox', { name: 'Kennung', exact: true }),
         resultsBar(page),
-        page.getByRole('contentinfo').getByRole('link'),
+        ...['Alexander Summa', 'Impressum', 'Datenschutzerklärung'].map((name) =>
+          page.getByRole('contentinfo').getByRole('link', { name, exact: true }),
+        ),
       ]
       const placed = async () =>
         Promise.all(
