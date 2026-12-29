@@ -992,8 +992,11 @@ test('a split stem still takes a note and a stem attribute, and the sync sends t
 // Nobody taps anything for the report: the failed sync is enough.
 test('a failed request is reported to the server by itself', async ({ page }) => {
   await page.goto('/sync')
+  // Only once the app runs: signed out before its start, it would have no user and never send a report.
+  const refresh = page.getByRole('button', { name: 'Daten aktualisieren', exact: true })
+  await expect(refresh).toBeVisible()
   await page.evaluate(SIGNED_OUT)
-  await page.getByRole('button', { name: 'Daten aktualisieren', exact: true }).click()
+  await refresh.click()
   await expect(page.getByRole('alert')).toContainText('nicht (mehr) angemeldet')
 
   const reported = () =>
