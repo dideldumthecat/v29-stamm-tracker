@@ -97,11 +97,22 @@ ddev frontend run dev          # capture app (5173) and administration (5174); a
 | Task | Command |
 |---|---|
 | Frontend tests / end-to-end tests (app and administration) | `ddev frontend run tests` / `ddev frontend run test:e2e` |
+| End-to-end tests, one browser per part (app `android`, administration `desktop`) | `ddev frontend run test:e2e:quick` |
 | Build incl. type check (app and administration) | `ddev frontend run build` |
 | Backend tests | `ddev phpunit` |
 | Static analysis (backend) | `ddev phpstan` |
 | Lint / format | `ddev frontend run lint`, `ddev frontend run format`, `ddev php-cs-fixer fix` |
 | Symfony console | `ddev console …` |
+
+### End-to-end tests
+
+The specs in `frontend/app/e2e/` and `frontend/admin/e2e/` are split by area. To run one group, name the part (`-w app` or `-w admin`) and the file:
+
+```sh
+ddev frontend run test:e2e -w app -- photos          # app: beams, photos, stem, sync
+ddev frontend run test:e2e -w admin -- stem-list     # administration: activity, attributes, dashboard, detail-view, groups, piles, sign-in, stem-list, users
+ddev frontend run test:e2e:quick -w app -- photos    # the same group in one browser only
+```
 
 ### Roles and sign-in
 

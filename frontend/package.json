@@ -16,6 +16,7 @@
     "tests": "npm run tests -w app -w admin -w shared --",
     "test:unit": "npm run test:unit -w app --",
     "test:e2e": "npm run test:e2e -w app -w admin --",
+    "test:e2e:quick": "npm run test:e2e:quick -w app -w admin --",
     "lint": "eslint . --fix --cache",
     "lint:check": "eslint .",
     "format": "prettier --write app/src app/e2e admin/src admin/e2e shared",

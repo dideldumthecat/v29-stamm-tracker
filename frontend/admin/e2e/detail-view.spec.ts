@@ -1,0 +1,195 @@
+import { test, expect } from '@playwright/test'
+
+import { fakeApi, signIn, overflowWidth } from './helpers'
+
+test.beforeEach(async ({ page }) => fakeApi(page))
+
+test.describe('detail view', () => {
+  test('opens from the activity with its filter and "Zurück" leads back to it', async ({
+    page,
+  }) => {
+    await page.goto('/admin/activity?tags=104')
+    await signIn(page, 'K7QM4XHT9RDP')
+    await page.getByText('Details anzeigen').click()
+    await page.getByRole('article').getByRole('link', { name: '00104-C', exact: true }).click()
+
+    await expect(page).toHaveURL(/\/admin\/beams\/104-C$/)
+    await expect(page.locator('h1')).toHaveText('00104-C')
+    await expect(page.getByRole('link', { name: 'Aus Stamm 00104', exact: true })).toBeVisible()
+    await expect(page.getByText('Vom Stamm geerbt').first()).toBeVisible()
+
+    await page.getByRole('button', { name: 'Zurück', exact: true }).click()
+    await expect(page).toHaveURL(/\/admin\/activity\?tags=104$/)
+  })
+
+  test('a pasted link has a "Zurück" link to the activity', async ({ page }) => {
+    await page.goto('/admin/stems/00104')
+    await signIn(page, 'K7QM4XHT9RDP')
+    await expect(page.locator('h1')).toHaveText('00104')
+    await page.getByRole('link', { name: 'Zurück', exact: true }).click()
+    await expect(page).toHaveURL(/\/admin\/activity$/)
+  })
+
+  test('opens the gallery, zooms, moves the photo by dragging and closes it', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 })
+    await page.goto('/admin/stems/104')
+    await signIn(page, 'K7QM4XHT9RDP')
+    await page.getByRole('button', { name: 'Foto vergrößern', exact: true }).click()
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('Stamm 00104 · Foto 1 von 2')
+    await expect(dialog.getByRole('link', { name: 'Herunterladen', exact: true })).toHaveAttribute(
+      'download',
+      '00104-1.jpg',
+    )
+
+    const photo = dialog.locator('img').first()
+    const stage = dialog.locator('div.touch-none')
+    await stage.dblclick()
+    await expect(
+      dialog.getByRole('button', { name: 'Zoom 200 %, auf Einpassen zurücksetzen', exact: true }),
+    ).toBeVisible()
+    const before = (await photo.boundingBox())!
+    await stage.dragTo(stage, {
+      sourcePosition: { x: 600, y: 300 },
+      targetPosition: { x: 680, y: 340 },
+    })
+    const after = (await photo.boundingBox())!
+    expect(Math.abs(after.x - before.x) + Math.abs(after.y - before.y)).toBeGreaterThan(20)
+
+    await page.keyboard.press('ArrowRight')
+    await expect(dialog).toContainText('Foto 2 von 2')
+    await expect(dialog.getByText('Foto noch nicht hochgeladen')).toBeVisible()
+    await expect(
+      dialog.getByRole('button', { name: 'Zoom 100 %, auf Einpassen zurücksetzen', exact: true }),
+    ).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+  })
+
+  test('puts Fotos left (40 %), Balken, Kennzahlen, Merkmale and Verlauf right (60 %), one column below 900px', async ({
+    page,
+  }) => {
+    const box = async (name: string) =>
+      (await (
+        name === 'Fotos'
+          ? page.locator('section[aria-label="Fotos"]')
+          : page.locator('section, details').filter({ hasText: new RegExp(`^\\s*${name}`) })
+      ).boundingBox())!
+    await page.setViewportSize({ width: 1200, height: 900 })
+    await page.goto('/admin/stems/104')
+    await signIn(page, 'K7QM4XHT9RDP')
+    await expect(page.locator('h1')).toHaveText('00104')
+    const [photos, beams, figures, values, history] = [
+      await box('Fotos'),
+      await box('Balken'),
+      await box('Kennzahlen'),
+      await box('Merkmale'),
+      await box('Verlauf'),
+    ]
+    expect(beams.x).toBeGreaterThan(photos.x + 300)
+    for (const right of [figures, values, history]) expect(right.x).toBe(beams.x)
+    expect(beams.y).toBeLessThan(figures.y)
+    expect(figures.y).toBeLessThan(values.y)
+    expect(values.y).toBeLessThan(history.y)
+    // 2fr | 3fr with a 24 px gap: the photo card takes 40 % of the width without the gap
+    expect(photos.width / values.width).toBeCloseTo(2 / 3, 1)
+
+    await page.setViewportSize({ width: 600, height: 900 })
+    const ys = [
+      await box('Fotos'),
+      await box('Balken'),
+      await box('Kennzahlen'),
+      await box('Merkmale'),
+      await box('Verlauf'),
+    ]
+    expect(ys.map((heading) => heading.x)).toEqual(Array(5).fill(ys[0].x))
+    expect([...ys].map((heading) => heading.y)).toEqual(
+      [...ys].map((heading) => heading.y).sort((a, b) => a - b),
+    )
+  })
+
+  test('shows the key figures and opens and closes the formula of one', async ({ page }) => {
+    await page.goto('/admin/stems/104')
+    await signIn(page, 'K7QM4XHT9RDP')
+    const card = page.locator('section', {
+      has: page.getByRole('heading', { name: 'Kennzahlen', exact: true }),
+    })
+    await expect(card).toContainText('0,502 fm')
+    await expect(card).toContainText('aus 40 × 39 cm und 4,10 m')
+    await expect(card).toContainText('60 %')
+
+    const info = card.getByRole('button', { name: 'Formel für Rundholz anzeigen', exact: true })
+    const formula = page.getByRole('dialog')
+    await expect(info).toHaveAttribute('aria-expanded', 'false')
+    await info.click()
+    await expect(info).toHaveAttribute('aria-expanded', 'true')
+    await expect(formula).toContainText('0,785 × 0,40 m × 0,39 m × 4,10 m')
+    await expect(formula).toContainText('Vorläufige Formel')
+
+    await page.keyboard.press('Escape')
+    await expect(formula).toBeHidden()
+    await info.click()
+    await expect(formula).toBeVisible()
+    await page.getByRole('heading', { name: 'Merkmale', exact: true }).click()
+    await expect(formula).toBeHidden()
+  })
+
+  test('keeps the photos in view while scrolling from 900px on, and does not stick below', async ({
+    page,
+  }) => {
+    const photos = page.locator('section[aria-label="Fotos"]')
+    await page.setViewportSize({ width: 1200, height: 500 })
+    await page.goto('/admin/stems/104')
+    await signIn(page, 'K7QM4XHT9RDP')
+    await expect(page.locator('h1')).toHaveText('00104')
+    await page.locator('summary', { hasText: 'Verlauf' }).click()
+    await page.evaluate(() => window.scrollTo(0, 400))
+    // 24 px under the sticky header (from 1024px on)
+    const header = (await page.getByRole('banner').boundingBox())!
+    expect(
+      Math.abs((await photos.boundingBox())!.y - (header.y + header.height + 24)),
+    ).toBeLessThan(2)
+
+    await page.setViewportSize({ width: 600, height: 500 })
+    await page.evaluate(() => window.scrollTo(0, 700))
+    expect((await photos.boundingBox())!.y).toBeLessThan(0)
+  })
+
+  test('opens the history as a timeline by device time and turns the chevron', async ({ page }) => {
+    await page.goto('/admin/stems/104')
+    await signIn(page, 'K7QM4XHT9RDP')
+    const details = page.locator('details', { hasText: 'Verlauf' })
+    const summary = details.locator('summary')
+    await expect(summary).toHaveText('Verlauf')
+    await expect(details).not.toHaveAttribute('open', '')
+    await expect(details.getByText('Aaron Bauer')).toBeHidden()
+
+    await summary.focus()
+    await page.keyboard.press('Enter')
+    await expect(details).toHaveAttribute('open', '')
+    await expect(summary.locator('svg')).toHaveCSS('rotate', '180deg')
+    await expect(details.getByText('31.10.')).toBeVisible()
+    await expect(details.getByText('11:46')).toBeVisible()
+    await expect(details.getByText('Aaron Bauer')).toBeVisible()
+    await expect(details.getByText('Balken 00104-C')).toBeVisible()
+    await expect(details.getByText('übertragen')).toHaveCount(0)
+
+    await summary.click()
+    await expect(details).not.toHaveAttribute('open', '')
+  })
+
+  for (const width of [1000, 390]) {
+    test(`does not scroll the page sideways at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/admin/stems/104')
+      await signIn(page, 'K7QM4XHT9RDP')
+      await expect(page.locator('h1')).toHaveText('00104')
+      await expect(page.locator('summary', { hasText: /^\s*Verlauf\s*$/ })).toBeVisible()
+      await page.locator('summary', { hasText: /^\s*Verlauf\s*$/ }).click()
+      expect(await overflowWidth(page)).toBe(0)
+    })
+  }
+})
