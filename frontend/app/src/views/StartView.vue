@@ -66,12 +66,12 @@ function onOpen() {
         <ol class="flex list-decimal flex-col gap-3 pl-6 text-lg leading-copy">
           <IosInstallSteps v-if="isIos()" />
           <AndroidInstallSteps v-else />
-          <li>Dort mit dem Einladungscode anmelden, den du von V29 bekommen hast.</li>
+          <li>Dort mit dem Einladungscode von V29 anmelden.</li>
         </ol>
       </section>
       <template v-if="showsSignIn">
-        <p class="max-w-[32ch] leading-message text-mute">
-          Melde dich mit dem Einladungscode an, den du von V29 bekommen hast.
+        <p class="max-w-[32ch] leading-message text-balance text-mute">
+          Anmeldung mit dem Einladungscode von V29.
         </p>
         <SignInForm @signed-in="onSignedIn" />
       </template>

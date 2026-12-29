@@ -41,7 +41,7 @@ async function onSubmit() {
     error.value =
       failure instanceof ApiError && failure.status === 401
         ? 'Einladung ungültig oder widerrufen – bitte bei V29 nachfragen.'
-        : 'Keine Verbindung zum Server. Versuch es erneut, sobald du Empfang hast.'
+        : 'Keine Verbindung zum Server. Mit Empfang erneut versuchen.'
     return
   } finally {
     isBusy.value = false

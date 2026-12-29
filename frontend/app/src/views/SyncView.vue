@@ -177,17 +177,17 @@ const failureText = computed(() => {
     return null
   }
   const count = store.pendingCount
-  const kept = `Deine ${plural(count, 'Eintrag bleibt', 'Einträge bleiben')} auf diesem Gerät.`
+  const kept = `${plural(count, 'Eintrag bleibt', 'Einträge bleiben')} auf diesem Gerät.`
   switch (error.status) {
     case 0:
-      return `Keine Verbindung zum Server. ${kept} Versuch es erneut, sobald du Empfang hast.`
+      return `Keine Verbindung zum Server. ${kept} Mit Empfang erneut versuchen.`
     case 401:
-      return `Kein Zugang: Dieses Gerät ist nicht (mehr) angemeldet. ${kept} Melde dich mit deinem Einladungscode neu an.`
+      return `Kein Zugang: Dieses Gerät ist nicht (mehr) angemeldet. ${kept} Neue Anmeldung mit dem Einladungscode nötig.`
     case 400:
       // The server rejects the whole batch; retrying sends the same batch again.
       return `Der Server hat die Übertragung abgelehnt (${error.message}). ${kept} Erneutes Versuchen hilft nicht – bitte melde das der Administration.`
     default:
-      return `Fehler auf dem Server (${error.status}). ${kept} Versuch es später erneut.`
+      return `Fehler auf dem Server (${error.status}). ${kept} Später erneut versuchen.`
   }
 })
 
@@ -220,7 +220,7 @@ async function onSync() {
     if (synced.cancelled === 'data') {
       const count = store.pendingCount
       useToast().show({
-        before: `Angehalten. Deine ${plural(count, 'Eintrag bleibt', 'Einträge bleiben')} auf diesem Gerät.`,
+        before: `Angehalten. ${plural(count, 'Eintrag bleibt', 'Einträge bleiben')} auf diesem Gerät.`,
         kind: 'warning',
       })
       return

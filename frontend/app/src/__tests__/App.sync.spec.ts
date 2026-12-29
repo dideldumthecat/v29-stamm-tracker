@@ -86,7 +86,7 @@ describe('App', () => {
       expect(main().classes()).toContain('bg-ink')
       expect(main().attributes('disabled')).toBeUndefined()
       expect(useToast().current.value).toMatchObject({
-        before: 'Angehalten. Deine 1 Eintrag bleibt auf diesem Gerät.',
+        before: 'Angehalten. 1 Eintrag bleibt auf diesem Gerät.',
         kind: 'warning',
       })
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
