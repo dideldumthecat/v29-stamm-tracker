@@ -106,6 +106,13 @@ async function signIn(page: Page, code: string) {
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
 }
 
+// The page keeps the place of a scrollbar free (scrollbar-gutter, main.css), also where the test browser draws none:
+// what is as wide as the window is as wide as the body, not as the viewport.
+const pageWidth = (page: Page) => page.evaluate(() => document.body.getBoundingClientRect().width)
+// How far the content reaches beyond that width: 0 without horizontal scrolling.
+const overflowWidth = async (page: Page) =>
+  (await page.evaluate(() => document.documentElement.scrollWidth)) - (await pageWidth(page))
+
 test.beforeEach(async ({ page }) => fakeApi(page))
 
 for (const [path, landing, heading] of [
@@ -177,9 +184,9 @@ test('the frame: active navigation item, credit, and one 1280px column from head
   await expect(page.locator('h1')).toHaveText('Dashboard')
   const left = (locator: Locator) =>
     locator.first().evaluate((element) => element.getBoundingClientRect().left)
-  // header brand, page heading and footer credit start on the same line: (1920 - 1280) / 2 + 32
+  // header brand, page heading and footer credit start on the same line: half of the room beside the column, + 32
   // The brand starts with the logo: an <svg> without role (decorative), so it is found inside the header landmark.
-  const edge = 352
+  const edge = ((await pageWidth(page)) - 1280) / 2 + 32
   expect(await left(page.getByRole('banner').locator('svg'))).toBe(edge)
   expect(await left(page.getByRole('heading', { level: 1 }))).toBe(edge)
   await expect(page.getByRole('contentinfo')).toContainText('Built by')
@@ -195,10 +202,7 @@ for (const width of [1000, 390]) {
     await page.goto('/admin/')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(page.getByRole('banner')).toBeVisible()
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(overflow).toBe(0)
+    expect(await overflowWidth(page)).toBe(0)
   })
 }
 
@@ -687,7 +691,7 @@ test.describe('activity', () => {
         await expect(bar.getByText('40 Einträge')).toBeInViewport()
         expect(await top(bar)).toBe(stuck)
         // as wide as the window, so that no card shows at its sides
-        expect((await bar.boundingBox())!.width).toBe(width)
+        expect((await bar.boundingBox())!.width).toBe(await pageWidth(page))
       }
 
       // a button focused by keyboard lies clear of the bar
@@ -896,10 +900,7 @@ for (const width of [1000, 390]) {
       .getByText('Details anzeigen')
       .click()
     await expect(page.locator('details[open]')).toHaveCount(1)
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(overflow).toBe(0)
+    expect(await overflowWidth(page)).toBe(0)
   })
 }
 
@@ -1088,10 +1089,7 @@ test.describe('detail view', () => {
       await expect(page.locator('h1')).toHaveText('00104')
       await expect(page.locator('summary', { hasText: /^\s*Verlauf\s*$/ })).toBeVisible()
       await page.locator('summary', { hasText: /^\s*Verlauf\s*$/ }).click()
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      )
-      expect(overflow).toBe(0)
+      expect(await overflowWidth(page)).toBe(0)
     })
   }
 })
@@ -1716,7 +1714,7 @@ test.describe('stem list', () => {
     const box = await cardBox(page)
     expect(box.width).toBeCloseTo(1216, 0)
     expect(Math.abs(box.x - (await left(bar)))).toBeLessThan(1)
-    expect(await sideways(page)).toBe(0)
+    expect(await overflowWidth(page)).toBe(0)
     for (const name of ['Tabelle nach links scrollen', 'Tabelle nach rechts scrollen'])
       await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
     expect(await radius(page, 'table >> xpath=..')).toBe('12px')
@@ -1737,8 +1735,8 @@ test.describe('stem list', () => {
     // as wide as before (not stretched), wider than the column, and the same room on both sides
     expect(box.width).toBeCloseTo(natural, 0)
     expect(box.width).toBeLessThan(2400)
-    expect(Math.abs(box.x - (2400 - box.x - box.width))).toBeLessThan(1)
-    expect(await sideways(page)).toBe(0)
+    expect(Math.abs(box.x - ((await pageWidth(page)) - box.x - box.width))).toBeLessThan(1)
+    expect(await overflowWidth(page)).toBe(0)
     for (const name of ['Tabelle nach links scrollen', 'Tabelle nach rechts scrollen'])
       await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
 
@@ -1790,7 +1788,7 @@ test.describe('stem list', () => {
 
     await page.evaluate(() => window.scrollTo(document.documentElement.scrollWidth, 0))
     const box = await cardBox(page)
-    expect(Math.abs(1100 - (box.x + box.width))).toBeLessThan(1)
+    expect(Math.abs((await pageWidth(page)) - (box.x + box.width))).toBeLessThan(1)
   })
 
   test('keeps the page free of sideways scrolling when the list is empty or the filter unreadable', async ({
@@ -1800,7 +1798,7 @@ test.describe('stem list', () => {
     await page.goto('/admin/stems?tags=300-400')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(page.getByRole('heading', { name: 'Waldesruh', exact: true })).toBeVisible()
-    expect(await sideways(page)).toBe(0)
+    expect(await overflowWidth(page)).toBe(0)
   })
 
   test('on a phone the page is wider than the window and the head stays under the bar', async ({
@@ -2313,10 +2311,7 @@ test.describe('attributes', () => {
 
   test('stays free of sideways scrolling', async ({ page }) => {
     await page.getByRole('button', { name: 'Lagerplatz', exact: true }).click()
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(overflow).toBe(0)
+    expect(await overflowWidth(page)).toBe(0)
   })
 })
 
@@ -2513,10 +2508,7 @@ test.describe('users', () => {
       await open(page, 'S4PA2DM1N8QX')
       await toggle(page, 'Bruno').click()
       await expect(card(page, 'Bruno')).toBeVisible()
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      )
-      expect(overflow).toBe(0)
+      expect(await overflowWidth(page)).toBe(0)
     })
   }
 })
@@ -2714,10 +2706,7 @@ test.describe('groups', () => {
       await open(page, 'K7QM4XHT9RDP')
       await group(page, 'Sägewerk').getByRole('button').click()
       await expect(card(page, 'Sägewerk')).toBeVisible()
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      )
-      expect(overflow).toBe(0)
+      expect(await overflowWidth(page)).toBe(0)
     })
   }
 })
