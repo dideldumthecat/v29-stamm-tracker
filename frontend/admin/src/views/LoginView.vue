@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { KeyRoundIcon, XIcon } from '@lucide/vue'
 import { formatInviteInput, isInviteCode } from '@v29/shared/invite'
 
 import { ApiError } from '@/api/client'
 import { signIn } from '@/auth'
-import PageHeader from '@/components/PageHeader.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -62,9 +62,13 @@ async function onSubmit() {
 
 <template>
   <main class="page-column content-top pb-8">
-    <div class="mx-auto max-w-sm">
-      <PageHeader title="Administration – Login" />
-      <form class="flex flex-col gap-3" @submit.prevent="onSubmit">
+    <div class="mx-auto flex max-w-sm flex-col items-center gap-4 text-center">
+      <KeyRoundIcon :size="64" :stroke-width="1.5" aria-hidden="true" />
+      <h1 class="text-display font-bold text-balance">Willkommen</h1>
+      <p class="max-w-[32ch] leading-message text-balance text-mute">
+        Anmeldung zur Administration mit dem Einladungscode von V29.
+      </p>
+      <form class="flex w-full flex-col gap-3" @submit.prevent="onSubmit">
         <label for="invite-code" class="font-bold">Einladungscode</label>
         <div class="relative">
           <input
@@ -79,19 +83,29 @@ async function onSubmit() {
             enterkeyhint="go"
             spellcheck="false"
             placeholder="K7QM-4XHT-9RDP"
-            class="h-14 w-full rounded-lg border-2 border-ink bg-paper px-12 text-center text-xl font-semibold"
+            class="h-14 w-full rounded-lg border-2 bg-paper px-12 text-center text-xl font-semibold"
+            :class="error ? 'border-alert' : 'border-ink'"
+            :aria-invalid="error ? true : undefined"
+            :aria-describedby="error ? 'invite-code-error' : undefined"
           />
           <button
             v-if="code && !isBusy"
             type="button"
-            class="absolute top-1/2 right-0.5 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-2xl"
+            class="absolute top-1/2 right-0.5 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-ink"
             aria-label="Code löschen"
             @click="clear"
           >
-            ×
+            <XIcon :size="22" aria-hidden="true" />
           </button>
         </div>
-        <p v-if="error" class="text-sm font-semibold" role="alert">{{ error }}</p>
+        <p
+          v-if="error"
+          id="invite-code-error"
+          class="text-sm leading-copy font-semibold text-alert"
+          role="alert"
+        >
+          {{ error }}
+        </p>
         <button
           type="submit"
           class="h-14 rounded-lg bg-ink text-lg font-bold text-paper disabled:bg-disabled"

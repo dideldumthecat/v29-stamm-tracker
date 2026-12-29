@@ -177,9 +177,7 @@ describe('public pages', () => {
 
     const links = wrapper.get('header').findAll('a')
     expect(links.map((link) => link.attributes('href'))).toEqual(['/insights/'])
-    expect(wrapper.findAll('h1').map((heading) => heading.text())).toEqual([
-      'Administration – Login',
-    ])
+    expect(wrapper.findAll('h1').map((heading) => heading.text())).toEqual(['Willkommen'])
   })
 
   it('shows a signed-in user no header on the login', async () => {
@@ -275,7 +273,7 @@ describe('login', () => {
     expect(api.calls).toHaveLength(before)
   })
 
-  it('clears the field with the × button', async () => {
+  it('clears the field with the clear button', async () => {
     fakeApi(CODES)
     const { wrapper } = await start('/insights/login')
     await wrapper.get('input').setValue('ABC')
