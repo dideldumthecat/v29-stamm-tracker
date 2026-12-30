@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LogOutIcon, UserIcon } from '@lucide/vue'
 import AuthorCredit from '@v29/shared/AuthorCredit.vue'
 import V29Logo from '@v29/shared/V29Logo.vue'
 
@@ -95,30 +94,13 @@ async function onSignOut() {
             {{ item.label }}
           </RouterLink>
         </nav>
-        <template v-if="user">
-          <p v-if="error" class="text-sm font-semibold" role="alert">Abmelden fehlgeschlagen.</p>
-          <!-- Gear and "Abmelden" side by side, 44 px each; the pair is pulled out by the padding of the buttons so that the icons end at the column edge -->
-          <div class="-mr-2.5 flex">
-            <AdminMenu />
-            <button
-              type="button"
-              class="flex size-11 items-center justify-center rounded-lg"
-              aria-label="Abmelden"
-              title="Abmelden"
-              @click="onSignOut"
-            >
-              <LogOutIcon aria-hidden="true" />
-            </button>
-          </div>
-        </template>
-        <RouterLink
-          v-else-if="route.name !== 'login'"
-          :to="{ name: 'login' }"
-          class="flex min-h-11 items-center gap-2 rounded-lg whitespace-nowrap"
-        >
-          <UserIcon aria-hidden="true" />
-          Anmelden
-        </RouterLink>
+        <p v-if="user && error" class="text-sm font-semibold" role="alert">
+          Abmelden fehlgeschlagen.
+        </p>
+        <!-- Pulled out by the padding of the 44 px gear so that the icon ends at the column edge -->
+        <div class="-mr-2.5">
+          <AdminMenu @sign-out="onSignOut" />
+        </div>
       </div>
     </header>
     <div class="flex-1">

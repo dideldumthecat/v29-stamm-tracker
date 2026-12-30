@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 
 /** jsdom has no ResizeObserver and no scrolling into view; the pop-ups (Reka UI) and the chips need both. */
 export function stubBrowser() {
@@ -29,4 +30,18 @@ export const chipTexts = () =>
 /** Escape closes the open pop-up and brings the focus back to its button. */
 export function pressEscape() {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+}
+
+/** Opens the menu of the gear in the header and returns its entries (they live in a portal too). */
+export async function openGearMenu(wrapper: VueWrapper) {
+  await wrapper.get('header button[aria-label="Verwaltung"]').trigger('click')
+  await flushPromises()
+  return [...document.querySelectorAll<HTMLElement>('[role=menuitem]')]
+}
+
+/** Signs out with the last entry of that menu. */
+export async function signOutFromMenu(wrapper: VueWrapper) {
+  const entries = await openGearMenu(wrapper)
+  entries.pop()!.click()
+  await flushPromises()
 }

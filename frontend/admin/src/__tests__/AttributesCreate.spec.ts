@@ -15,7 +15,7 @@ import {
   squeezed,
   type Opened,
 } from './attributesPage'
-import { stubBrowser } from './popup'
+import { signOutFromMenu, stubBrowser } from './popup'
 
 enableAutoUnmount(afterEach)
 beforeEach(() => {
@@ -506,8 +506,7 @@ describe('a draft', () => {
     const { wrapper, router } = await start()
     await create({ wrapper, router } as unknown as Opened, 'Text', 'Bemerkung')
 
-    await wrapper.get('button[aria-label="Abmelden"]').trigger('click')
-    await flushPromises()
+    await signOutFromMenu(wrapper)
 
     expect(dialog()).toBeNull()
     expect(router.currentRoute.value.name).toBe('login')

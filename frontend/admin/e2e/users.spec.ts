@@ -158,7 +158,8 @@ test.describe('users', () => {
     await expect(toggle(page, 'Chef')).toHaveCount(0)
     await toggle(page, 'Bruno').click()
     await expect(card(page, 'Bruno').getByLabel('Rolle', { exact: true })).toHaveCount(0)
-    await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
+    await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Abmelden', exact: true }).click()
 
     await signIn(page, 'S4PA2DM1N8QX')
     await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()

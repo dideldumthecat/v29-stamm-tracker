@@ -9,7 +9,13 @@ test.describe('groups', () => {
     await page.goto('/insights/activity')
     await signIn(page, code)
     await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
-    await expect(page.getByRole('menuitem')).toHaveText(['Nutzer', 'Gruppen', 'Merkmale', 'Polter'])
+    await expect(page.getByRole('menuitem')).toHaveText([
+      'Nutzer',
+      'Gruppen',
+      'Merkmale',
+      'Polter',
+      'Abmelden',
+    ])
     await page.getByRole('menuitem', { name: 'Gruppen', exact: true }).click()
     await expect(page).toHaveURL(/\/admin\/groups$/)
     await expect(page.getByText('2 Gruppen', { exact: true })).toBeVisible()

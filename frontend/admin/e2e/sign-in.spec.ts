@@ -47,7 +47,7 @@ test('the frame: active navigation item, credit, and one 1280px column from head
 }) => {
   await page.setViewportSize({ width: 1920, height: 900 })
   await page.goto('/insights/login')
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Anmelden' })).toHaveCount(0)
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Verwaltung' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Alexander Summa', exact: true })).toBeVisible()
   await signIn(page, 'K7QM4XHT9RDP')
 
@@ -140,17 +140,20 @@ test('a visitor reads the dashboard but not the settings while the switch is on'
   await page.goto('/insights/')
 
   await expect(page.locator('h1')).toHaveText('Dashboard')
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Anmelden' })).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Verwaltung' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Verwaltung' })).toHaveCount(0)
 
   await page.goto('/admin/users')
   await expect(page).toHaveURL(/\/insights\/login\?redirect=/)
 })
 
-test('signing out leads every page back to the sign-in', async ({ page }) => {
+test('signing out by keyboard leads every page back to the sign-in', async ({ page }) => {
   await page.goto('/insights/')
   await signIn(page, 'K7QM4XHT9RDP')
-  await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
+  await page.getByRole('button', { name: 'Verwaltung', exact: true }).press('Enter')
+  await page.keyboard.press('End')
+  await expect(page.getByRole('menuitem', { name: 'Abmelden', exact: true })).toBeFocused()
+  await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/insights\/login$/)
 
   await page.goto('/admin/users')

@@ -48,13 +48,6 @@ describe('access', () => {
     expect(wrapper.get('button[aria-label="Verwaltung"]').classes()).toContain('bg-paper')
     expect(wrapper.get('h1').text()).toBe('Merkmale')
   })
-
-  it('keeps "Abmelden" next to the gear', async () => {
-    const { wrapper } = await open('/insights/activity')
-    expect(
-      wrapper.findAll('header button').map((button) => button.attributes('aria-label')),
-    ).toEqual(['Verwaltung', 'Abmelden'])
-  })
 })
 
 describe('the preview', () => {

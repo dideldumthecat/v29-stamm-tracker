@@ -4,15 +4,22 @@ import {
   DropdownMenuItem,
   DropdownMenuPortal,
   DropdownMenuRoot,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from 'reka-ui'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { SettingsIcon } from '@lucide/vue'
+import { LogOutIcon, SettingsIcon } from '@lucide/vue'
+
+import { user } from '@/auth'
 
 /**
- * The gear in the header with the pages of the administration of the system (Reka UI DropdownMenu, as the filter pop-ups are Reka UI
- * too). On one of its pages the gear is white like the active item of the navigation.
+ * The gear in the header. Signed in, it opens the pages of the administration of the system and "Abmelden" (Reka UI DropdownMenu, as
+ * the filter pop-ups are Reka UI too); for a visitor it is the link to the sign-in. On one of its pages the gear is white like the
+ * active item of the navigation.
  */
+defineEmits<{ signOut: [] }>()
+
 const route = useRoute()
 const items = [
   { label: 'Nutzer', to: { name: 'users' } },
@@ -20,16 +27,16 @@ const items = [
   { label: 'Merkmale', to: { name: 'attributes' } },
   { label: 'Polter', to: { name: 'pileData' } },
 ]
+const gearClass = computed(() => [
+  'flex size-11 items-center justify-center rounded-lg',
+  (route.name === 'login' || items.some((item) => item.to.name === route.name)) &&
+    'bg-paper text-ink',
+])
 </script>
 
 <template>
-  <DropdownMenuRoot>
-    <DropdownMenuTrigger
-      class="flex size-11 items-center justify-center rounded-lg"
-      :class="items.some((item) => item.to.name === route.name) && 'bg-paper text-ink'"
-      aria-label="Verwaltung"
-      title="Verwaltung"
-    >
+  <DropdownMenuRoot v-if="user">
+    <DropdownMenuTrigger :class="gearClass" aria-label="Verwaltung" title="Verwaltung">
       <SettingsIcon aria-hidden="true" />
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
@@ -47,7 +54,24 @@ const items = [
             {{ item.label }}
           </RouterLink>
         </DropdownMenuItem>
+        <DropdownMenuSeparator class="my-1 h-px bg-line" />
+        <DropdownMenuItem
+          class="flex h-11 cursor-pointer items-center gap-2 rounded-md px-3 data-highlighted:bg-well"
+          @select="$emit('signOut')"
+        >
+          <LogOutIcon aria-hidden="true" />
+          Abmelden
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenuPortal>
   </DropdownMenuRoot>
+  <RouterLink
+    v-else
+    :to="{ name: 'login' }"
+    :class="gearClass"
+    aria-label="Verwaltung"
+    title="Verwaltung"
+  >
+    <SettingsIcon aria-hidden="true" />
+  </RouterLink>
 </template>

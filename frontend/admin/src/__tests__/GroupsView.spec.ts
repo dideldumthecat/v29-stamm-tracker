@@ -81,7 +81,7 @@ describe('the table', () => {
 
     expect(
       [...document.querySelectorAll('[role=menuitem]')].map((item) => item.textContent!.trim()),
-    ).toEqual(['Nutzer', 'Gruppen', 'Merkmale', 'Polter'])
+    ).toEqual(['Nutzer', 'Gruppen', 'Merkmale', 'Polter', 'Abmelden'])
   })
 
   it('shows the error state when loading fails and loads again', async () => {

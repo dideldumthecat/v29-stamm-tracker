@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory } from 'vue-router'
 
 import { request } from '@/api/client'
@@ -7,6 +7,7 @@ import { insightsPublic, user } from '@/auth'
 import { createAdminRouter } from '@/router'
 import App from '../App.vue'
 import { fakeApi } from './fakeApi'
+import { openGearMenu, signOutFromMenu, stubBrowser } from './popup'
 
 const ADMIN = 'K7QM-4XHT-9RDP'
 const USER = 'W3ZV-8NBC-2F6G'
@@ -26,7 +27,9 @@ async function signIn(wrapper: Awaited<ReturnType<typeof start>>['wrapper'], cod
   await flushPromises()
 }
 
+enableAutoUnmount(afterEach)
 beforeEach(() => {
+  stubBrowser()
   user.value = undefined
   insightsPublic.value = false
 })
@@ -161,23 +164,26 @@ describe('public pages', () => {
     expect(wrapper.find('header nav').exists()).toBe(false)
   })
 
-  it('shows a visitor the slim header with links to the start and the login', async () => {
+  it('shows a visitor the slim header with links to the start and, as the gear, the login', async () => {
     fakeApi(CODES)
     const { wrapper } = await start('/insights/imprint')
 
     const links = wrapper.get('header').findAll('a')
     expect(links.map((link) => link.attributes('href'))).toEqual(['/insights/', '/insights/login'])
     expect(links[0]?.attributes('aria-label')).toBe('V29 Stamm-Tracker')
-    expect(links[1]?.text()).toBe('Anmelden')
+    expect(links[1]?.attributes('aria-label')).toBe('Verwaltung')
+    expect(links[1]?.attributes('title')).toBe('Verwaltung')
+    expect(links[1]?.classes()).not.toContain('bg-paper')
     expect(wrapper.find('header button').exists()).toBe(false)
   })
 
-  it('shows a visitor the slim header without "Anmelden" on the login', async () => {
+  it('highlights the gear on the login', async () => {
     fakeApi(CODES)
     const { wrapper } = await start('/insights/login')
 
     const links = wrapper.get('header').findAll('a')
-    expect(links.map((link) => link.attributes('href'))).toEqual(['/insights/'])
+    expect(links.map((link) => link.attributes('href'))).toEqual(['/insights/', '/insights/login'])
+    expect(links[1]?.classes()).toContain('bg-paper')
     expect(wrapper.findAll('h1').map((heading) => heading.text())).toEqual(['Willkommen'])
   })
 
@@ -225,21 +231,19 @@ describe('public pages', () => {
 describe('visitors and administrators', () => {
   const NAVIGATION = ['Dashboard', 'Aktivität', 'Polter', 'Stämme', 'Balken']
   const gear = 'header [aria-label="Verwaltung"]'
-  const signOutButton = 'header [aria-label="Abmelden"]'
   const links = (wrapper: Awaited<ReturnType<typeof start>>['wrapper']) =>
     wrapper.findAll('header nav a').map((link) => link.text())
 
   it.each(['/insights/', '/insights/activity', '/insights/piles', '/insights/stems/104'])(
-    'opens %s for a visitor while the switch is on, with navigation and "Anmelden" only',
+    'opens %s for a visitor while the switch is on, with navigation and the gear as a link',
     async (path) => {
       fakeApi(CODES, { insightsPublic: true })
       const { router, wrapper } = await start(path)
 
       expect(router.currentRoute.value.fullPath).toBe(path)
       expect(links(wrapper)).toEqual(NAVIGATION)
-      expect(wrapper.get('header a[href="/insights/login"]').text()).toBe('Anmelden')
-      expect(wrapper.find(gear).exists()).toBe(false)
-      expect(wrapper.find(signOutButton).exists()).toBe(false)
+      expect(wrapper.get(gear).attributes('href')).toBe('/insights/login')
+      expect(document.body.textContent).not.toContain('Abmelden')
       expect(wrapper.get('header').text()).not.toContain('Ada')
     },
   )
@@ -264,7 +268,7 @@ describe('visitors and administrators', () => {
   })
 
   it.each([false, true])(
-    'gives an administrator navigation, gear, name and "Abmelden" (switch on: %s)',
+    'gives an administrator navigation, name and the gear menu (switch on: %s)',
     async (open) => {
       fakeApi(CODES, { insightsPublic: open })
       await fetch('/api/session', { method: 'POST', body: JSON.stringify({ token: ADMIN }) })
@@ -272,8 +276,15 @@ describe('visitors and administrators', () => {
 
       expect(router.currentRoute.value.name).toBe('users')
       expect(links(wrapper)).toEqual(NAVIGATION)
-      expect(wrapper.find(gear).exists()).toBe(true)
-      expect(wrapper.find(signOutButton).exists()).toBe(true)
+      expect(wrapper.get(gear).classes()).toContain('bg-paper')
+      const entries = await openGearMenu(wrapper)
+      expect(entries.map((entry) => entry.textContent!.trim())).toEqual([
+        'Nutzer',
+        'Gruppen',
+        'Merkmale',
+        'Polter',
+        'Abmelden',
+      ])
       expect(wrapper.get('header').text()).toContain('Ada')
       expect(wrapper.find('header a[href="/insights/login"]').exists()).toBe(false)
     },
@@ -283,14 +294,13 @@ describe('visitors and administrators', () => {
     const api = fakeApi(CODES, { insightsPublic: true })
     const { router, wrapper } = await start('/insights/login')
     await signIn(wrapper, ADMIN)
-    await wrapper.get(signOutButton).trigger('click')
-    await flushPromises()
+    await signOutFromMenu(wrapper)
     const before = api.calls.length
     await router.push('/insights/')
     await flushPromises()
 
     expect(api.calls.slice(before)).toContain('GET /api/insights/dashboard')
-    expect(wrapper.find(gear).exists()).toBe(false)
+    expect(wrapper.get(gear).attributes('href')).toBe('/insights/login')
     expect(wrapper.get('header').text()).not.toContain('Ada')
   })
 
@@ -301,7 +311,7 @@ describe('visitors and administrators', () => {
     await signIn(wrapper, USER)
 
     expect(user.value).toBeNull()
-    expect(wrapper.find(gear).exists()).toBe(false)
+    expect(wrapper.find(gear).element.tagName).toBe('A')
   })
 })
 
@@ -374,8 +384,7 @@ describe('sign out', () => {
     await signIn(wrapper, ADMIN)
     expect(wrapper.get('header').text()).toContain('Ada')
 
-    await wrapper.get('button[aria-label="Abmelden"]').trigger('click')
-    await flushPromises()
+    await signOutFromMenu(wrapper)
 
     expect(api.calls).toContain('DELETE /api/session')
     expect(router.currentRoute.value.name).toBe('login')
@@ -422,16 +431,13 @@ describe('frame', () => {
     expect(router.currentRoute.value.name).toBe('dashboard')
   })
 
-  it('keeps the sign-out button with the name "Abmelden" and shows an error if it fails', async () => {
+  it('shows an error if signing out fails', async () => {
     const api = fakeApi(CODES)
     const { router, wrapper } = await start('/insights/login')
     await signIn(wrapper, ADMIN)
     api.failSignOut()
 
-    const button = wrapper.get('button[aria-label="Abmelden"]')
-    expect(button.attributes('title')).toBe('Abmelden')
-    await button.trigger('click')
-    await flushPromises()
+    await signOutFromMenu(wrapper)
 
     expect(wrapper.get('[role=alert]').text()).toBe('Abmelden fehlgeschlagen.')
     expect(router.currentRoute.value.name).not.toBe('login')
