@@ -8,7 +8,7 @@ import { useSizeVariable } from '@/sizeVariable'
 
 /**
  * The bar with the number of hits, the chips of the active filters behind it, "Filter zurücksetzen" (only with a filter) and a slot at
- * the right (the arrows of the stem list) and a slot `status` for a short message beside the count (the chips' place; the attributes use it). It sticks below the header (from lg on, below it the header scrolls away) over the whole
+ * the right (the arrows of the stem list) and a slot `status` for a short message beside the count (the chips' place; the attributes use it). It sticks below the header over the whole
  * width of the window with the grey page background, above the content (z-20) and below the header (z-50). The chips take the width
  * between the count and the button and wrap: two lines of 26 px chips with a 4 px gap fit into min-h-15 (60 px) with 2 px padding, the bar
  * grows from the third line on. Below 640 px the bar is a wrapping row: the count and the slot `end` share the first
@@ -30,7 +30,7 @@ useSizeVariable(bar, '--sticky-bar-height', 'height')
     ref="bar"
     role="region"
     aria-label="Ergebnisse"
-    class="sticky top-0 left-0 z-20 w-[100cqw] bg-desk lg:top-[var(--header-height,0px)] [&_button]:scroll-mt-[calc((var(--sticky-bar-height,0px)+var(--table-head-height,0px)+8px)*-1)]"
+    class="sticky top-(--header-offset) left-0 z-20 w-[100cqw] bg-desk [&_button]:scroll-mt-[calc((var(--sticky-bar-height,0px)+var(--table-head-height,0px)+8px)*-1)]"
   >
     <div
       class="page-column flex min-h-15 flex-wrap items-center gap-x-4 gap-y-2 py-0.5 max-sm:py-2 sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-y-1"

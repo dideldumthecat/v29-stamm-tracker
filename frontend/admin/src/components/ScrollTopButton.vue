@@ -13,7 +13,7 @@ const { scrolledUp, scrollToTop } = useScrollUp()
     <button
       v-if="scrolledUp"
       type="button"
-      class="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 flex size-11 items-center justify-center rounded-lg border-2 border-ink bg-paper lg:hidden"
+      class="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mr-5.5 flex size-11 items-center justify-center rounded-lg border-2 border-ink bg-paper not-short:hidden"
       aria-label="Nach oben scrollen"
       @click="scrollToTop"
     >

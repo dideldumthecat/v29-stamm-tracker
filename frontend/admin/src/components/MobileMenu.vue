@@ -9,7 +9,8 @@ import { navigation, settingsPages } from '@/navigation'
 
 /**
  * The menu of the header below `lg`: a button and a panel that drops down from the header over the dimmed page (Reka UI Dialog,
- * not modal, so that the button stays usable: Escape, a tap outside and the focus come with it).
+ * not modal, so that the button stays usable: Escape, a tap outside and the focus come with it). A panel taller than the window below the
+ * header scrolls itself.
  */
 defineProps<{ canRead: boolean }>()
 defineEmits<{ signOut: [] }>()
@@ -42,7 +43,7 @@ const itemClass =
     <!-- Behind the content of the header, over the page. Its click handler also makes iOS report taps on it. -->
     <div v-if="open" data-backdrop class="fixed inset-0 -z-10 bg-ink/50 lg:hidden" @click="close" />
     <DialogContent
-      class="absolute inset-x-0 top-full bg-ink pb-3 lg:hidden"
+      class="absolute inset-x-0 top-full max-h-[calc(100dvh-var(--header-height,0px))] overflow-y-auto overscroll-contain bg-ink pt-1.5 pb-3 lg:hidden"
       :aria-describedby="undefined"
     >
       <DialogTitle class="sr-only">Menü</DialogTitle>

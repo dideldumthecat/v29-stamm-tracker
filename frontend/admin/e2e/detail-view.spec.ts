@@ -137,21 +137,29 @@ test.describe('detail view', () => {
     await expect(formula).toBeHidden()
   })
 
-  test('keeps the photos in view while scrolling from 900px on, and does not stick below', async ({
+  test('keeps the photos in view under the header from 900px on, and does not stick below', async ({
     page,
   }) => {
     const photos = page.locator('section[aria-label="Fotos"]')
-    await page.setViewportSize({ width: 1200, height: 500 })
+    await page.setViewportSize({ width: 1200, height: 600 })
     await page.goto('/insights/stems/104')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(page.locator('h1')).toHaveText('00104')
     await page.locator('summary', { hasText: 'Verlauf' }).click()
+    for (const width of [1200, 960]) {
+      await page.setViewportSize({ width, height: 600 })
+      await page.evaluate(() => window.scrollTo(0, 400))
+      // 24 px under the sticky header
+      const header = (await page.getByRole('banner').boundingBox())!
+      expect(header.y).toBe(0)
+      expect(Math.abs((await photos.boundingBox())!.y - (header.height + 24))).toBeLessThan(2)
+    }
+
+    // in a short window the header scrolls away, the photos stay 24 px below the top
+    await page.setViewportSize({ width: 960, height: 450 })
     await page.evaluate(() => window.scrollTo(0, 400))
-    // 24 px under the sticky header (from 1024px on)
-    const header = (await page.getByRole('banner').boundingBox())!
-    expect(
-      Math.abs((await photos.boundingBox())!.y - (header.y + header.height + 24)),
-    ).toBeLessThan(2)
+    await expect(page.getByRole('banner')).not.toBeInViewport()
+    expect(Math.abs((await photos.boundingBox())!.y - 24)).toBeLessThan(2)
 
     await page.setViewportSize({ width: 600, height: 500 })
     await page.evaluate(() => window.scrollTo(0, 700))

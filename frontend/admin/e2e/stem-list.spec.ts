@@ -501,8 +501,7 @@ test.describe('stem list', () => {
       await openLong(page, { width, height })
       const bar = resultsBar(page)
       const head = page.getByRole('columnheader', { name: 'Stamm', exact: true })
-      // the bar sticks below the header from lg on, and to the top of the window below it (the header scrolls away)
-      const stuck = await bar.evaluate((element) => parseFloat(getComputedStyle(element).top))
+      const stuck = await bottom(page.getByRole('banner'))
 
       for (const y of [900, 1500, 2500]) {
         await page.evaluate((to) => window.scrollTo(0, to), y)
@@ -514,6 +513,40 @@ test.describe('stem list', () => {
       }
     })
   }
+
+  test('lets the header scroll away in a short window: bar and head at the top, sticky header again when the phone is turned', async ({
+    page,
+  }) => {
+    await openLong(page, { width: 844, height: 390 })
+    const banner = page.getByRole('banner')
+    const bar = resultsBar(page)
+    const head = page.getByRole('columnheader', { name: 'Stamm', exact: true })
+    const toTop = page.getByRole('button', { name: 'Nach oben scrollen', exact: true })
+    const scrollTo = (y: number) =>
+      page.evaluate(
+        (to) =>
+          new Promise((done) => {
+            window.scrollTo(0, to)
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          }),
+        y,
+      )
+
+    await scrollTo(1500)
+    await scrollTo(1400)
+    await expect(banner).not.toBeInViewport()
+    expect(await top(bar)).toBe(0)
+    expect(Math.abs((await top(head)) - (await bottom(bar)))).toBeLessThan(1)
+    await expect(toTop).toBeVisible()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await scrollTo(1500)
+    await scrollTo(1400)
+    expect(await top(banner)).toBe(0)
+    expect(await top(bar)).toBe(await bottom(banner))
+    expect(Math.abs((await top(head)) - (await bottom(bar)))).toBeLessThan(1)
+    await expect(toTop).toBeHidden()
+  })
 
   // A phone widens the layout viewport to the content and pans the visual one: window.scrollTo has no effect there, so what sticks
   // to the left edge can only be checked in the desktop browser (and by hand on the phone).

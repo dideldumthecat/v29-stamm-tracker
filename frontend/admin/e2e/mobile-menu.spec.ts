@@ -69,3 +69,58 @@ test('a visitor gets the navigation and "Anmelden", and signing out leads to the
   await signOut(page)
   await expect(page).toHaveURL(/\/insights\/login$/)
 })
+
+// Two frames: the page has handled the scroll event before the next step
+const scrollDownTo = (page: Page, y: number) =>
+  page.evaluate(
+    (to) =>
+      new Promise((done) => {
+        window.scrollTo(0, to)
+        requestAnimationFrame(() => requestAnimationFrame(done))
+      }),
+    y,
+  )
+const scrollY = (page: Page) => page.evaluate(() => window.scrollY)
+
+test('on a phone in landscape the header scrolls away, the button leads back and the menu reaches every entry', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('/insights/login?redirect=/insights/imprint')
+  await signIn(page, 'K7QM4XHT9RDP')
+  const toTop = page.getByRole('button', { name: 'Nach oben scrollen', exact: true })
+
+  await scrollDownTo(page, 1000)
+  await expect(page.getByRole('banner')).not.toBeInViewport()
+  await expect(toTop).toHaveCount(0)
+  await scrollDownTo(page, (await scrollY(page)) - 40)
+  await toTop.click()
+  await expect.poll(() => scrollY(page)).toBe(0)
+  await expect(toTop).toHaveCount(0)
+
+  await openButton(page).click()
+  const last = menu(page).getByRole('button', { name: 'Abmelden', exact: true })
+  await last.scrollIntoViewIfNeeded()
+  await expect(last).toBeInViewport({ ratio: 1 })
+})
+
+test('the menu opens and closes on a scrolled page without moving it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 })
+  await page.goto('/insights/login?redirect=/insights/imprint')
+  await signIn(page, 'K7QM4XHT9RDP')
+  await scrollDownTo(page, 100)
+  const scrolled = await scrollY(page)
+  expect(scrolled).toBeGreaterThan(0)
+
+  // a plain click at the button's place: click() of Playwright first scrolls there itself, past the sticky header's scroll padding
+  const button = (await openButton(page).boundingBox())!
+  await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2)
+  await expect(menu(page)).toBeVisible()
+  expect(await scrollY(page)).toBe(scrolled)
+
+  // closing puts the focus back on the button in the header, which must not move the page
+  await page.keyboard.press('Escape')
+  await expect(menu(page)).toHaveCount(0)
+  await expect(openButton(page)).toBeFocused()
+  expect(await scrollY(page)).toBe(scrolled)
+})

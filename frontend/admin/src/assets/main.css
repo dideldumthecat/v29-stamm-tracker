@@ -12,6 +12,10 @@
   --color-accent: #b3500f; /* the one highlighted dashboard card ("Vorrat reicht bis ca."); 5.6:1 on white */
 }
 
+/* A short window, a phone in landscape: the header scrolls away there and the button back to the top stands in for it. `not-short:` is the
+   opposite. */
+@custom-variant short (@media (max-height: 500px));
+
 /* The one column of every page (header, content, footer): the left edge stays put when switching pages. */
 @utility page-column {
   @apply mx-auto w-full max-w-[1280px] px-(--page-gutter);
@@ -44,18 +48,24 @@
   #app {
     container-type: inline-size;
   }
-  /* The 8px keep the focus ring clear of the edge. --sticky-top is what sticks to the top of the window: from lg on the header (measured by
-     App.vue, below it scrolls away) and the bar of a page that has one (the stem list, --sticky-bar-height). The table head and the first column
+  /* The 8px keep the focus ring clear of the edge. --header-offset is the room the sticky header takes at the top of the window (its height,
+     measured by App.vue; nothing where it scrolls away). --sticky-top is what sticks to the top of the window: that header and the bar of a page that has one (the stem list, --sticky-bar-height). The table head and the first column
      of the stem list add their sizes (--table-head-height, --stem-column-width): focused elements land clear of all of it. */
   html {
     /* The scrollbar's place stays free on short pages too: the centred column does not shift between pages */
     scrollbar-gutter: stable;
-    --sticky-top: var(--sticky-bar-height, 0px);
+    --header-offset: var(--header-height, 0px);
+    @variant short {
+      --header-offset: 0px;
+    }
+    --sticky-top: calc(var(--header-offset) + var(--sticky-bar-height, 0px));
     scroll-padding-top: calc(var(--sticky-top) + var(--table-head-height, 0px) + 8px);
     scroll-padding-left: calc(var(--stem-column-width, 0px) + 8px);
-    @variant lg {
-      --sticky-top: calc(var(--header-height, 0px) + var(--sticky-bar-height, 0px));
-    }
+  }
+  /* The header lies inside its own scroll padding: without this, focusing one of its links or buttons (or closing the menu) on a scrolled
+     page jumps back to the top. */
+  html:has([data-app-header]:focus-within) {
+    scroll-padding: 0;
   }
   :focus-visible {
     outline: 3px solid var(--color-ink);

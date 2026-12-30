@@ -16,8 +16,8 @@ const route = useRoute()
 const router = useRouter()
 const error = ref(false)
 
-// From `lg` on the header is sticky and may wrap (error message), so its real height feeds `scroll-padding-top` (main.css):
-// focused elements and anchors then never land under it. Below `lg` it scrolls away; the button back to the top appears once it is gone.
+// The header is sticky, except in a short window (`short`, main.css), where the button back to the top appears once it is gone. It may wrap
+// (error message), so its real height feeds `scroll-padding-top` (main.css): focused elements and anchors then never land under it.
 const header = useTemplateRef<HTMLElement>('header')
 useSizeVariable(header, '--header-height', 'height')
 // The footer height is for pages that must leave room for it at the end (the photo card of the detail view)
@@ -55,7 +55,8 @@ async function onSignOut() {
     <header
       v-if="(user && route.name !== 'login') || isVisitor"
       ref="header"
-      class="sticky left-0 z-50 w-[100cqw] bg-ink text-paper **:focus-visible:outline-paper lg:top-0"
+      data-app-header
+      class="sticky left-0 z-50 w-[100cqw] bg-ink text-paper not-short:top-0 **:focus-visible:outline-paper"
     >
       <div class="page-column flex min-h-[72px] flex-wrap items-center gap-x-4 gap-y-2 py-3">
         <!-- Logo, title and name lead to the dashboard; the name of the link says where it goes, starting with the visible title -->

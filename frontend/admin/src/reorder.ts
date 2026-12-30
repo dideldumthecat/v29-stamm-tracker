@@ -47,10 +47,16 @@ export function useReorder(onMove: (from: number, to: number) => void) {
         height: rects[from].height + gap,
       }
     }
-    // Near the top or bottom edge of the window the page scrolls on, also while the pointer rests
+    // Near the lower edge of the sticky header (without one: the top of the window) or the bottom edge of the window the page scrolls on,
+    // also while the pointer rests
     function scroll() {
       const edge = 80
-      if (clientY < edge) window.scrollBy(0, -Math.ceil((edge - clientY) / 4))
+      // The room of the sticky header (main.css)
+      const offset = getComputedStyle(document.documentElement).getPropertyValue('--header-offset')
+      const header = parseFloat(offset) || 0
+      // Where the pointer is below the header; on the header the speed stays that of its lower edge
+      const y = header ? Math.max(clientY - header, 0) : clientY
+      if (y < edge) window.scrollBy(0, -Math.ceil((edge - y) / 4))
       else if (clientY > window.innerHeight - edge) {
         window.scrollBy(0, Math.ceil((clientY - (window.innerHeight - edge)) / 4))
       }
