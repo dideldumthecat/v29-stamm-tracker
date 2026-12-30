@@ -36,7 +36,10 @@ const now = useNow()
       </div>
       <SyncButton :pending-count="store.pendingCount" />
     </header>
-    <p class="border-b border-line py-2 px-gutter text-center text-caption text-mute">
+    <p
+      v-if="store.currentUser"
+      class="border-b border-line py-2 px-gutter text-center text-caption text-mute"
+    >
       Stand der Daten:
       {{ store.lastSyncedAt ? formatAgo(store.lastSyncedAt, now) : 'noch nie' }}
     </p>
