@@ -142,12 +142,13 @@ Every command explains its options with `--help`; bulk changes, imports and void
 
 ### Testing on a phone
 
-Service workers and the camera require HTTPS with a trusted certificate, so phones go through a Cloudflare tunnel:
+Service workers and the camera require HTTPS with a trusted certificate, so phones go through an ngrok tunnel:
 
 ```sh
-brew install cloudflared                          # once
+brew install ngrok                                # once
+ngrok config add-authtoken <token>                # once, token from the ngrok dashboard
 ddev frontend run build
-ddev share --provider=cloudflared                 # open the printed address on the phone
+ddev share                                        # open the printed address on the phone
 ```
 
 ## Deployment

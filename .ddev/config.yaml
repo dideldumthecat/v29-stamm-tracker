@@ -10,6 +10,8 @@ database:
     type: mariadb
     version: "11.8"
 use_dns_when_possible: true
+share_default_provider: ngrok
+composer_root: backend
 composer_version: "2"
 web_environment: []
 nodejs_version: "24"
@@ -28,7 +30,7 @@ corepack_enable: false
 
 # docroot: <relative_path> # Relative path to the directory containing index.php.
 
-# php_version: "8.4"  # PHP version to use, "5.6" through "8.5"
+# php_version: "8.4"  # PHP version to use; see https://docs.ddev.com/en/stable/users/configuration/config/#php_version.
 
 # You can explicitly specify the webimage but this
 # is not recommended, as the images are often closely tied to DDEV's behavior,
@@ -302,4 +304,3 @@ corepack_enable: false
 # information on the commands that can be extended and the tasks you can define
 # for them. Example:
 #hooks:
-composer_root: backend
