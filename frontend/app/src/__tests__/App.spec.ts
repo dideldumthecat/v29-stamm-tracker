@@ -27,6 +27,12 @@ describe('App', () => {
     expect(wrapper.text()).toContain('V29 Stamm-Tracker')
   })
 
+  it('shows the data age and no admin hint to a signed-in user', async () => {
+    const { wrapper } = await mountAt('/')
+    expect(wrapper.text()).toContain('Stand der Daten:')
+    expect(wrapper.find('a[href="/insights/"]').exists()).toBe(false)
+  })
+
   it('renders an unknown timber item with padded tag number', async () => {
     const { wrapper } = await mountAt('/timber-item/42')
     expect(wrapper.text()).toContain('00042')
@@ -187,6 +193,9 @@ describe('App', () => {
       const { wrapper } = await mountAt('/')
       expect(wrapper.find('[role="note"]').text()).toContain('Bitte zuerst die App installieren')
       expect(wrapper.find('input#invite-code').exists()).toBe(true)
+      expect(wrapper.find('a[href="/insights/"]').text()).toBe('Hier entlang')
+      expect(wrapper.text()).not.toContain('Willkommen')
+      expect(wrapper.text()).not.toContain('Stand der Daten')
     })
 
     it('shows no sign-in form in a production browser', async () => {
@@ -213,6 +222,9 @@ describe('App', () => {
       const { wrapper } = await mountAt('/')
       expect(wrapper.find('[role="note"]').exists()).toBe(false)
       expect(wrapper.find('input#invite-code').exists()).toBe(true)
+      expect(wrapper.find('a[href="/insights/"]').exists()).toBe(false)
+      expect(wrapper.text()).toContain('Willkommen')
+      expect(wrapper.text()).not.toContain('Stand der Daten')
       vi.unstubAllGlobals()
     })
 

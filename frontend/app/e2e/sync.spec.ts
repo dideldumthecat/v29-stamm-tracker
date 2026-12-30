@@ -7,8 +7,9 @@ test('start page in the browser asks to install the app first', async ({ page })
   await page.goto('/')
   await page.evaluate(SIGNED_OUT)
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Willkommen', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Hier entlang' })).toBeVisible()
   await expect(page.getByText('Bitte zuerst die App installieren')).toBeVisible()
+  await expect(page.getByText('Stand der Daten:')).toHaveCount(0)
 })
 
 test('signs in with a typed code', async ({ page }) => {

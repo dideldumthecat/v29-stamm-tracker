@@ -52,18 +52,27 @@ function onOpen() {
 
     <div
       v-if="!isSignedIn"
-      class="flex flex-col items-center gap-4 overflow-y-auto py-8 px-gutter text-center"
-      :class="isInBrowser ? 'justify-start' : 'justify-center-safe'"
+      class="flex flex-col items-center gap-4 overflow-y-auto px-gutter text-center"
+      :class="isInBrowser ? 'justify-start py-4' : 'justify-center-safe py-8'"
     >
-      <KeyRoundIcon v-if="!isInBrowser" :size="64" :stroke-width="1.5" aria-hidden="true" />
-      <h2 class="text-display font-bold text-balance">Willkommen</h2>
+      <p v-if="isInBrowser" class="text-lg leading-copy text-mute">
+        Administration gesucht?
+        <!-- Vertical padding enlarges the tap area of the inline link to 44 px without moving the text. -->
+        <a href="/insights/" class="py-3 font-bold text-ink underline underline-offset-4"
+          >Hier entlang</a
+        >.
+      </p>
+      <template v-else>
+        <KeyRoundIcon :size="64" :stroke-width="1.5" aria-hidden="true" />
+        <h2 class="text-display font-bold text-balance">Willkommen</h2>
+      </template>
       <section
         v-if="isInBrowser"
         class="flex w-full flex-col gap-3 rounded-lg border-2 border-ink p-4 text-left"
         role="note"
       >
         <h2 class="text-xl font-bold text-balance">Bitte zuerst die App installieren</h2>
-        <ol class="flex list-decimal flex-col gap-3 pl-6 text-lg leading-copy">
+        <ol class="flex list-decimal flex-col gap-2 pl-6 text-lg leading-copy">
           <IosInstallSteps v-if="isIos()" />
           <AndroidInstallSteps v-else />
           <li>Dort mit dem Einladungscode von V29 anmelden.</li>
