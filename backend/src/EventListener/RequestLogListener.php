@@ -30,7 +30,8 @@ final class RequestLogListener
         $request = $event->getRequest();
         $response = $event->getResponse();
         $path = $request->getPathInfo();
-        if (!str_starts_with($path, '/api/')) {
+        // Decoded to decide, as the router does; the line keeps the path as it was sent.
+        if (!str_starts_with(rawurldecode($path), '/api/')) {
             return;
         }
 

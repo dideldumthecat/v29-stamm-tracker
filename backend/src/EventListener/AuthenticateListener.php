@@ -28,7 +28,8 @@ final class AuthenticateListener
     public function __invoke(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        $path = $request->getPathInfo();
+        // Decoded once, as the router does before it matches.
+        $path = rawurldecode($request->getPathInfo());
         if (!$event->isMainRequest() || !str_starts_with($path, '/api/') || \in_array($path, self::PUBLIC_PATHS, true)) {
             return;
         }
