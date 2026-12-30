@@ -62,7 +62,7 @@ class UserGroupsTest extends KernelTestCase
         $some->enable([$attributes['Holzart'], $attributes['Länge']]);
         $this->em->persist($all = new UserGroup('V29', true));
         $all->enable([$attributes['Holzart']]);
-        $this->em->persist($sawyer = new User('Eulitz', UserRole::User, $some, 'a'));
+        $this->em->persist($sawyer = new User('Jonas', UserRole::User, $some, 'a'));
         $this->em->persist($boss = new User('Alexander', UserRole::Superadmin, $all, 'b'));
         $this->em->flush();
 
