@@ -101,14 +101,22 @@ async function onSignOut() {
     </div>
     <footer ref="footer" class="sticky left-0 w-[100cqw]">
       <div
-        class="page-column flex flex-wrap justify-center gap-x-2 gap-y-1 pb-8 text-caption text-mute"
+        class="page-column flex flex-wrap justify-center gap-x-2 gap-y-1 pb-8 text-caption text-mute max-lg:items-center"
       >
         <!-- Below `sm` the credit fills its own line, so the dot after it goes -->
-        <AuthorCredit class="max-sm:basis-full max-sm:text-center" />
+        <AuthorCredit
+          class="max-sm:basis-full max-sm:text-center max-lg:[&_a]:inline-flex max-lg:[&_a]:min-h-11 max-lg:[&_a]:items-center"
+        />
         <span aria-hidden="true" class="max-sm:hidden">·</span>
-        <RouterLink :to="{ name: 'imprint' }" class="underline">Impressum</RouterLink>
+        <RouterLink
+          :to="{ name: 'imprint' }"
+          class="underline max-lg:flex max-lg:min-h-11 max-lg:items-center"
+          >Impressum</RouterLink
+        >
         <span aria-hidden="true">·</span>
-        <RouterLink :to="{ name: 'privacyPolicy' }" class="underline"
+        <RouterLink
+          :to="{ name: 'privacyPolicy' }"
+          class="underline max-lg:flex max-lg:min-h-11 max-lg:items-center"
           >Datenschutzerklärung</RouterLink
         >
       </div>
