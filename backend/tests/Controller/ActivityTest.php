@@ -19,7 +19,7 @@ use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * GET /api/admin/activity. Events are written directly with chosen times: two real syncs in a test would fall into the same second.
+ * GET /api/insights/activity. Events are written directly with chosen times: two real syncs in a test would fall into the same second.
  */
 class ActivityTest extends WebTestCase
 {
@@ -67,7 +67,7 @@ class ActivityTest extends WebTestCase
     {
         $this->client->getCookieJar()->clear();
         $this->client->getCookieJar()->set(new Cookie(SessionController::COOKIE, $as.'-test-token'));
-        $this->client->request('GET', '/api/admin/activity'.$query);
+        $this->client->request('GET', '/api/insights/activity'.$query);
 
         return json_decode($this->client->getResponse()->getContent(), true) ?? [];
     }

@@ -6,7 +6,7 @@ import fixture from '@v29/shared/fixtures/activity-response.json' with { type: '
 export const activityFixture = fixture as unknown as ActivityResponse
 
 /**
- * Answers GET /api/admin/activity from the fixture, as far as the tests need it: the filters user (one or several ids) and tags
+ * Answers GET /api/insights/activity from the fixture, as far as the tests need it: the filters user (one or several ids) and tags
  * (numbers and ranges like 104 or 100-120, a stem's beams match too; a beam tag like 104-A matches only that beam) and paging by `before`.
  * Dates are not imitated.
  * Returns null where the server answers 400: a tags filter it cannot read.

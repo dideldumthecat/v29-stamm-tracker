@@ -17,8 +17,12 @@ import { snapshotFixture } from './fakeSnapshot'
  * A stand-in for fetch that behaves like the session endpoints, the activity list (see fakeActivity.ts) and the key figures
  * (always the fixture of the worked example, whatever the item), the dashboard and the pile cards (their fixtures), and the attributes (see fakeAttributes.ts).
  * `codes` maps an invite code to the role of its user; an unknown code is 401. `offline` makes every request fail.
+ * `insightsPublic` is the server's feature switch: with it, the read-only endpoints answer visitors too.
  */
-export function fakeApi(codes: Record<string, string>, { offline = false, pageSize = 50 } = {}) {
+export function fakeApi(
+  codes: Record<string, string>,
+  { offline = false, pageSize = 50, insightsPublic = false } = {},
+) {
   let role: string | null = null
   let signOutFails = false
   let activityFails = false
@@ -54,8 +58,11 @@ export function fakeApi(codes: Record<string, string>, { offline = false, pageSi
       }
       if (call === 'GET /api/session') {
         const signedIn = role && role !== 'user'
-        return json(200, { user: signedIn ? { id: 'x', name: 'Ada', role } : null })
+        const user = signedIn ? { id: 'x', name: 'Ada', role } : null
+        return json(200, { user, insights_public: insightsPublic })
       }
+      // The read-only endpoints below /api/insights/: without the switch like /api/admin/
+      const mayRead = insightsPublic || (role !== null && role !== 'user')
       if (call === 'DELETE /api/session') {
         if (signOutFails) return json(500)
         role = null
@@ -66,27 +73,27 @@ export function fakeApi(codes: Record<string, string>, { offline = false, pageSi
         if (role === 'user') return json(403)
         return json(200, { user: { id: 'x', name: 'Ada', role } })
       }
-      if (call.startsWith('GET /api/admin/activity')) {
-        if (!role) return json(401)
+      if (call.startsWith('GET /api/insights/activity')) {
+        if (!mayRead) return json(401)
         if (activityFails) return json(500)
         const query = new URL(url, 'http://localhost').searchParams
         const answer = activityAnswer(query, pageSize)
         return answer ? json(200, answer) : json(400)
       }
-      if (call === 'GET /api/snapshot') {
-        if (!role) return json(401)
+      if (call === 'GET /api/insights/snapshot') {
+        if (!mayRead) return json(401)
         return snapshotFails ? json(500) : json(200, snapshot)
       }
-      if (/^GET \/api\/admin\/timber-items\/[^/]+\/key-figures$/.test(call)) {
-        if (!role) return json(401)
+      if (/^GET \/api\/insights\/timber-items\/[^/]+\/key-figures$/.test(call)) {
+        if (!mayRead) return json(401)
         return keyFiguresFail ? json(500) : json(200, keyFiguresFixture)
       }
-      if (call === 'GET /api/admin/dashboard') {
-        if (!role) return json(401)
+      if (call === 'GET /api/insights/dashboard') {
+        if (!mayRead) return json(401)
         return dashboardFails ? json(500) : json(200, dashboard)
       }
-      if (call === 'GET /api/admin/pile-cards') {
-        if (!role) return json(401)
+      if (call === 'GET /api/insights/pile-cards') {
+        if (!mayRead) return json(401)
         return pileCardsFail ? json(500) : json(200, pileCards)
       }
       if (url.startsWith('/api/admin/attributes')) {

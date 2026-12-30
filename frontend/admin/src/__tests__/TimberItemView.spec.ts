@@ -83,8 +83,8 @@ describe('stem detail', () => {
       'Kennzahlen',
       'Merkmale',
     ])
-    expect(api.calls).toContain('GET /api/snapshot')
-    expect(api.calls).toContain('GET /api/admin/activity?tags=104')
+    expect(api.calls).toContain('GET /api/insights/snapshot')
+    expect(api.calls).toContain('GET /api/insights/activity?tags=104')
     expect(wrapper.text()).not.toContain('Aus Stamm')
   })
 
@@ -318,7 +318,9 @@ describe('key figures', () => {
     const headings = wrapper.findAll('h2').map((h2) => h2.text())
     expect(headings.slice(0, 2)).toEqual(['Balken', 'Kennzahlen'])
     expect(
-      api.calls.some((call) => /^GET \/api\/admin\/timber-items\/[^/]+\/key-figures$/.test(call)),
+      api.calls.some((call) =>
+        /^GET \/api\/insights\/timber-items\/[^/]+\/key-figures$/.test(call),
+      ),
     ).toBe(true)
     expect(rows(wrapper)).toEqual([
       'Rundholz0,502 fmaus 40 × 39 cm und 4,10 m',

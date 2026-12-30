@@ -208,7 +208,7 @@ test.describe('dashboard: weekly charts', () => {
       small: index % 3,
       stems: 1 + (index % 2),
     }))
-    await page.route('**/api/admin/dashboard', (route) =>
+    await page.route('**/api/insights/dashboard', (route) =>
       route.fulfill({
         json: {
           ...dashboardFixture,

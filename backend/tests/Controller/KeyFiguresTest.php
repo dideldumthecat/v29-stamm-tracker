@@ -20,7 +20,7 @@ use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * GET /api/admin/timber-items/{id}/key-figures. The fixture key-figures-response.json is the expectation for the worked example
+ * GET /api/insights/timber-items/{id}/key-figures. The fixture key-figures-response.json is the expectation for the worked example
  * (stem 40 × 39 cm, 4,10 m, four beams); the export has to show the same numbers.
  */
 class KeyFiguresTest extends WebTestCase
@@ -105,7 +105,7 @@ class KeyFiguresTest extends WebTestCase
         if ('' !== $as) {
             $this->client->getCookieJar()->set(new Cookie(SessionController::COOKIE, $as.'-test-token'));
         }
-        $this->client->request('GET', '/api/admin/timber-items/'.($id ?? $this->items[$tag]->toRfc4122()).'/key-figures');
+        $this->client->request('GET', '/api/insights/timber-items/'.($id ?? $this->items[$tag]->toRfc4122()).'/key-figures');
         self::assertSame($status, $this->client->getResponse()->getStatusCode());
 
         return json_decode($this->client->getResponse()->getContent(), true) ?? [];

@@ -29,7 +29,7 @@ use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * GET /api/admin/dashboard and /api/admin/pile-cards. The fixture dashboard-response.json is the expectation for one stem of every kind:
+ * GET /api/insights/dashboard and /api/insights/pile-cards. The fixture dashboard-response.json is the expectation for one stem of every kind:
  * split into beams (without the checkmark "sawn": the beams make it sawn), sawn whole, unsawable, sawn without diameter,
  * unprocessed, and a voided one that must not count. By diameter: 104 in 38–40, 105 in 32–34, 106 alone and unsawable in 30–32,
  * two empty classes between, 107 without diameter.
@@ -130,7 +130,7 @@ class DashboardTest extends WebTestCase
     }
 
     /** @return array<string, mixed> */
-    private function dashboard(string $as = 'Ada', int $status = 200, string $path = '/api/admin/dashboard'): array
+    private function dashboard(string $as = 'Ada', int $status = 200, string $path = '/api/insights/dashboard'): array
     {
         $this->em->flush();
         $projector = self::getContainer()->get(TimberItemProjector::class);
@@ -165,7 +165,7 @@ class DashboardTest extends WebTestCase
     {
         $this->dashboard();
 
-        return self::getContainer()->get(Dashboard::class)->build(new \DateTimeImmutable('2026-11-21 12:00:00 Europe/Berlin'));
+        return self::getContainer()->get(Dashboard::class)->build(true, new \DateTimeImmutable('2026-11-21 12:00:00 Europe/Berlin'));
     }
 
     public function testAnOverdueDeviceMakesTheFirstSectionAndNoneLeavesItOut(): void
@@ -318,16 +318,16 @@ class DashboardTest extends WebTestCase
 
     public function testPileCardsNeedTheAdministrationRole(): void
     {
-        $this->dashboard('', 401, '/api/admin/pile-cards');
-        $this->dashboard('Kerstin', 403, '/api/admin/pile-cards');
-        self::assertSame(['sections' => []], $this->dashboard('Ada', 200, '/api/admin/pile-cards'));
+        $this->dashboard('', 401, '/api/insights/pile-cards');
+        $this->dashboard('Kerstin', 403, '/api/insights/pile-cards');
+        self::assertSame(['sections' => []], $this->dashboard('Ada', 200, '/api/insights/pile-cards'));
     }
 
     public function testThePageHasTheCardsNewestPileFirstAndTheDashboardHasNone(): void
     {
         $this->piles();
 
-        $cards = $this->dashboard('Alexander', 200, '/api/admin/pile-cards');
+        $cards = $this->dashboard('Alexander', 200, '/api/insights/pile-cards');
         $dashboard = $this->dashboard();
 
         self::assertSame(['pile-0199a000-0000-7000-8000-00000000a003', 'pile-0199a000-0000-7000-8000-00000000a002', 'pile-0199a000-0000-7000-8000-00000000a001'], array_column($cards['sections'], 'key'));

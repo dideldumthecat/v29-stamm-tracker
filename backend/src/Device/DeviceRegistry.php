@@ -12,7 +12,7 @@ use Symfony\Component\Uid\Uuid;
 /**
  * Keeps the table "devices" up to date from the headers of every app request (X-Install-Id, X-Pending-*, X-Oldest-Pending-Age-Min,
  * X-Device-Label in frontend/shared/contract.ts). Requests without a valid X-Install-Id (older app versions), without a user and
- * the administration's change nothing.
+ * the administration's (/api/admin/, /api/insights/) change nothing.
  */
 final class DeviceRegistry
 {
@@ -29,7 +29,7 @@ final class DeviceRegistry
     {
         $user = $request->attributes->get('user');
         $installId = (string) $request->headers->get('X-Install-Id');
-        if (!$user instanceof User || !Uuid::isValid($installId) || str_starts_with($request->getPathInfo(), '/api/admin/')) {
+        if (!$user instanceof User || !Uuid::isValid($installId) || str_starts_with($request->getPathInfo(), '/api/admin/') || str_starts_with($request->getPathInfo(), '/api/insights/')) {
             return;
         }
 

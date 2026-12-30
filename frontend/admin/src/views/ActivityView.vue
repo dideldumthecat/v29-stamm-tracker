@@ -6,6 +6,7 @@ import type { ActivityEntry, ActivityResponse } from '@/api/contract'
 
 import { completeDays, describePeriod, entriesText, groupByDay } from '@/activity'
 import { ApiError, request } from '@/api/client'
+import { user } from '@/auth'
 import ActivityEntryCard from '@/components/ActivityEntry.vue'
 import FilterButton from '@/components/FilterButton.vue'
 import FilterChecklist from '@/components/FilterChecklist.vue'
@@ -65,7 +66,8 @@ function setPeriod(next: ColumnFilter | null, replace: boolean) {
   const range = next?.kind === 'range' ? next : { from: '', to: '' }
   void setFilters({ from: range.from, to: range.to }, replace)
 }
-// The people are one filter of one URL value, the ids joined by commas
+// The people are one filter of one URL value, the ids joined by commas. Visitors get groups in their place (see contract.ts).
+const personLabel = computed(() => (user.value ? 'Person' : 'Gruppe'))
 const people = computed(() => filter.value.user.split(',').filter(Boolean))
 const personOptions = computed(() =>
   users.value.map((person) => ({ id: person.id, label: person.name })),
@@ -93,8 +95,8 @@ const chips = computed<FilterChip[]>(() => {
       ? [
           {
             id: 'user',
-            name: 'Person',
-            text: `Person: ${describePicks(names, people.value.length)}`,
+            name: personLabel.value,
+            text: `${personLabel.value}: ${describePicks(names, people.value.length)}`,
           },
         ]
       : []),
@@ -128,7 +130,7 @@ function url(before?: string) {
   const query = new URLSearchParams()
   for (const name of FILTERS) if (filter.value[name]) query.set(name, filter.value[name])
   if (before) query.set('before', before)
-  return `admin/activity?${query}`
+  return `insights/activity?${query}`
 }
 
 // Only complete days are shown (see completeDays), so a click or a filter may need several pages.
@@ -254,7 +256,7 @@ const barText = computed(() =>
           </FilterButton>
           <FilterButton
             id="user"
-            name="Person"
+            :name="personLabel"
             :active="!!filter.user"
             :count="people.length || undefined"
             :open="openId === 'user'"

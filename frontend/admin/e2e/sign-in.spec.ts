@@ -132,6 +132,21 @@ test('a code of the role user has no access, on any page', async ({ page }) => {
   await expect(page).toHaveURL(/\/insights\/login/)
 })
 
+test('a visitor reads the dashboard but not the settings while the switch is on', async ({
+  page,
+}) => {
+  // the handler registered last wins over the one from beforeEach
+  await fakeApi(page, { insightsPublic: true })
+  await page.goto('/insights/')
+
+  await expect(page.locator('h1')).toHaveText('Dashboard')
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Anmelden' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Verwaltung' })).toHaveCount(0)
+
+  await page.goto('/admin/users')
+  await expect(page).toHaveURL(/\/insights\/login\?redirect=/)
+})
+
 test('signing out leads every page back to the sign-in', async ({ page }) => {
   await page.goto('/insights/')
   await signIn(page, 'K7QM4XHT9RDP')

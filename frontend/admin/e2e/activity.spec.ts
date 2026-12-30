@@ -140,7 +140,7 @@ test.describe('activity', () => {
   }) => {
     let release!: () => void
     const held = new Promise<void>((resolve) => (release = resolve))
-    await page.route('**/api/admin/activity*', async (route) => {
+    await page.route('**/api/insights/activity*', async (route) => {
       await held
       await route.fallback()
     })
@@ -169,7 +169,7 @@ test.describe('activity', () => {
 
   test('does not rotate the saw blade with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.route('**/api/admin/activity*', () => new Promise(() => {}))
+    await page.route('**/api/insights/activity*', () => new Promise(() => {}))
     await page.getByLabel('Kennung', { exact: true }).fill('128')
     await page.getByLabel('Kennung', { exact: true }).press('Enter')
     await expect(page.getByRole('status').locator('svg g')).toHaveCSS('animation-name', 'none')
@@ -193,7 +193,7 @@ test.describe('activity', () => {
   })
 
   test('loads older entries by whole days and then hides the button', async ({ page }) => {
-    await page.route('**/api/admin/activity*', (route) => {
+    await page.route('**/api/insights/activity*', (route) => {
       const answer = activityAnswer(new URL(route.request().url()).searchParams, 4)
       return route.fulfill({ json: answer })
     })
@@ -214,7 +214,7 @@ test.describe('activity', () => {
     test(`keeps the number of entries in view while scrolling, at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       // 12 days with one entry each, and more on the server, so that "Ältere laden" is there
-      await page.route('**/api/admin/activity*', (route) => {
+      await page.route('**/api/insights/activity*', (route) => {
         const base = activityAnswer(new URLSearchParams())!
         const entries = Array.from({ length: 12 }, (_, day) => ({
           ...base.entries[0],

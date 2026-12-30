@@ -31,7 +31,7 @@ class ApiErrorTest extends WebTestCase
     public function testABadRequestIsJson(): void
     {
         $this->signIn();
-        $this->client->request('GET', '/api/admin/activity?tags=abc');
+        $this->client->request('GET', '/api/insights/activity?tags=abc');
 
         self::assertJsonError(400);
         self::assertSame('', $this->error()['field']);

@@ -26,7 +26,7 @@ export type CalendarMonth = string
 // 400 malformed request (bug in the app, not a user error)
 // 5xx / network error → sync failed, events stay in the local queue
 // 413 photo larger than 10 MB, 415 photo is not a JPEG (POST /api/photos only)
-// 401 also applies to POST /api/photos and GET /api/photos/{id}.
+// 401 also applies to POST /api/photos and GET /api/photos/{id} (GET: see below).
 // The server logs the reason of every 401 (no_cookie, unknown_token, revoked_token); the answer stays the same.
 
 // --- Request headers (every request to /api) ----------------------------------
@@ -236,7 +236,8 @@ export interface PhotoUploadResponse {
 }
 
 // --- GET /api/photos/{id} ----------------------------------------------------
-// The JPEG exactly as uploaded (image/jpeg), only for signed-in users. 404 while the upload has not arrived.
+// The JPEG exactly as uploaded (image/jpeg), only for signed-in users unless the server's switch INSIGHTS_PUBLIC is on.
+// 404 while the upload has not arrived.
 
 // --- POST /api/diagnostics ---------------------------------------------------
 // The app records errors, failed requests and flow steps on the device and sends them by itself (no button, no

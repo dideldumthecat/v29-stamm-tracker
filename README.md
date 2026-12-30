@@ -75,7 +75,7 @@ flowchart LR
 └── .github/     checks and deployment workflows
 ```
 
-The API contract of the capture app lives in `frontend/shared/contract.ts`, the one of the administration (`/api/admin/…`) in `frontend/admin/src/api/contract.ts`. Its JSON fixtures (`frontend/shared/fixtures/`) serve both as mock data for the app and as expected results in the backend tests, so frontend and backend cannot drift apart unnoticed.
+The API contract of the capture app lives in `frontend/shared/contract.ts`, the one of the administration (`/api/admin/…`, `/api/insights/…`) in `frontend/admin/src/api/contract.ts`. Its JSON fixtures (`frontend/shared/fixtures/`) serve both as mock data for the app and as expected results in the backend tests, so frontend and backend cannot drift apart unnoticed.
 
 ## Local development
 
@@ -158,6 +158,7 @@ Every push to `main` runs lint, build, unit tests, PHPStan and PHPUnit on GitHub
 **One-time setup**
 
 - Server: create `backend/.env.local` from `backend/.env.local.example` and `public/php.ini` from `php.ini.example`.
+- `INSIGHTS_PUBLIC` in `backend/.env.local`: with `0` the read-only pages below `/insights` need a sign-in; with `1` they and the photos are open to everybody, and visitors see group names instead of personal names.
 - GitHub environment `IONOS`: secrets `SSH_HOST`, `SSH_USERNAME`, `DEPLOY_SSH_PRIVATE_KEY`, `KNOWN_HOST_KEY`, `REMOTE_PATH`; variable `PHP_BIN` (path to the PHP 8.4 binary – plain `php` on IONOS is outdated).
 
 **On the server**

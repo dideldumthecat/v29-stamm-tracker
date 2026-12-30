@@ -52,7 +52,7 @@ const snapshot = ref<Snapshot | null>(null)
 async function load() {
   status.value = 'loading'
   try {
-    snapshot.value = await request<Snapshot>('GET', 'snapshot')
+    snapshot.value = await request<Snapshot>('GET', 'insights/snapshot')
     status.value = 'ready'
   } catch (error) {
     failure.value = error instanceof ApiError ? error.status : 0

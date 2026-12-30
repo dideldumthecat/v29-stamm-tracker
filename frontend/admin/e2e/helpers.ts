@@ -11,10 +11,11 @@ import { snapshotFixture, stemPhotos } from '../src/__tests__/fakeSnapshot'
 
 /**
  * The API is imitated in the browser (no backend needed): GET/POST/DELETE /api/session and GET /api/admin/me
- * behave like the real ones, with one code per role; GET /api/admin/activity answers from the fixture of the
- * 31 October (one page; the test of "Ältere laden" asks for smaller pages).
+ * behave like the real ones, with one code per role; GET /api/insights/activity answers from the fixture of the
+ * 31 October (one page; the test of "Ältere laden" asks for smaller pages). `insightsPublic` is the server's
+ * feature switch: with it, the read-only endpoints below /api/insights/ answer visitors too.
  */
-export async function fakeApi(page: Page) {
+export async function fakeApi(page: Page, { insightsPublic = false } = {}) {
   const codes: Record<string, string> = {
     'K7QM-4XHT-9RDP': 'admin',
     'W3ZV-8NBC-2F6G': 'user',
@@ -37,8 +38,10 @@ export async function fakeApi(page: Page) {
     }
     if (call === 'GET /api/session') {
       const signedIn = role && role !== 'user'
-      return route.fulfill({ json: { user: signedIn ? { id: 'x', name: 'Ada', role } : null } })
+      const user = signedIn ? { id: 'x', name: 'Ada', role } : null
+      return route.fulfill({ json: { user, insights_public: insightsPublic } })
     }
+    const mayRead = insightsPublic || (role !== null && role !== 'user')
     if (call === 'DELETE /api/session') {
       role = null
       return route.fulfill({ status: 204 })
@@ -48,22 +51,22 @@ export async function fakeApi(page: Page) {
       if (role === 'user') return route.fulfill({ status: 403 })
       return route.fulfill({ json: { user: { id: 'x', name: 'Ada', role } } })
     }
-    if (call === 'GET /api/admin/activity') {
-      if (!role) return route.fulfill({ status: 401 })
+    if (call === 'GET /api/insights/activity') {
+      if (!mayRead) return route.fulfill({ status: 401 })
       const answer = activityAnswer(new URL(request.url()).searchParams)
       return answer ? route.fulfill({ json: answer }) : route.fulfill({ status: 400 })
     }
-    if (call === 'GET /api/snapshot') {
-      return role ? route.fulfill({ json: snapshotFixture }) : route.fulfill({ status: 401 })
+    if (call === 'GET /api/insights/snapshot') {
+      return mayRead ? route.fulfill({ json: snapshotFixture }) : route.fulfill({ status: 401 })
     }
-    if (call === 'GET /api/admin/dashboard') {
-      return role ? route.fulfill({ json: dashboardFixture }) : route.fulfill({ status: 401 })
+    if (call === 'GET /api/insights/dashboard') {
+      return mayRead ? route.fulfill({ json: dashboardFixture }) : route.fulfill({ status: 401 })
     }
-    if (call === 'GET /api/admin/pile-cards') {
-      return role ? route.fulfill({ json: pileCardsFixture }) : route.fulfill({ status: 401 })
+    if (call === 'GET /api/insights/pile-cards') {
+      return mayRead ? route.fulfill({ json: pileCardsFixture }) : route.fulfill({ status: 401 })
     }
-    if (/^GET \/api\/admin\/timber-items\/[^/]+\/key-figures$/.test(call)) {
-      return role ? route.fulfill({ json: keyFiguresFixture }) : route.fulfill({ status: 401 })
+    if (/^GET \/api\/insights\/timber-items\/[^/]+\/key-figures$/.test(call)) {
+      return mayRead ? route.fulfill({ json: keyFiguresFixture }) : route.fulfill({ status: 401 })
     }
     if (path.startsWith('/api/admin/attributes')) {
       if (!role) return route.fulfill({ status: 401 })

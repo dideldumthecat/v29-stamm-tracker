@@ -29,7 +29,7 @@ const dashboard = ref<DashboardResponse | null>(null)
 async function load() {
   status.value = 'loading'
   try {
-    dashboard.value = await request<DashboardResponse>('GET', 'admin/dashboard')
+    dashboard.value = await request<DashboardResponse>('GET', 'insights/dashboard')
     status.value = 'ready'
   } catch (error) {
     failure.value = error instanceof ApiError ? error.status : 0

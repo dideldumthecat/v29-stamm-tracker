@@ -136,7 +136,7 @@ test.describe('stem list', () => {
       id: `many-${index}`,
       tag_number: String(200 + index),
     }))
-    await page.route('**/api/snapshot', (route) =>
+    await page.route('**/api/insights/snapshot', (route) =>
       route.fulfill({
         json: { ...snapshotFixture, timber_items: [...snapshotFixture.timber_items, ...stems] },
       }),
@@ -614,7 +614,7 @@ test.describe('stem list', () => {
   }) => {
     await page.setViewportSize({ width: 2400, height: 800 })
     // without attributes there are only the columns "Stamm", "Balken" and "Geändert"
-    await page.route('**/api/snapshot', (route) =>
+    await page.route('**/api/insights/snapshot', (route) =>
       route.fulfill({ json: { ...snapshotFixture, attributes: [] } }),
     )
     await page.goto('/insights/stems')

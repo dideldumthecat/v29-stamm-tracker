@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory } from 'vue-router'
 
 import { request } from '@/api/client'
-import { user } from '@/auth'
+import { insightsPublic, user } from '@/auth'
 import { createAdminRouter } from '@/router'
 import App from '../App.vue'
 import { fakeApi } from './fakeApi'
@@ -28,6 +28,7 @@ async function signIn(wrapper: Awaited<ReturnType<typeof start>>['wrapper'], cod
 
 beforeEach(() => {
   user.value = undefined
+  insightsPublic.value = false
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -218,6 +219,89 @@ describe('public pages', () => {
 
     expect(wrapper.find('header nav').exists()).toBe(true)
     expect(wrapper.find('header a[href="/insights/login"]').exists()).toBe(false)
+  })
+})
+
+describe('visitors and administrators', () => {
+  const NAVIGATION = ['Dashboard', 'Aktivität', 'Polter', 'Stämme', 'Balken']
+  const gear = 'header [aria-label="Verwaltung"]'
+  const signOutButton = 'header [aria-label="Abmelden"]'
+  const links = (wrapper: Awaited<ReturnType<typeof start>>['wrapper']) =>
+    wrapper.findAll('header nav a').map((link) => link.text())
+
+  it.each(['/insights/', '/insights/activity', '/insights/piles', '/insights/stems/104'])(
+    'opens %s for a visitor while the switch is on, with navigation and "Anmelden" only',
+    async (path) => {
+      fakeApi(CODES, { insightsPublic: true })
+      const { router, wrapper } = await start(path)
+
+      expect(router.currentRoute.value.fullPath).toBe(path)
+      expect(links(wrapper)).toEqual(NAVIGATION)
+      expect(wrapper.get('header a[href="/insights/login"]').text()).toBe('Anmelden')
+      expect(wrapper.find(gear).exists()).toBe(false)
+      expect(wrapper.find(signOutButton).exists()).toBe(false)
+      expect(wrapper.get('header').text()).not.toContain('Ada')
+    },
+  )
+
+  it.each(['/admin/users', '/admin/pile-data', '/ADMIN/users'])(
+    'leads a visitor from %s to the login while the switch is on',
+    async (path) => {
+      fakeApi(CODES, { insightsPublic: true })
+      const { router } = await start(path)
+
+      expect(router.currentRoute.value.name).toBe('login')
+      expect(router.currentRoute.value.query.redirect).toBe(path)
+    },
+  )
+
+  it('leads a visitor to the login and shows no header while the switch is off', async () => {
+    fakeApi(CODES)
+    const { router, wrapper } = await start('/insights/')
+
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(wrapper.find('header nav').exists()).toBe(false)
+  })
+
+  it.each([false, true])(
+    'gives an administrator navigation, gear, name and "Abmelden" (switch on: %s)',
+    async (open) => {
+      fakeApi(CODES, { insightsPublic: open })
+      await fetch('/api/session', { method: 'POST', body: JSON.stringify({ token: ADMIN }) })
+      const { router, wrapper } = await start('/admin/users')
+
+      expect(router.currentRoute.value.name).toBe('users')
+      expect(links(wrapper)).toEqual(NAVIGATION)
+      expect(wrapper.find(gear).exists()).toBe(true)
+      expect(wrapper.find(signOutButton).exists()).toBe(true)
+      expect(wrapper.get('header').text()).toContain('Ada')
+      expect(wrapper.find('header a[href="/insights/login"]').exists()).toBe(false)
+    },
+  )
+
+  it('shows the visitor header after signing out while the switch is on, and loads the page anew', async () => {
+    const api = fakeApi(CODES, { insightsPublic: true })
+    const { router, wrapper } = await start('/insights/login')
+    await signIn(wrapper, ADMIN)
+    await wrapper.get(signOutButton).trigger('click')
+    await flushPromises()
+    const before = api.calls.length
+    await router.push('/insights/')
+    await flushPromises()
+
+    expect(api.calls.slice(before)).toContain('GET /api/insights/dashboard')
+    expect(wrapper.find(gear).exists()).toBe(false)
+    expect(wrapper.get('header').text()).not.toContain('Ada')
+  })
+
+  it('ends the sign-in of the page when a code without access replaces the cookie', async () => {
+    fakeApi(CODES, { insightsPublic: true })
+    await fetch('/api/session', { method: 'POST', body: JSON.stringify({ token: ADMIN }) })
+    const { wrapper } = await start('/insights/login')
+    await signIn(wrapper, USER)
+
+    expect(user.value).toBeNull()
+    expect(wrapper.find(gear).exists()).toBe(false)
   })
 })
 

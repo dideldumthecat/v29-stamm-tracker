@@ -206,7 +206,7 @@ describe('stem list', () => {
     await router.push('/insights/stems')
     expect(wrapper.get('[role="status"]').text()).toContain('Inhalt wird zurechtgesägt')
     await flushPromises()
-    expect(api.calls).toContain('GET /api/snapshot')
+    expect(api.calls).toContain('GET /api/insights/snapshot')
     expect(wrapper.find('table').exists()).toBe(true)
   })
 

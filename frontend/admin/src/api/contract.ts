@@ -1,10 +1,22 @@
 /**
- * API contract of the administration (everything below /api/admin/): requests and responses only the administration uses.
+ * API contract of the administration (everything below /api/admin/ and /api/insights/): requests and responses only the administration uses.
  * The capture app never imports this file, so a change here does not change the app build (see "Build-Kennung" in frontend/CLAUDE.md).
  * Shared building blocks (Uuid, Attribute, ItemKind, …) and the rules for the whole API (status codes, JSON format) are in
  * shared/contract.ts. Examples: shared/fixtures/*.json – the backend uses the same files as test expectations.
  */
 import type { Attribute, AttributeType, ItemKind, Timestamp, Uuid } from '@v29/shared/contract'
+
+// --- Access -------------------------------------------------------------------
+// /api/admin/ (settings): always the role admin or superadmin.
+// /api/insights/ (read-only pages): the server's feature switch INSIGHTS_PUBLIC decides.
+//   Off: the same rule and status codes as /api/admin/.
+//   On: open to everybody. An administrator (valid cookie, role admin or superadmin) gets the full view; everybody else - no cookie,
+//   an unknown or revoked one, the role user - is a visitor and gets the visitor view, never a 401 or 403. In the visitor view no
+//   personal name or user id appears: wherever an answer carries one, it carries the id and name of the user's group instead, in the
+//   same shape. GET /api/photos/{id} is then open to everybody too; POST /api/photos always needs a sign-in.
+//
+// GET /api/insights/snapshot: Snapshot of shared/contract.ts with hidden_attribute_ids always [] (the administration shows every
+// attribute). For visitors `users` lists the groups that have users, by name, and `created_by` and `user_id` are group ids.
 
 // --- GET /api/admin/me -------------------------------------------------------
 // The administration's sign-in check. Everything below /api/admin/ needs the role admin or superadmin:
@@ -18,19 +30,23 @@ export interface AdminMeResponse {
 }
 
 // --- GET /api/session --------------------------------------------------------
-// Who is signed in to the administration, asked on page load. Needs no sign-in and is always 200: `user` is null without
-// a cookie, with an unknown or revoked one and for the role user. Not cacheable. Used by the administration only.
+// Who is signed in to the administration and whether visitors may read, asked on page load. Needs no sign-in and is always 200:
+// `user` is null without a cookie, with an unknown or revoked one and for the role user. Not cacheable. Used by the administration only.
 
 export interface SessionStateResponse {
   user: AdminMeResponse['user'] | null
+  /** The feature switch INSIGHTS_PUBLIC: the read-only pages and /api/insights/ are open without a sign-in. */
+  insights_public: boolean
 }
 
-// --- GET /api/admin/activity -------------------------------------------------
+// --- GET /api/insights/activity ----------------------------------------------
 // Who recorded what and when, newest first. Query (all optional): from=YYYY-MM-DD, to=YYYY-MM-DD (days in German time,
 // both inclusive), user=<uuid> or several, separated by commas (an entry matches if it is from any of them),
 // tags=parts separated by commas: a number (104) or a range (100-120) as for --range of the console commands, which also matches the
 // beams of the stems, or a beam tag (104-A, also 104a or 104A, any case, leading zeros allowed), which matches only that beam,
 // e.g. 100-120,104-A, before=<next_cursor of the previous page>. A malformed filter is a 400.
+// For visitors "user" means the group throughout: entries[].user, users and totals.users are groups, runs are formed per group,
+// and the filter user= takes group ids (a user id matches nothing).
 // An entry is a run of events from one person whose arrival times are less than a second apart (one sync, or
 // one console command), never split across pages. With a tag filter an entry keeps only the matching items;
 // event_count counts those. entries_unfiltered counts without from, to, user and tags. Fixture: fixtures/activity-response.json.
@@ -87,7 +103,7 @@ export interface ActivityChange {
   recorded_at: Timestamp
 }
 
-// --- GET /api/admin/timber-items/{id}/key-figures ----------------------------
+// --- GET /api/insights/timber-items/{id}/key-figures -------------------------
 // Round wood, sawn timber and yield of a stem or beam, calculated on the server with the same formulas as the export.
 // Which figures: an unsawn stem → round_wood; a sawn stem (with beams or sawn whole) → round_wood, sawn_timber, yield;
 // a beam → sawn_timber (its own volume). Status: 404 if the item does not exist or is voided. Fixture: fixtures/key-figures-response.json.
@@ -113,9 +129,9 @@ export interface KeyFigure {
   note: string | null
 }
 
-// --- GET /api/admin/dashboard ------------------------------------------------
+// --- GET /api/insights/dashboard ---------------------------------------------
 
-// GET /api/admin/dashboard – roles admin and superadmin, otherwise 403
+// GET /api/insights/dashboard – see "Access". Visitors get no alert sections.
 export interface DashboardResponse {
   /** Server time of the newest event (received_at) or photo upload (uploaded_at), whichever is later; null = neither */
   last_sync_at: string | null
@@ -242,9 +258,9 @@ export interface DashboardWeeksSection {
   size_labels: { large: string; small: string }
 }
 
-// --- GET /api/admin/pile-cards -----------------------------------------------
+// --- GET /api/insights/pile-cards --------------------------------------------
 
-// GET /api/admin/pile-cards – roles admin and superadmin, otherwise 403. The page "Polter" of the administration.
+// GET /api/insights/pile-cards – see "Access". The page "Polter" of the administration.
 export interface PileCardsResponse {
   /** The newest pile first (the option ids are UUIDv7, so descending by id) */
   sections: PileCardSection[]

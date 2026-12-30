@@ -34,7 +34,7 @@ class EncodedPathTest extends WebTestCase
     /** @return iterable<string, array{string}> */
     public static function adminPaths(): iterable
     {
-        foreach (['/%61pi/admin/groups', '/api/%61dmin/groups', '/api/%61dmin/attributes', '/api/%61dmin/activity'] as $path) {
+        foreach (['/%61pi/admin/groups', '/api/%61dmin/groups', '/api/%61dmin/attributes', '/api/%69nsights/activity'] as $path) {
             yield $path => [$path];
         }
     }

@@ -257,7 +257,7 @@ class ApiTest extends WebTestCase
         foreach ([null, 'Unknown', 'Rex', 'Uli'] as $as) {
             $response = $this->request('GET', '/api/session', as: $as);
             self::assertResponseStatusCodeSame(200, (string) $as);
-            self::assertSame(['user' => null], $response);
+            self::assertSame(['user' => null, 'insights_public' => false], $response);
         }
     }
 

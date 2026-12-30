@@ -5,7 +5,7 @@ import { LogOutIcon, UserIcon } from '@lucide/vue'
 import AuthorCredit from '@v29/shared/AuthorCredit.vue'
 import V29Logo from '@v29/shared/V29Logo.vue'
 
-import { connectionLost, signOut, user } from '@/auth'
+import { connectionLost, insightsPublic, signOut, user } from '@/auth'
 import AdminMenu from '@/components/AdminMenu.vue'
 import LoadFailure from '@/components/LoadFailure.vue'
 import { useSizeVariable } from '@/sizeVariable'
@@ -33,8 +33,12 @@ useSizeVariable(footer, '--footer-height', 'height')
 
 // Only a definite "no sign-in" counts: while the check runs, `user` is undefined and no header shows.
 const isVisitor = computed(
-  () => (route.meta.public === true || route.name === 'login') && user.value === null,
+  () =>
+    (route.meta.public === true || route.name === 'login' || insightsPublic.value) &&
+    user.value === null,
 )
+// Who gets the navigation to the read-only pages: everybody signed in, and visitors if those pages are open.
+const canRead = computed(() => !!user.value || insightsPublic.value)
 
 const retry = () => router.replace(connectionLost.value ?? { name: 'dashboard' })
 
@@ -64,7 +68,7 @@ async function onSignOut() {
         <!-- Logo, title and name lead to the dashboard; the name of the link says where it goes, starting with the visible title -->
         <RouterLink
           :to="{ name: 'dashboard' }"
-          :aria-label="user ? 'V29 Stamm-Tracker – Dashboard' : 'V29 Stamm-Tracker'"
+          :aria-label="canRead ? 'V29 Stamm-Tracker – Dashboard' : 'V29 Stamm-Tracker'"
           class="mr-auto flex items-center gap-3 rounded-lg"
         >
           <!-- 42 = heading line (24) + gap (2) + name line (16), as in the app header -->
@@ -77,20 +81,21 @@ async function onSignOut() {
             <div v-if="user" class="text-xs text-paper/85">{{ user.name }}</div>
           </div>
         </RouterLink>
-        <template v-if="user">
-          <nav
-            aria-label="Hauptnavigation"
-            class="flex flex-wrap gap-1 max-lg:order-last max-lg:basis-full"
+        <nav
+          v-if="canRead"
+          aria-label="Hauptnavigation"
+          class="flex flex-wrap gap-1 max-lg:order-last max-lg:basis-full"
+        >
+          <RouterLink
+            v-for="item in navigation"
+            :key="item.label"
+            :to="item.to"
+            class="flex min-h-11 items-center rounded-lg px-3.5 aria-[current=page]:bg-paper aria-[current=page]:text-ink"
           >
-            <RouterLink
-              v-for="item in navigation"
-              :key="item.label"
-              :to="item.to"
-              class="flex min-h-11 items-center rounded-lg px-3.5 aria-[current=page]:bg-paper aria-[current=page]:text-ink"
-            >
-              {{ item.label }}
-            </RouterLink>
-          </nav>
+            {{ item.label }}
+          </RouterLink>
+        </nav>
+        <template v-if="user">
           <p v-if="error" class="text-sm font-semibold" role="alert">Abmelden fehlgeschlagen.</p>
           <!-- Gear and "Abmelden" side by side, 44 px each; the pair is pulled out by the padding of the buttons so that the icons end at the column edge -->
           <div class="-mr-2.5 flex">

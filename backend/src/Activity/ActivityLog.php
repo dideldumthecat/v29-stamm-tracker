@@ -14,6 +14,7 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * ActivityResponse in frontend/admin/src/api/contract.ts: who recorded what and when, newest first.
+ * For visitors the user's group stands in for the user everywhere (`$byGroup`), so "who" is a group there.
  *
  * Works in two steps so a page stays cheap with tens of thousands of events: all events matching the filter are read
  * with a few small columns and grouped into entries; only the events of the entries on the requested page are read in full.
@@ -35,18 +36,19 @@ final class ActivityLog
     }
 
     /**
-     * @param string|null $from   first day (German time), inclusive
-     * @param string|null $to     last day (German time), inclusive
-     * @param string|null $user   one user id or several, separated by commas
-     * @param string|null $tags   parts separated by commas: a number (104) or a range (100-120) as for the console commands, which also
-     *                            match the beams of the stems; a beam tag (104-A, 104a, 104A) matches only that beam
-     * @param string|null $before cursor of the last entry of the previous page
+     * @param string|null $from    first day (German time), inclusive
+     * @param string|null $to      last day (German time), inclusive
+     * @param string|null $user    one user id or several, separated by commas
+     * @param string|null $tags    parts separated by commas: a number (104) or a range (100-120) as for the console commands, which also
+     *                             match the beams of the stems; a beam tag (104-A, 104a, 104A) matches only that beam
+     * @param string|null $before  cursor of the last entry of the previous page
+     * @param bool        $byGroup the visitor view: group ids and names instead of user ids and names, `$user` takes group ids
      *
      * @return array<string, mixed> see ActivityPage in frontend/admin/src/api/contract.ts
      *
      * @throws \InvalidArgumentException with a message for the client if a filter is malformed
      */
-    public function page(?string $from, ?string $to, ?string $user, ?string $tags, ?string $before): array
+    public function page(?string $from, ?string $to, ?string $user, ?string $tags, ?string $before, bool $byGroup): array
     {
         $where = ['1 = 1'];
         $params = [];
@@ -71,13 +73,13 @@ final class ActivityLog
                 }
                 $ids[Uuid::fromString($id)->toRfc4122()] = Uuid::fromString($id)->toBinary();
             }
-            $where[] = 'user_id IN (:users)';
+            $where[] = $byGroup ? 'user_id IN (SELECT id FROM users WHERE group_id IN (:users))' : 'user_id IN (:users)';
             $params['users'] = array_values($ids);
             $types['users'] = ArrayParameterType::BINARY;
         }
         if (null !== $tags && null !== ($itemIds = $this->itemIds($tags))) {
             if ([] === $itemIds) {
-                return $this->response([], null, [0, 0, 0, 0], $this->unfilteredEntries());
+                return $this->response([], null, [0, 0, 0, 0], $this->unfilteredEntries($byGroup), $byGroup);
             }
             $where[] = 'timber_item_id IN (:items)';
             $params['items'] = $itemIds;
@@ -91,10 +93,10 @@ final class ActivityLog
             $cursor = [(int) $match[1], hex2bin($match[2])];
         }
 
-        [$groups, $events, $photos, $people] = $this->read($where, $params, $types);
+        [$groups, $events, $photos, $people] = $this->read($where, $params, $types, $byGroup);
         $totals = [\count($groups), $events, $photos, $people];
         // Without a filter the entries are the same ones: no second reading.
-        $unfiltered = ['1 = 1'] === $where ? $totals[0] : $this->unfilteredEntries();
+        $unfiltered = ['1 = 1'] === $where ? $totals[0] : $this->unfilteredEntries($byGroup);
 
         usort($groups, static fn (array $a, array $b) => $b['first'] <=> $a['first'] ?: strcmp($b['id'], $a['id']));
         if ($cursor) {
@@ -104,7 +106,7 @@ final class ActivityLog
         $last = end($page);
         $next = \count($groups) > self::PAGE_SIZE ? $last['first'].'_'.bin2hex($last['id']) : null;
 
-        return $this->response($page, $next, $totals, $unfiltered);
+        return $this->response($page, $next, $totals, $unfiltered, $byGroup);
     }
 
     /**
@@ -116,15 +118,17 @@ final class ActivityLog
      *
      * @return array{0: list<array<string, mixed>>, 1: int, 2: int, 3: int} groups in arrival order, number of events, of photos, of people
      */
-    private function read(array $where, array $params, array $types): array
+    private function read(array $where, array $params, array $types, bool $byGroup): array
     {
+        // Who an event counts for: its user, or the user's group.
+        $actor = $byGroup ? '(SELECT group_id FROM users WHERE users.id = timber_item_events.user_id)' : 'user_id';
         $connection = $this->em->getConnection();
         $photoIds = array_map(static fn (string $id) => Uuid::fromBinary($id)->toRfc4122(),
             $connection->fetchFirstColumn('SELECT id FROM attributes WHERE type = ?', [AttributeType::Photo->value]));
         $params['photoIds'] = $photoIds ?: ['-'];
         $types['photoIds'] = ArrayParameterType::STRING;
         $rows = $connection->fetchAllAssociative(
-            'SELECT id, user_id, received_at,
+            'SELECT id, '.$actor.' AS actor, received_at,
                     (type = \'attribute_recorded\' AND JSON_VALUE(data, \'$.attribute_id\') IN (:photoIds)) AS photo
              FROM timber_item_events WHERE '.implode(' AND ', $where).' ORDER BY received_at, id',
             $params,
@@ -137,24 +141,24 @@ final class ActivityLog
         $people = [];
         foreach ($rows as $row) {
             $at = self::microseconds($row['received_at']);
-            $index = $open[$row['user_id']] ?? null;
+            $index = $open[$row['actor']] ?? null;
             if (null === $index || $at - $groups[$index]['last'] >= self::MAX_GAP_MICROSECONDS) {
-                $open[$row['user_id']] = $index = \count($groups);
-                $groups[] = ['id' => $row['id'], 'user' => $row['user_id'], 'first' => $at, 'firstAt' => $row['received_at'], 'ids' => []];
+                $open[$row['actor']] = $index = \count($groups);
+                $groups[] = ['id' => $row['id'], 'user' => $row['actor'], 'first' => $at, 'firstAt' => $row['received_at'], 'ids' => []];
             }
             $groups[$index]['last'] = $at;
             $groups[$index]['ids'][] = $row['id'];
             $photos += (int) $row['photo'];
-            $people[$row['user_id']] = true;
+            $people[$row['actor']] = true;
         }
 
         return [$groups, \count($rows), $photos, \count($people)];
     }
 
     /** The number of entries over all events, formed like the ones of `totals`. */
-    private function unfilteredEntries(): int
+    private function unfilteredEntries(bool $byGroup): int
     {
-        return \count($this->read(['1 = 1'], [], [])[0]);
+        return \count($this->read(['1 = 1'], [], [], $byGroup)[0]);
     }
 
     /**
@@ -202,11 +206,14 @@ final class ActivityLog
      *
      * @return array<string, mixed>
      */
-    private function response(array $page, ?string $next, array $totals, int $unfiltered): array
+    private function response(array $page, ?string $next, array $totals, int $unfiltered, bool $byGroup): array
     {
         $names = [];
-        foreach ($this->em->getConnection()->fetchAllAssociative('SELECT id, name FROM users WHERE id IN (SELECT DISTINCT user_id FROM timber_item_events) ORDER BY name') as $user) {
-            $names[$user['id']] = $user['name'];
+        $query = $byGroup
+            ? 'SELECT id, name FROM user_groups WHERE id IN (SELECT u.group_id FROM users u JOIN timber_item_events e ON e.user_id = u.id) ORDER BY name'
+            : 'SELECT id, name FROM users WHERE id IN (SELECT DISTINCT user_id FROM timber_item_events) ORDER BY name';
+        foreach ($this->em->getConnection()->fetchAllAssociative($query) as $actor) {
+            $names[$actor['id']] = $actor['name'];
         }
         $people = array_map(static fn (string $id) => ['id' => Uuid::fromBinary($id)->toRfc4122(), 'name' => $names[$id]], array_keys($names));
 

@@ -93,7 +93,8 @@ class DeviceTest extends WebTestCase
         $this->get(['X-Pending-Entries' => '3']);
         $this->get(['X-Install-Id' => 'not-a-uuid', 'X-Pending-Entries' => '3']);
         $this->signIn('Ada');
-        $this->get(['X-Install-Id' => self::INSTALL_ID], '/api/admin/dashboard');
+        $this->get(['X-Install-Id' => self::INSTALL_ID], '/api/admin/me');
+        $this->get(['X-Install-Id' => self::INSTALL_ID], '/api/insights/dashboard');
         $this->client->getCookieJar()->clear();
         $this->get(['X-Install-Id' => self::INSTALL_ID]);
 

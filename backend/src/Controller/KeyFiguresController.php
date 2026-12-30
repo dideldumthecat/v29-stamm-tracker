@@ -9,10 +9,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Uid\Uuid;
 
-/** KeyFiguresResponse in frontend/admin/src/api/contract.ts. The role check for /api/admin/ happens in AuthenticateListener. */
+/** KeyFiguresResponse in frontend/admin/src/api/contract.ts. Who may call /api/insights/ is decided in AuthenticateListener. */
 final class KeyFiguresController extends AbstractController
 {
-    #[Route('/api/admin/timber-items/{id}/key-figures', methods: ['GET'])]
+    #[Route('/api/insights/timber-items/{id}/key-figures', methods: ['GET'])]
     public function __invoke(string $id, ItemKeyFigures $itemKeyFigures): JsonResponse
     {
         $figures = Uuid::isValid($id) ? $itemKeyFigures->of(Uuid::fromString($id)) : null;

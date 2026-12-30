@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\User\Invites;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -47,12 +48,16 @@ final class SessionController extends AbstractController
     }
 
     /**
-     * Tells the administration who is signed in (SessionStateResponse in frontend/admin/src/api/contract.ts). Always 200,
-     * so that a visitor without sign-in causes no failed request.
+     * Tells the administration who is signed in and whether the read-only pages are open to visitors (SessionStateResponse
+     * in frontend/admin/src/api/contract.ts). Always 200, so that a visitor without sign-in causes no failed request.
      */
     #[Route('/api/session', methods: ['GET'])]
-    public function state(Request $request, EntityManagerInterface $em): Response
-    {
+    public function state(
+        Request $request,
+        EntityManagerInterface $em,
+        #[Autowire(env: 'bool:INSIGHTS_PUBLIC')]
+        bool $insightsPublic,
+    ): Response {
         $token = $request->cookies->getString(self::COOKIE);
         $user = '' === $token ? null : Invites::owner($em, $token);
         if ($user?->revokedAt || !$user?->role->canAdminister()) {
@@ -60,7 +65,7 @@ final class SessionController extends AbstractController
         }
         // For the request log, as above.
         $request->attributes->set('user', $user);
-        $response = $this->json(['user' => $user ? ['id' => $user->id->toRfc4122(), 'name' => $user->name, 'role' => $user->role->value] : null]);
+        $response = $this->json(['user' => $user ? ['id' => $user->id->toRfc4122(), 'name' => $user->name, 'role' => $user->role->value] : null, 'insights_public' => $insightsPublic]);
         $response->headers->set('Cache-Control', 'no-store');
 
         return $response;

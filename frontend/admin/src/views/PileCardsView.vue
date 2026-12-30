@@ -16,7 +16,7 @@ const sections = ref<PileCardSection[]>([])
 async function load() {
   status.value = 'loading'
   try {
-    sections.value = (await request<PileCardsResponse>('GET', 'admin/pile-cards')).sections
+    sections.value = (await request<PileCardsResponse>('GET', 'insights/pile-cards')).sections
     status.value = 'ready'
   } catch (error) {
     failure.value = error instanceof ApiError ? error.status : 0

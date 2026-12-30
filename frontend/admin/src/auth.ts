@@ -9,6 +9,9 @@ import { request } from '@/api/client'
  */
 export const user = ref<AdminMeResponse['user'] | null | undefined>(undefined)
 
+/** The feature switch of the server: the read-only pages are open to visitors. Known once `user` is. */
+export const insightsPublic = ref(false)
+
 /** The page that could not be opened because the server did not answer (no sign-in decision yet); App.vue shows a retry instead of it. */
 export const connectionLost = ref<string | null>(null)
 
@@ -18,6 +21,7 @@ const me = () => request<AdminMeResponse>('GET', 'admin/me', undefined, { silent
 export async function loadUser(): Promise<boolean> {
   if (user.value) return true
   const session = await request<SessionStateResponse>('GET', 'session', undefined, { silent: true })
+  insightsPublic.value = session.insights_public
   if (!session.user) {
     // A sign-in that finished while this check was running stays.
     user.value ??= null
@@ -30,7 +34,13 @@ export async function loadUser(): Promise<boolean> {
 /** Redeems the invite code, then checks the role. Throws the ApiError of the failing step. */
 export async function signIn(code: string) {
   await request('POST', 'session', { token: code }, { silent: true })
-  user.value = (await me()).user
+  try {
+    user.value = (await me()).user
+  } catch (error) {
+    // The cookie is the new code's from here on: an earlier sign-in of this page is over.
+    user.value = null
+    throw error
+  }
 }
 
 export async function signOut() {

@@ -7,10 +7,10 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 
-/** PileCardsResponse in frontend/admin/src/api/contract.ts. The role check for /api/admin/ happens in AuthenticateListener. */
+/** PileCardsResponse in frontend/admin/src/api/contract.ts. Who may call /api/insights/ is decided in AuthenticateListener. */
 final class PileCardsController extends AbstractController
 {
-    #[Route('/api/admin/pile-cards', methods: ['GET'])]
+    #[Route('/api/insights/pile-cards', methods: ['GET'])]
     public function __invoke(PileCards $cards): JsonResponse
     {
         return $this->json($cards->build());

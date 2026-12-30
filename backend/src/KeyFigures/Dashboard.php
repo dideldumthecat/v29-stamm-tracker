@@ -16,13 +16,14 @@ final class Dashboard
     }
 
     /**
-     * @param \DateTimeImmutable $now decides the current week and the start of the forecast
+     * @param bool               $withAlerts false for visitors: the alerts are then not computed at all
+     * @param \DateTimeImmutable $now        decides the current week and the start of the forecast
      *
      * @return array{last_sync_at: ?string, sections: list<array<string, mixed>>}
      *
      * @throws \RuntimeException if an attribute the figures need does not exist
      */
-    public function build(\DateTimeImmutable $now = new \DateTimeImmutable()): array
+    public function build(bool $withAlerts, \DateTimeImmutable $now = new \DateTimeImmutable()): array
     {
         [$measures, $names] = $this->loader->load($this->em->getRepository(TimberItem::class)->findBy(['voidedAt' => null]));
         // Server time of the last thing a phone brought in: an event or a photo (photos are uploaded apart from the sync). Rejected syncs do not count.
@@ -35,7 +36,7 @@ final class Dashboard
             'last_sync_at' => \is_string($last) ? Timestamp::format(new \DateTimeImmutable($last, new \DateTimeZone('UTC'))) : null,
             'sections' => [
                 // First: the alerts, each only if it has a hit
-                ...$this->alerts->sections($measures, $now),
+                ...($withAlerts ? $this->alerts->sections($measures, $now) : []),
                 // Each chart stands directly below the cards of its section: the stems below "Rundholz", the beams below "Schnittholz"
                 $cards[0],
                 $weeks[0],

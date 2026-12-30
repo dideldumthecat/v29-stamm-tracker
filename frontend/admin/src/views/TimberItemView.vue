@@ -50,7 +50,7 @@ async function load() {
     return
   }
   try {
-    const response = await request<Snapshot>('GET', 'snapshot')
+    const response = await request<Snapshot>('GET', 'insights/snapshot')
     if (mine !== latest) return
     snapshot.value = response
     status.value = item.value ? 'ready' : 'missing'
@@ -75,7 +75,7 @@ async function loadKeyFigures(mine = latest) {
   try {
     const response = await request<KeyFiguresResponse>(
       'GET',
-      `admin/timber-items/${item.value!.id}/key-figures`,
+      `insights/timber-items/${item.value!.id}/key-figures`,
     )
     if (mine === latest) keyFigures.value = response.figures
   } catch {
@@ -95,7 +95,7 @@ async function loadHistory(mine = latest) {
     do {
       const query = new URLSearchParams({ tags: stemNumber(tag.value!) })
       if (before) query.set('before', before)
-      const response: ActivityResponse = await request('GET', `admin/activity?${query}`)
+      const response: ActivityResponse = await request('GET', `insights/activity?${query}`)
       entries.push(...response.entries)
       before = response.next_cursor
     } while (before)

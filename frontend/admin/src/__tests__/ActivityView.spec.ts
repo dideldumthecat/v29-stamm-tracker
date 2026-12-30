@@ -86,6 +86,24 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('activity page', () => {
+  it.each([
+    ['Gruppe', 'a visitor', false],
+    ['Person', 'an administrator', true],
+  ])('calls the filter and its chip "%s" for %s', async (name, _, signedIn) => {
+    const pick = activityFixture.users[0]
+    if (signedIn) await open(`/insights/activity?user=${pick.id}`)
+    else {
+      fakeApi({}, { insightsPublic: true })
+      const router = createAdminRouter(createMemoryHistory())
+      await router.push(`/insights/activity?user=${pick.id}`)
+      mount(App, { attachTo: document.body, global: { plugins: [router] } })
+      await flushPromises()
+    }
+
+    expect(filterButton('user').textContent).toContain(name)
+    expect(chipTexts()).toEqual([`${name}: ${pick.name}`])
+  })
+
   it('shows the title, only the number of entries and the days with their dates', async () => {
     const { wrapper } = await open()
 
@@ -300,7 +318,7 @@ describe('activity page', () => {
     const shownEntries = (wrapper: Wrapper) => wrapper.findAll('section article > div > time')
     const headings = (wrapper: Wrapper) => wrapper.findAll('section h2').map((h) => h.text())
     const pages = (api: Awaited<ReturnType<typeof open>>['api']) =>
-      api.calls.filter((call) => call.startsWith('GET /api/admin/activity')).length
+      api.calls.filter((call) => call.startsWith('GET /api/insights/activity')).length
 
     it('holds back a day that continues on the next page and shows it complete after one click', async () => {
       // page 1 = 03.11. and the first 3 of 31.10.: the older day may be unfinished
