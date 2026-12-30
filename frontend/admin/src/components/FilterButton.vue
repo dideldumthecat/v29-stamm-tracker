@@ -2,6 +2,8 @@
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import { ChevronDownIcon, ChevronUpIcon } from '@lucide/vue'
 
+import { popupPadding } from '@/popupPadding'
+
 /**
  * A button of the filter bar with the pop-up of its filter (Reka UI Popover: anchored below the button, kept inside the window,
  * closed by Escape and a click outside, the focus returns to the button). The content comes as the slot and acts at once.
@@ -32,7 +34,7 @@ const open = defineModel<boolean>('open', { default: false })
         side="bottom"
         align="start"
         :side-offset="4"
-        :collision-padding="8"
+        :collision-padding="popupPadding()"
         class="z-40 max-h-[min(28rem,var(--reka-popover-content-available-height))] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-lg border-2 border-ink bg-paper p-2 text-base text-ink"
       >
         <slot />

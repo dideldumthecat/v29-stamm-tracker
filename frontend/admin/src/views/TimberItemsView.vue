@@ -271,123 +271,129 @@ async function removeFilter(id: string) {
       <!-- The card around the table is as wide as its content, but at least as wide as the content of the page column, and centered in the window
            (auto margins). Wider than the window, it starts at the left edge, the page scrolls sideways and it ends flush with the right edge.
            The padding of 8 px keeps the square corners of the rows inside the round ones of the card; the last row has no line below it. No column shrinks below its content.
-           Head and first column are sticky, the head below the bar (--sticky-top, main.css). -->
-      <div
-        class="mx-auto mt-2 w-max min-w-[calc(min(100cqw,1280px)-2*var(--page-gutter))] card p-2"
-      >
-        <table
-          ref="table"
-          class="w-max min-w-full border-separate border-spacing-0 text-base whitespace-nowrap tabular-nums"
+           Head and first column are sticky, the head below the bar (--sticky-top, main.css). The wrapper keeps the card out of the safe area
+           at both ends of the sideways scroll. -->
+      <div class="mt-2 w-max min-w-[100cqw] pr-(--inset-right) pl-(--inset-left)">
+        <div
+          class="mx-auto w-max min-w-[calc(min(100cqw,1280px)-var(--gutter-left)-var(--gutter-right))] card p-2"
         >
-          <thead ref="head">
-            <!-- The buttons lie in the sticky head (the first one also in the sticky column). The scroll padding of the page counts that as covered
-               and would scroll to uncover them; a negative scroll margin takes them out of that zone. The same goes for the links in the first column. -->
-            <tr>
-              <th
-                v-for="(column, index) in columns"
-                :key="column.id"
-                scope="col"
-                class="sticky top-(--sticky-top) z-10 w-px min-w-20 border-b-2 border-ink bg-paper px-3 pt-3 pb-2 align-bottom text-caption leading-5 whitespace-normal"
-                :class="[
-                  column.align === 'right' ? 'text-right' : 'text-left',
-                  column.id === query.sort ? 'font-bold text-ink' : 'font-semibold text-mute',
-                  index === 0 && 'left-0 z-15 border-r border-r-soft pl-4',
-                  index === columns.length - 1 && 'pr-4',
-                  column.kind === 'changed' && 'border-l-2 border-l-soft',
-                ]"
-                :aria-sort="
-                  column.id === query.sort
-                    ? query.dir === 'desc'
-                      ? 'descending'
-                      : 'ascending'
-                    : undefined
-                "
-              >
-                <button
-                  type="button"
-                  class="scroll-mt-[calc(var(--table-head-height,0px)*-1)] hover:underline"
+          <table
+            ref="table"
+            class="w-max min-w-full border-separate border-spacing-0 text-base whitespace-nowrap tabular-nums"
+          >
+            <thead ref="head">
+              <!-- The buttons lie in the sticky head (the first one also in the sticky column). The scroll padding of the page counts that as covered
+                 and would scroll to uncover them; a negative scroll margin takes them out of that zone. The same goes for the links in the first column. -->
+              <tr>
+                <th
+                  v-for="(column, index) in columns"
+                  :key="column.id"
+                  scope="col"
+                  class="sticky top-(--sticky-top) z-10 w-px min-w-20 border-b-2 border-ink bg-paper px-3 pt-3 pb-2 align-bottom text-caption leading-5 whitespace-normal"
                   :class="[
                     column.align === 'right' ? 'text-right' : 'text-left',
-                    index === 0 && 'scroll-ml-[calc(var(--stem-column-width,0px)*-1)]',
+                    column.id === query.sort ? 'font-bold text-ink' : 'font-semibold text-mute',
+                    index === 0 && 'left-(--inset-left) z-15 border-r border-r-soft pl-4',
+                    index === columns.length - 1 && 'pr-4',
+                    column.kind === 'changed' && 'border-l-2 border-l-soft',
                   ]"
-                  @click="sortOn(column.id)"
+                  :aria-sort="
+                    column.id === query.sort
+                      ? query.dir === 'desc'
+                        ? 'descending'
+                        : 'ascending'
+                      : undefined
+                  "
                 >
-                  <!-- Short words are never broken, long ones are hyphenated. The sort icon (every column has one, the sorted one a stronger one) sits inside the last word, so that it cannot wrap on its own; the negative margin keeps it from making the line higher. -->
-                  <template v-for="(word, position) in headingWords(column.label)" :key="position">
-                    <template v-if="position > 0">{{ ' ' }}</template>
-                    <span
-                      :class="word.hyphenate ? 'hyphens-auto' : 'hyphens-none whitespace-nowrap'"
-                      >{{ word.text
-                      }}<component
-                        :is="
-                          column.id !== query.sort
-                            ? ChevronsUpDownIcon
-                            : query.dir === 'desc'
-                              ? ArrowDownWideNarrowIcon
-                              : ArrowUpNarrowWideIcon
-                        "
-                        v-if="position === headingWords(column.label).length - 1"
-                        :size="column.id === query.sort ? 20 : 16"
-                        :stroke-width="column.id === query.sort ? 2.5 : 2"
-                        class="-my-1 ml-1 inline-block align-middle"
-                        :class="column.id === query.sort ? 'text-ink' : 'text-faint'"
-                        aria-hidden="true"
-                    /></span>
-                  </template>
-                </button>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <!-- Every row is as high as two text lines plus padding (2 x 24 + 2 x 12 px + 1 px border), whatever its cells hold: nothing shows more than two lines -->
-            <tr v-for="row in rows" :key="row.item.id" class="group h-[73px] hover:bg-well">
-              <th
-                scope="row"
-                class="sticky left-0 z-5 border-r border-b border-r-soft border-b-soft bg-paper py-3 pr-3 pl-4 text-left align-top group-last:border-b-0 group-hover:bg-well"
-              >
-                <RouterLink
-                  v-if="row.item.tag_number"
-                  :to="itemRoute(row.item.tag_number)"
-                  class="scroll-ml-[calc(var(--stem-column-width,0px)*-1)] text-base font-extrabold tracking-tag underline"
-                  ><FormattedTag :tag-number="row.item.tag_number"
-                /></RouterLink>
-                <span v-else class="font-normal text-mute">ohne Kennung</span>
-              </th>
-              <td
-                v-for="column in columns.slice(1)"
-                :key="column.id"
-                class="min-w-20 border-b border-soft px-3 py-3 align-top group-last:border-b-0"
-                :class="[
-                  column.align === 'right' && 'text-right',
-                  column.kind === 'changed' && 'border-l-2 border-l-soft',
-                  column.kind === 'changed' && 'pr-4',
-                ]"
-              >
-                <span v-if="row.cells[column.id].text === null" class="text-mute">–</span>
-                <!-- As wide as the text, up to 200 px (w-max): short values keep the column narrow, long ones wrap at word boundaries
-                     and end after two lines with "…" (the full text is the tooltip); "(+n)" stays outside the clipped text. -->
-                <div
-                  v-else-if="column.wraps"
-                  class="flex w-max max-w-[200px] items-start gap-1 whitespace-normal"
-                >
-                  <div class="line-clamp-2 min-w-0" :title="row.cells[column.id].text!">
-                    {{ row.cells[column.id].text }}
-                  </div>
-                  <span v-if="row.cells[column.id].more" class="shrink-0 text-mute"
-                    >(+{{ row.cells[column.id].more }})</span
+                  <button
+                    type="button"
+                    class="scroll-mt-[calc(var(--table-head-height,0px)*-1)] hover:underline"
+                    :class="[
+                      column.align === 'right' ? 'text-right' : 'text-left',
+                      index === 0 && 'scroll-ml-[calc(var(--stem-column-width,0px)*-1)]',
+                    ]"
+                    @click="sortOn(column.id)"
                   >
-                </div>
-                <template v-else-if="column.kind === 'changed'">
-                  {{ row.cells[column.id].text }}
-                  <div v-if="row.cells[column.id].by" class="mt-meta text-caption text-mute">
-                    {{ row.cells[column.id].by }}
+                    <!-- Short words are never broken, long ones are hyphenated. The sort icon (every column has one, the sorted one a stronger one) sits inside the last word, so that it cannot wrap on its own; the negative margin keeps it from making the line higher. -->
+                    <template
+                      v-for="(word, position) in headingWords(column.label)"
+                      :key="position"
+                    >
+                      <template v-if="position > 0">{{ ' ' }}</template>
+                      <span
+                        :class="word.hyphenate ? 'hyphens-auto' : 'hyphens-none whitespace-nowrap'"
+                        >{{ word.text
+                        }}<component
+                          :is="
+                            column.id !== query.sort
+                              ? ChevronsUpDownIcon
+                              : query.dir === 'desc'
+                                ? ArrowDownWideNarrowIcon
+                                : ArrowUpNarrowWideIcon
+                          "
+                          v-if="position === headingWords(column.label).length - 1"
+                          :size="column.id === query.sort ? 20 : 16"
+                          :stroke-width="column.id === query.sort ? 2.5 : 2"
+                          class="-my-1 ml-1 inline-block align-middle"
+                          :class="column.id === query.sort ? 'text-ink' : 'text-faint'"
+                          aria-hidden="true"
+                      /></span>
+                    </template>
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Every row is as high as two text lines plus padding (2 x 24 + 2 x 12 px + 1 px border), whatever its cells hold: nothing shows more than two lines -->
+              <tr v-for="row in rows" :key="row.item.id" class="group h-[73px] hover:bg-well">
+                <th
+                  scope="row"
+                  class="sticky left-(--inset-left) z-5 border-r border-b border-r-soft border-b-soft bg-paper py-3 pr-3 pl-4 text-left align-top group-last:border-b-0 group-hover:bg-well"
+                >
+                  <RouterLink
+                    v-if="row.item.tag_number"
+                    :to="itemRoute(row.item.tag_number)"
+                    class="scroll-ml-[calc(var(--stem-column-width,0px)*-1)] text-base font-extrabold tracking-tag underline"
+                    ><FormattedTag :tag-number="row.item.tag_number"
+                  /></RouterLink>
+                  <span v-else class="font-normal text-mute">ohne Kennung</span>
+                </th>
+                <td
+                  v-for="column in columns.slice(1)"
+                  :key="column.id"
+                  class="min-w-20 border-b border-soft px-3 py-3 align-top group-last:border-b-0"
+                  :class="[
+                    column.align === 'right' && 'text-right',
+                    column.kind === 'changed' && 'border-l-2 border-l-soft',
+                    column.kind === 'changed' && 'pr-4',
+                  ]"
+                >
+                  <span v-if="row.cells[column.id].text === null" class="text-mute">–</span>
+                  <!-- As wide as the text, up to 200 px (w-max): short values keep the column narrow, long ones wrap at word boundaries
+                       and end after two lines with "…" (the full text is the tooltip); "(+n)" stays outside the clipped text. -->
+                  <div
+                    v-else-if="column.wraps"
+                    class="flex w-max max-w-[200px] items-start gap-1 whitespace-normal"
+                  >
+                    <div class="line-clamp-2 min-w-0" :title="row.cells[column.id].text!">
+                      {{ row.cells[column.id].text }}
+                    </div>
+                    <span v-if="row.cells[column.id].more" class="shrink-0 text-mute"
+                      >(+{{ row.cells[column.id].more }})</span
+                    >
                   </div>
-                </template>
-                <template v-else>{{ row.cells[column.id].text }}</template>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                  <template v-else-if="column.kind === 'changed'">
+                    {{ row.cells[column.id].text }}
+                    <div v-if="row.cells[column.id].by" class="mt-meta text-caption text-mute">
+                      {{ row.cells[column.id].by }}
+                    </div>
+                  </template>
+                  <template v-else>{{ row.cells[column.id].text }}</template>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </template>
   </main>

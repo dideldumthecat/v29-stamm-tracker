@@ -2,6 +2,8 @@
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import { InfoIcon } from '@lucide/vue'
 
+import { popupPadding } from '@/popupPadding'
+
 /**
  * An info button with a pop-up beside it (the formula of a figure, the notes of a dashboard table). The parent places the button
  * (its classes go to the button) and decides whether it is open; the content is the slot.
@@ -26,7 +28,7 @@ const open = defineModel<boolean>('open', { required: true })
         side="bottom"
         :align="wide ? 'start' : 'end'"
         :side-offset="4"
-        :collision-padding="8"
+        :collision-padding="popupPadding()"
         class="z-40 max-w-[calc(100vw-2rem)] rounded-lg border border-ink bg-paper p-4 text-left text-ink"
         :class="wide ? 'w-[600px]' : 'w-[372px]'"
       >

@@ -16,9 +16,10 @@
    opposite. */
 @custom-variant short (@media (max-height: 500px));
 
-/* The one column of every page (header, content, footer): the left edge stays put when switching pages. */
+/* The one column of every page (header, content, footer): the left edge stays put when switching pages. Its side margins are the gutter
+   or the safe area, whichever is larger. */
 @utility page-column {
-  @apply mx-auto w-full max-w-[1280px] px-(--page-gutter);
+  @apply mx-auto w-full max-w-[1280px] pr-(--gutter-right) pl-(--gutter-left);
 }
 
 /* The space above the heading of the content pages (login, imprint, privacy, not found): the same on all of them. */
@@ -42,6 +43,32 @@
     @variant sm {
       --page-gutter: 2rem;
     }
+    /* The safe area (viewport-fit=cover, index.html): what the notch and the rounded corners of a phone in landscape cover at the sides.
+       0 everywhere else. */
+    --inset-left: env(safe-area-inset-left, 0px);
+    --inset-right: env(safe-area-inset-right, 0px);
+    --gutter-left: max(var(--page-gutter), var(--inset-left));
+    --gutter-right: max(var(--page-gutter), var(--inset-right));
+  }
+  /* What scrolls sideways (the stem list) would show beside the notch: two strips in the page's grey cover the safe area there, above the
+     table and the bar (z-20), below the header (z-50) and pop-ups (z-40). On the body: #app is a size container, which some browsers take
+     as the frame of fixed elements. */
+  body:has([data-wide])::before,
+  body:has([data-wide])::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 30;
+    background: var(--color-desk);
+  }
+  body:has([data-wide])::before {
+    left: 0;
+    width: var(--inset-left);
+  }
+  body:has([data-wide])::after {
+    right: 0;
+    width: var(--inset-right);
   }
   /* The width of the window without its scrollbar, for what must be as wide as the window although the page is wider (1cqw = 1 % of it).
      A page that scrolls sideways (the stem list) sticks such parts to the left edge. */
@@ -60,7 +87,8 @@
     }
     --sticky-top: calc(var(--header-offset) + var(--sticky-bar-height, 0px));
     scroll-padding-top: calc(var(--sticky-top) + var(--table-head-height, 0px) + 8px);
-    scroll-padding-left: calc(var(--stem-column-width, 0px) + 8px);
+    scroll-padding-left: calc(var(--inset-left) + var(--stem-column-width, 0px) + 8px);
+    scroll-padding-right: var(--inset-right);
   }
   /* The header lies inside its own scroll padding: without this, focusing one of its links or buttons (or closing the menu) on a scrolled
      page jumps back to the top. */

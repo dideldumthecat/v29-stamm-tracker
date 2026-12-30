@@ -134,7 +134,7 @@ const iconButton =
 <template>
   <dialog
     ref="dialog"
-    class="m-0 size-full max-h-none max-w-none flex-col overflow-hidden border-0 bg-[#000] p-0 text-paper backdrop:bg-[#000] open:flex"
+    class="m-0 size-full max-h-none max-w-none flex-col overflow-hidden border-0 bg-[#000] p-0 pr-(--inset-right) pl-(--inset-left) text-paper backdrop:bg-[#000] open:flex"
     aria-label="Fotogalerie"
     @close="emit('close')"
     @keydown="onKeydown"
