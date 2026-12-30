@@ -8,6 +8,7 @@ import { connectionLost, insightsPublic, signOut, user } from '@/auth'
 import AdminMenu from '@/components/AdminMenu.vue'
 import LoadFailure from '@/components/LoadFailure.vue'
 import MobileMenu from '@/components/MobileMenu.vue'
+import ScrollTopButton from '@/components/ScrollTopButton.vue'
 import { navigation } from '@/navigation'
 import { useSizeVariable } from '@/sizeVariable'
 
@@ -16,7 +17,7 @@ const router = useRouter()
 const error = ref(false)
 
 // From `lg` on the header is sticky and may wrap (error message), so its real height feeds `scroll-padding-top` (main.css):
-// focused elements and anchors then never land under it. Below `lg` it scrolls away and the variable is ignored.
+// focused elements and anchors then never land under it. Below `lg` it scrolls away; the button back to the top appears once it is gone.
 const header = useTemplateRef<HTMLElement>('header')
 useSizeVariable(header, '--header-height', 'height')
 // The footer height is for pages that must leave room for it at the end (the photo card of the detail view)
@@ -121,5 +122,6 @@ async function onSignOut() {
         >
       </div>
     </footer>
+    <ScrollTopButton />
   </div>
 </template>
