@@ -9,6 +9,7 @@ import { formatRecorded } from '@/detail'
 import { fakeApi } from './fakeApi'
 import { snapshotFixture } from './fakeSnapshot'
 import { chipTexts, filterButton, popup, pressEscape, stubBrowser } from './popup'
+import { mediaList } from './setup'
 
 // formatRecorded is called for the cells of dates and numbers: counting its calls counts the cells that are worked out
 vi.mock('@/detail', async (importOriginal) => {
@@ -316,7 +317,7 @@ describe('arrows for scrolling the page sideways', () => {
   })
 
   it('scrolls without animation if the system asks for less motion', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    vi.stubGlobal('matchMedia', () => mediaList(true))
     const { wrapper } = await open()
     await layout({ clientWidth: 500, scrollWidth: 900, scrollX: 0 })
 

@@ -1,7 +1,15 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { snapshotFixture } from '../src/__tests__/fakeSnapshot'
 
-import { fakeApi, signIn, pageWidth, overflowWidth, filterName, resultsBar } from './helpers'
+import {
+  fakeApi,
+  signIn,
+  pageWidth,
+  overflowWidth,
+  filterName,
+  resultsBar,
+  mainNavigation,
+} from './helpers'
 
 test.beforeEach(async ({ page }) => fakeApi(page))
 
@@ -23,7 +31,7 @@ test.describe('stem list', () => {
   }) => {
     await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
-    const links = page.getByRole('navigation').getByRole('link')
+    const links = (await mainNavigation(page)).getByRole('link')
     await expect(links).toHaveText(['Dashboard', 'Aktivität', 'Polter', 'Stämme', 'Balken'])
     await links.filter({ hasText: 'Balken' }).click()
     await expect(page).toHaveURL(/\/insights\/beams$/)
@@ -46,7 +54,7 @@ test.describe('stem list', () => {
     await expect(page).toHaveURL(/\/insights\/beams\?tags=104-B$/)
 
     // the list of stems has its own filter state
-    await links.filter({ hasText: 'Stämme' }).click()
+    await (await mainNavigation(page)).getByRole('link', { name: 'Stämme', exact: true }).click()
     await expect(page).toHaveURL(/\/insights\/stems$/)
     await expect(page.getByText('4 Stämme', { exact: true })).toBeVisible()
 
@@ -62,7 +70,8 @@ test.describe('stem list', () => {
   }) => {
     await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
-    await page.getByRole('navigation').getByRole('link', { name: 'Stämme', exact: true }).click()
+    const navigation = await mainNavigation(page)
+    await navigation.getByRole('link', { name: 'Stämme', exact: true }).click()
     await expect(page).toHaveURL(/\/insights\/stems$/)
     await expect(page.locator('h1')).toHaveText('Stämme')
     await expect(page.getByText('4 Stämme', { exact: true })).toBeVisible()

@@ -140,6 +140,8 @@ test('a visitor reads the dashboard but not the settings while the switch is on'
   await page.goto('/insights/')
 
   await expect(page.locator('h1')).toHaveText('Dashboard')
+  // the gear is a link for a visitor; below `lg` the header has the menu button instead (mobile-menu.spec.ts)
+  await page.setViewportSize({ width: 1280, height: 800 })
   await expect(page.getByRole('banner').getByRole('link', { name: 'Verwaltung' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Verwaltung' })).toHaveCount(0)
 
@@ -148,6 +150,8 @@ test('a visitor reads the dashboard but not the settings while the switch is on'
 })
 
 test('signing out by keyboard leads every page back to the sign-in', async ({ page }) => {
+  // the menu of the gear; the menu of narrow windows is in mobile-menu.spec.ts
+  await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/insights/')
   await signIn(page, 'K7QM4XHT9RDP')
   await page.getByRole('button', { name: 'Verwaltung', exact: true }).press('Enter')

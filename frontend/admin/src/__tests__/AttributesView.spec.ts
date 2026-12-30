@@ -19,6 +19,7 @@ import {
 import snapshot from '@v29/shared/fixtures/snapshot.json' with { type: 'json' }
 
 import { stubBrowser } from './popup'
+import { mediaList } from './setup'
 
 enableAutoUnmount(afterEach)
 beforeEach(() => {
@@ -1003,7 +1004,7 @@ describe('bringing the settings into view', () => {
   it('always scrolls to the card on a narrow screen, where it lies below the preview', async () => {
     const { wrapper } = await open()
     cardStartsAt(900)
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width') }))
+    vi.stubGlobal('matchMedia', (query: string) => mediaList(query.includes('max-width')))
 
     await field(wrapper, 'Holzart').trigger('click')
     await flushPromises()
@@ -1054,7 +1055,7 @@ describe('bringing the settings into view', () => {
   })
 
   it('does not scroll without animation when the motion is reduced, and not to the field when it is closed', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') }))
+    vi.stubGlobal('matchMedia', (query: string) => mediaList(query.includes('reduce')))
     const { wrapper } = await open()
 
     await field(wrapper, 'Holzart').trigger('click')
@@ -1150,7 +1151,7 @@ describe('bringing the settings into view', () => {
   })
 
   it('does not scroll to the field below lg', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width') }))
+    vi.stubGlobal('matchMedia', (query: string) => mediaList(query.includes('max-width')))
     const { wrapper } = await open(`/admin/attributes?attribute=${idOf('Lagerplatz')}`)
     await field(wrapper, 'Holzart').trigger('click')
     await flushPromises()

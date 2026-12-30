@@ -7,7 +7,8 @@ import { insightsPublic, user } from '@/auth'
 import { createAdminRouter } from '@/router'
 import App from '../App.vue'
 import { fakeApi } from './fakeApi'
-import { openGearMenu, signOutFromMenu, stubBrowser } from './popup'
+import { openGearMenu, pressEscape, signOutFromMenu, stubBrowser } from './popup'
+import { wideScreen } from './setup'
 
 const ADMIN = 'K7QM-4XHT-9RDP'
 const USER = 'W3ZV-8NBC-2F6G'
@@ -174,7 +175,7 @@ describe('public pages', () => {
     expect(links[1]?.attributes('aria-label')).toBe('Verwaltung')
     expect(links[1]?.attributes('title')).toBe('Verwaltung')
     expect(links[1]?.classes()).not.toContain('bg-paper')
-    expect(wrapper.find('header button').exists()).toBe(false)
+    expect(wrapper.find('header button[aria-label="Verwaltung"]').exists()).toBe(false)
   })
 
   it('highlights the gear on the login', async () => {
@@ -467,5 +468,149 @@ describe('frame', () => {
     expect(wrapper.get('footer a[href="/insights/privacy-policy"]').text()).toBe(
       'Datenschutzerklärung',
     )
+  })
+})
+
+describe('mobile menu', () => {
+  type Wrapper = Awaited<ReturnType<typeof start>>['wrapper']
+
+  const toggle = (wrapper: Wrapper) =>
+    wrapper.get('header button[aria-expanded][aria-label^="Menü"]')
+  const panel = (wrapper: Wrapper) => wrapper.find('header [role=dialog]')
+  const entries = (wrapper: Wrapper) =>
+    panel(wrapper)
+      .findAll('a, button')
+      .map((entry) => entry.text())
+
+  async function openMenu(wrapper: Wrapper) {
+    await toggle(wrapper).trigger('click')
+    await flushPromises()
+  }
+
+  async function startSignedIn(path = '/insights/activity') {
+    const api = fakeApi(CODES)
+    await fetch('/api/session', { method: 'POST', body: JSON.stringify({ token: ADMIN }) })
+    // attached: the focus and the dismissal of the panel need the elements in the document
+    const router = createAdminRouter(createMemoryHistory())
+    await router.push(path)
+    const wrapper = mount(App, { attachTo: document.body, global: { plugins: [router] } })
+    await flushPromises()
+    return { api, router, wrapper }
+  }
+
+  it('opens and closes with the button', async () => {
+    const { wrapper } = await startSignedIn()
+    expect(panel(wrapper).exists()).toBe(false)
+    expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
+    expect(toggle(wrapper).attributes('aria-label')).toBe('Menü öffnen')
+
+    await openMenu(wrapper)
+    expect(panel(wrapper).exists()).toBe(true)
+    expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
+    expect(toggle(wrapper).attributes('aria-label')).toBe('Menü schließen')
+
+    await openMenu(wrapper)
+    expect(panel(wrapper).exists()).toBe(false)
+  })
+
+  it.each([
+    ['Escape', () => pressEscape()],
+    [
+      'a tap on the dimmed page',
+      () => document.querySelector<HTMLElement>('[data-backdrop]')!.click(),
+    ],
+    ['the width reaching lg', () => wideScreen.dispatchEvent(new Event('change'))],
+  ])('closes on %s', async (_, act) => {
+    const { wrapper } = await startSignedIn()
+    await openMenu(wrapper)
+
+    act()
+    await flushPromises()
+
+    expect(panel(wrapper).exists()).toBe(false)
+  })
+
+  it('closes on a change of the route', async () => {
+    const { router, wrapper } = await startSignedIn()
+    await openMenu(wrapper)
+
+    await router.push('/insights/')
+    await flushPromises()
+
+    expect(panel(wrapper).exists()).toBe(false)
+  })
+
+  it.each([
+    ['Aktivität', 'activity'],
+    ['Stämme', 'stems'],
+  ])('closes on choosing %s, the current page too', async (label, name) => {
+    const { router, wrapper } = await startSignedIn()
+    await openMenu(wrapper)
+
+    await panel(wrapper)
+      .findAll('a')
+      .find((link) => link.text() === label)!
+      .trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe(name)
+    expect(panel(wrapper).exists()).toBe(false)
+  })
+
+  it('shows a signed-in user the navigation, the settings pages and "Abmelden"', async () => {
+    const { wrapper } = await startSignedIn('/admin/users')
+    await openMenu(wrapper)
+
+    expect(entries(wrapper)).toEqual([
+      'Dashboard',
+      'Aktivität',
+      'Polter',
+      'Stämme',
+      'Balken',
+      'Nutzer',
+      'Gruppen',
+      'Merkmale',
+      'Polter',
+      'Abmelden',
+    ])
+    expect(panel(wrapper).get('[aria-current=page]').text()).toBe('Nutzer')
+  })
+
+  it.each([
+    [true, ['Dashboard', 'Aktivität', 'Polter', 'Stämme', 'Balken', 'Anmelden']],
+    [false, ['Anmelden']],
+  ])('shows a visitor no settings (switch on: %s)', async (insightsPublic, expected) => {
+    fakeApi(CODES, { insightsPublic })
+    const { wrapper } = await start('/insights/imprint')
+    await openMenu(wrapper)
+
+    expect(entries(wrapper)).toEqual(expected)
+    expect(panel(wrapper).findAll('a').pop()!.attributes('href')).toBe('/insights/login')
+  })
+
+  async function chooseSignOut(wrapper: Wrapper) {
+    await openMenu(wrapper)
+    await panel(wrapper)
+      .findAll('button')
+      .find((button) => button.text() === 'Abmelden')!
+      .trigger('click')
+    await flushPromises()
+  }
+
+  it('signs out', async () => {
+    const { api, router, wrapper } = await startSignedIn()
+    await chooseSignOut(wrapper)
+
+    expect(api.calls).toContain('DELETE /api/session')
+    expect(router.currentRoute.value.name).toBe('login')
+  })
+
+  it('shows an error if signing out fails', async () => {
+    const { api, wrapper } = await startSignedIn()
+    api.failSignOut()
+    await chooseSignOut(wrapper)
+
+    expect(panel(wrapper).exists()).toBe(false)
+    expect(wrapper.get('[role=alert]').text()).toBe('Abmelden fehlgeschlagen.')
   })
 })

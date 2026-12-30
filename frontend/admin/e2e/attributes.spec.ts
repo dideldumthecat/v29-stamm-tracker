@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 
-import { fakeApi, signIn, overflowWidth } from './helpers'
+import { fakeApi, signIn, overflowWidth, openSettingsPage, mainNavigation } from './helpers'
 
 test.beforeEach(async ({ page }) => fakeApi(page))
 
@@ -10,8 +10,7 @@ test.describe('attributes', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
-    await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Merkmale', exact: true }).click()
+    await openSettingsPage(page, 'Merkmale')
     await expect(page).toHaveURL(/\/admin\/attributes$/)
   })
 
@@ -19,6 +18,8 @@ test.describe('attributes', () => {
     page,
   }) => {
     await expect(page.locator('h1')).toHaveText('Merkmale')
+    // below `lg` there is no gear: there the entry in the menu is white (mobile-menu.spec.ts)
+    await page.setViewportSize({ width: 1280, height: 800 })
     await expect(page.getByRole('button', { name: 'Verwaltung', exact: true })).toHaveCSS(
       'background-color',
       'rgb(255, 255, 255)',
@@ -213,13 +214,16 @@ test.describe('attributes', () => {
       await page.getByRole('button', { name: 'Text z. B. Bemerkung', exact: true }).click()
       await page.getByLabel('Name', { exact: true }).fill('Bemerkung')
 
-      await page.getByRole('link', { name: 'Aktivität', exact: true }).click()
+      const leave = async () =>
+        (await mainNavigation(page)).getByRole('link', { name: 'Aktivität', exact: true }).click()
+
+      await leave()
       const dialog = page.getByRole('alertdialog', { name: 'Änderungen verwerfen?', exact: true })
       await expect(dialog).toBeVisible()
       await dialog.getByRole('button', { name: 'Weiter bearbeiten', exact: true }).click()
       await expect(page).toHaveURL(/\/admin\/attributes/)
 
-      await page.getByRole('link', { name: 'Aktivität', exact: true }).click()
+      await leave()
       await dialog.getByRole('button', { name: 'Verwerfen', exact: true }).click()
       await expect(page).toHaveURL(/\/insights\/activity/)
     })

@@ -7,16 +7,9 @@ import V29Logo from '@v29/shared/V29Logo.vue'
 import { connectionLost, insightsPublic, signOut, user } from '@/auth'
 import AdminMenu from '@/components/AdminMenu.vue'
 import LoadFailure from '@/components/LoadFailure.vue'
+import MobileMenu from '@/components/MobileMenu.vue'
+import { navigation } from '@/navigation'
 import { useSizeVariable } from '@/sizeVariable'
-
-// Only pages that exist, one line each, in the order of the design: Dashboard, Aktivität, Stämme, Balken, Merkmale, Nutzer.
-const navigation = [
-  { label: 'Dashboard', to: { name: 'dashboard' } },
-  { label: 'Aktivität', to: { name: 'activity' } },
-  { label: 'Polter', to: { name: 'piles' } },
-  { label: 'Stämme', to: { name: 'stems' } },
-  { label: 'Balken', to: { name: 'beams' } },
-]
 
 const route = useRoute()
 const router = useRouter()
@@ -80,11 +73,7 @@ async function onSignOut() {
             <div v-if="user" class="text-xs text-paper/85">{{ user.name }}</div>
           </div>
         </RouterLink>
-        <nav
-          v-if="canRead"
-          aria-label="Hauptnavigation"
-          class="flex flex-wrap gap-1 max-lg:order-last max-lg:basis-full"
-        >
+        <nav v-if="canRead" aria-label="Hauptnavigation" class="flex flex-wrap gap-1 max-lg:hidden">
           <RouterLink
             v-for="item in navigation"
             :key="item.label"
@@ -94,13 +83,14 @@ async function onSignOut() {
             {{ item.label }}
           </RouterLink>
         </nav>
-        <p v-if="user && error" class="text-sm font-semibold" role="alert">
+        <p v-if="user && error" class="text-sm font-semibold max-lg:order-last" role="alert">
           Abmelden fehlgeschlagen.
         </p>
         <!-- Pulled out by the padding of the 44 px gear so that the icon ends at the column edge -->
-        <div class="-mr-2.5">
+        <div class="-mr-2.5 max-lg:hidden">
           <AdminMenu @sign-out="onSignOut" />
         </div>
+        <MobileMenu :can-read="canRead" @sign-out="onSignOut" />
       </div>
     </header>
     <div class="flex-1">

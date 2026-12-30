@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 
-import { fakeApi, signIn, overflowWidth } from './helpers'
+import { fakeApi, signIn, overflowWidth, openSettingsPage } from './helpers'
 
 test.beforeEach(async ({ page }) => fakeApi(page))
 
@@ -8,15 +8,7 @@ test.describe('groups', () => {
   const open = async (page: Page, code: string) => {
     await page.goto('/insights/activity')
     await signIn(page, code)
-    await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
-    await expect(page.getByRole('menuitem')).toHaveText([
-      'Nutzer',
-      'Gruppen',
-      'Merkmale',
-      'Polter',
-      'Abmelden',
-    ])
-    await page.getByRole('menuitem', { name: 'Gruppen', exact: true }).click()
+    await openSettingsPage(page, 'Gruppen')
     await expect(page).toHaveURL(/\/admin\/groups$/)
     await expect(page.getByText('2 Gruppen', { exact: true })).toBeVisible()
   }

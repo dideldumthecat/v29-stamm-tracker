@@ -107,6 +107,38 @@ export async function signIn(page: Page, code: string) {
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
 }
 
+// Below `lg` the header shows a menu button instead of the navigation and the gear.
+const isNarrow = (page: Page) => page.viewportSize()!.width < 1024
+const openMenu = (page: Page) =>
+  page.getByRole('button', { name: 'Menü öffnen', exact: true }).click()
+
+/** The main navigation of the header; in a narrow window it opens the menu first. */
+export async function mainNavigation(page: Page) {
+  if (isNarrow(page)) await openMenu(page)
+  return page.getByRole('navigation', { name: 'Hauptnavigation', exact: true })
+}
+
+export async function openSettingsPage(page: Page, name: string) {
+  if (isNarrow(page)) {
+    await openMenu(page)
+    const settings = page.getByRole('navigation', { name: 'Verwaltung', exact: true })
+    await settings.getByRole('link', { name, exact: true }).click()
+  } else {
+    await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
+    await page.getByRole('menuitem', { name, exact: true }).click()
+  }
+}
+
+export async function signOut(page: Page) {
+  if (isNarrow(page)) {
+    await openMenu(page)
+    await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
+  } else {
+    await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Abmelden', exact: true }).click()
+  }
+}
+
 // The page keeps the place of a scrollbar free (scrollbar-gutter, main.css), also where the test browser draws none:
 // what is as wide as the window is as wide as the body, not as the viewport.
 export const pageWidth = (page: Page) =>

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 
-import { fakeApi, signIn, overflowWidth } from './helpers'
+import { fakeApi, signIn, overflowWidth, openSettingsPage, signOut } from './helpers'
 
 test.beforeEach(async ({ page }) => fakeApi(page))
 
@@ -20,8 +20,7 @@ test.describe('users', () => {
 
   const open = async (page: Page, code: string) => {
     await signIn(page, code)
-    await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Nutzer', exact: true }).click()
+    await openSettingsPage(page, 'Nutzer')
     await expect(page).toHaveURL(/\/admin\/users$/)
     await expect(page.getByText('5 Nutzer', { exact: true })).toBeVisible()
   }
@@ -158,12 +157,10 @@ test.describe('users', () => {
     await expect(toggle(page, 'Chef')).toHaveCount(0)
     await toggle(page, 'Bruno').click()
     await expect(card(page, 'Bruno').getByLabel('Rolle', { exact: true })).toHaveCount(0)
-    await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Abmelden', exact: true }).click()
+    await signOut(page)
 
     await signIn(page, 'S4PA2DM1N8QX')
-    await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Nutzer', exact: true }).click()
+    await openSettingsPage(page, 'Nutzer')
     await expect(toggle(page, 'Ada')).toHaveCount(0)
     await toggle(page, 'Bruno').click()
     await card(page, 'Bruno').getByLabel('Rolle', { exact: true }).selectOption('admin')

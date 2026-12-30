@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 
-import { fakeApi, signIn } from './helpers'
+import { fakeApi, signIn, openSettingsPage, mainNavigation } from './helpers'
 
 test.beforeEach(async ({ page }) => fakeApi(page))
 
@@ -9,7 +9,8 @@ test.describe('pile cards', () => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
-    await page.getByRole('navigation').getByRole('link', { name: 'Polter', exact: true }).click()
+    const navigation = await mainNavigation(page)
+    await navigation.getByRole('link', { name: 'Polter', exact: true }).click()
     await expect(page).toHaveURL(/\/insights\/piles$/)
     await expect(page.locator('h1')).toHaveText('Polter')
     await expect(page.getByText('Zuletzt angelegter Polter oben.')).toBeVisible()
@@ -32,8 +33,7 @@ test.describe('piles', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
-    await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Polter', exact: true }).click()
+    await openSettingsPage(page, 'Polter')
     await expect(page).toHaveURL(/\/admin\/pile-data$/)
     await expect(page.getByText('4 Polter', { exact: true })).toBeVisible()
   })
