@@ -94,6 +94,14 @@ DirectoryIndex index.html index.php
     # Keeps the tracker out of search engines. "always" also covers error responses. No robots.txt: crawlers have to see this header.
     Header always set X-Robots-Tag "noindex, nofollow"
 
+    # Only the own origin; blob: is for the previews of photos that are still on the phone.
+    Header always set Content-Security-Policy "default-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Header always set Strict-Transport-Security "max-age=2592000"
+    Header always set Referrer-Policy "same-origin"
+    # "set" without "always", plus the unset: PHP may send this header itself, and it must not appear twice.
+    Header unset X-Content-Type-Options
+    Header always set X-Content-Type-Options "nosniff"
+
     <FilesMatch "^(index\.html|sw\.js|registerSW\.js|manifest\.webmanifest)$">
         Header set Cache-Control "no-cache"
     </FilesMatch>
