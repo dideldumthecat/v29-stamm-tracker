@@ -15,6 +15,8 @@ import FormattedTag from '@v29/shared/FormattedTag.vue'
 
 import { ApiError, request } from '@/api/client'
 import ColumnFilterButton from '@/components/ColumnFilterButton.vue'
+import ColumnFilterContent from '@/components/ColumnFilterContent.vue'
+import FilterPanel from '@/components/FilterPanel.vue'
 import LoadFailure from '@/components/LoadFailure.vue'
 import LoadingStatus from '@/components/LoadingStatus.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -22,7 +24,14 @@ import ResultsBar from '@/components/ResultsBar.vue'
 import StatusCard from '@/components/StatusCard.vue'
 import { itemRoute } from '@/detail'
 import { useFilterBar } from '@/filterBar'
-import { applyFilters, chipOf, filterType, writeFilter, type ColumnFilter } from '@/listFilters'
+import {
+  applyFilters,
+  chipOf,
+  filterType,
+  plural,
+  writeFilter,
+  type ColumnFilter,
+} from '@/listFilters'
 import {
   buildColumns,
   buildRows,
@@ -78,15 +87,16 @@ const rows = computed(() => {
 const hasTags = computed(() => query.value.tags !== '')
 const hasFilter = computed(() => hasTags.value || Object.keys(query.value.filters).length > 0)
 const showTable = computed(() => status.value === 'ready' && rows.value.length > 0)
-const showBar = computed(() => status.value === 'ready' && (showTable.value || hasFilter.value))
+// Below 640 px the bar holds the way to the filters, so it is there with every result
+const showBar = computed(
+  () => status.value === 'ready' && (narrow.value || showTable.value || hasFilter.value),
+)
 
 function sortOn(columnId: string) {
   void router.push({ query: writeQuery(sortBy(query.value, columnId), columns.value) })
 }
-function setTags(tags: string, replace: boolean) {
-  const next = writeQuery({ ...query.value, tags }, columns.value)
-  return replace ? router.replace({ query: next }) : router.push({ query: next })
-}
+const setTags = (tags: string, replace: boolean) =>
+  navigate(writeQuery({ ...query.value, tags }, columns.value), replace)
 
 // The page scrolls sideways when the table is wider than the window; the arrows in the bar do it by about 60 % of what is visible,
 // smoothly unless the system asks for less motion.
@@ -109,6 +119,18 @@ useSizeVariable(head, '--table-head-height', 'height')
 useSizeVariable(stemHead, '--stem-column-width', 'width')
 
 const tagsField = useTemplateRef<HTMLInputElement>('tagsField')
+const {
+  openId,
+  setOpen,
+  openFilter,
+  focusAfterRemove,
+  narrow,
+  panel,
+  openPanel,
+  closePanel,
+  navigate,
+  focusAfterReset,
+} = useFilterBar(tagsField)
 const { tagsInput, onTagsInput, applyTagsNow, clearTags, resetTagsInput } = useTagsField({
   current: () => query.value.tags,
   apply: setTags,
@@ -116,12 +138,12 @@ const { tagsInput, onTagsInput, applyTagsNow, clearTags, resetTagsInput } = useT
 })
 function resetFilter() {
   resetTagsInput()
-  void router.push({ query: writeQuery({ ...query.value, tags: '', filters: {} }, columns.value) })
+  void navigate(writeQuery({ ...query.value, tags: '', filters: {} }, columns.value), false)
 }
 // The focus goes to the field, but the page stays where it is (the button is in the bar, the field far above after scrolling)
 function resetFromBar() {
   resetFilter()
-  tagsField.value?.focus({ preventScroll: true })
+  focusAfterReset()
 }
 
 // The filters of the columns: one button each in the filter bar, one chip each for the active ones (what cannot be read has none,
@@ -138,11 +160,9 @@ function setColumnFilter(columnId: string, filter: ColumnFilter | null, replace:
   const filters = { ...query.value.filters }
   if (filter) filters[columnId] = writeFilter(filter)
   else delete filters[columnId]
-  const next = { query: writeQuery({ ...query.value, filters }, columns.value) }
-  return replace ? router.replace(next) : router.push(next)
+  return navigate(writeQuery({ ...query.value, filters }, columns.value), replace)
 }
 
-const { openId, setOpen, openFilter, focusAfterRemove } = useFilterBar(tagsField)
 async function removeFilter(id: string) {
   const ids = chips.value.map((chip) => chip.id)
   if (id === 'tags') {
@@ -163,7 +183,7 @@ async function removeFilter(id: string) {
           Eine Spalte je Merkmal, Reihenfolge wie in der App.
         </PageHeader>
 
-        <form @submit.prevent>
+        <form class="max-sm:hidden" @submit.prevent>
           <div class="flex flex-wrap items-end gap-x-3 gap-y-3">
             <div class="flex max-w-sm min-w-48 flex-1 flex-col text-sm text-mute">
               <label for="stems-tags">Kennung</label>
@@ -217,6 +237,8 @@ async function removeFilter(id: string) {
       :text="itemsText(kind, rows.length, allRows.length, hasFilter)"
       :chips="chips"
       :can-reset="hasFilter"
+      :filter-count="narrow ? chips.length : undefined"
+      @panel="openPanel()"
       @open="openFilter"
       @reset="resetFromBar"
       @remove="removeFilter"
@@ -245,6 +267,36 @@ async function removeFilter(id: string) {
         </div>
       </template>
     </ResultsBar>
+
+    <FilterPanel
+      v-if="panel"
+      :section="panel.section"
+      :filters="filterableColumns.map(({ id, label }) => ({ id, name: label }))"
+      :chips="chips"
+      :tags="query.tags"
+      :count="
+        status === 'ready'
+          ? plural(
+              rows.length,
+              kind === 'stem' ? 'Stamm' : 'Balken',
+              kind === 'stem' ? 'Stämme' : 'Balken',
+            )
+          : null
+      "
+      :can-reset="hasFilter"
+      @tags="setTags"
+      @reset="resetFilter"
+      @close="closePanel"
+    >
+      <template #default="{ id }">
+        <ColumnFilterContent
+          :column="filterableColumns.find((column) => column.id === id)!"
+          :filter="filterOf(id)"
+          :rows="allRows"
+          @change="(filter, replace) => setColumnFilter(id, filter, replace)"
+        />
+      </template>
+    </FilterPanel>
 
     <!-- Loading, error and "Waldesruh" below the bar, like the table -->
     <div v-if="!showTable" class="sticky left-0 w-[100cqw]">

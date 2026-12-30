@@ -147,6 +147,15 @@ export const pageWidth = (page: Page) =>
 export const overflowWidth = async (page: Page) =>
   (await page.evaluate(() => document.documentElement.scrollWidth)) - (await pageWidth(page))
 
+/**
+ * For tests of the filter row on the phone project: below 640 px the filters are in a panel (filter-panel.spec.ts), so these
+ * tests run at tablet width. It is tall: the emulated phone misplaces a click after scrolling.
+ */
+export async function withFilterRow(page: Page) {
+  const size = page.viewportSize()!
+  if (size.width < 640) await page.setViewportSize({ width: 768, height: 1200 })
+}
+
 // the sticky bar with the count and the chips (ResultsBar)
 // A filter button and its pop-up are named after the filter, plus the number of ticks once it is active ("Person", "Person 2").
 export const filterName = (name: string) => new RegExp(`^${name}( \\d+)?$`)

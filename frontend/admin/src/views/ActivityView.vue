@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
+import { useRoute, type LocationQueryRaw } from 'vue-router'
 import { ChevronDownIcon, LoaderCircleIcon, TreesIcon, XIcon } from '@lucide/vue'
 import type { ActivityEntry, ActivityResponse } from '@/api/contract'
 
@@ -10,6 +10,7 @@ import { user } from '@/auth'
 import ActivityEntryCard from '@/components/ActivityEntry.vue'
 import FilterButton from '@/components/FilterButton.vue'
 import FilterChecklist from '@/components/FilterChecklist.vue'
+import FilterPanel from '@/components/FilterPanel.vue'
 import FilterRange from '@/components/FilterRange.vue'
 import LoadFailure from '@/components/LoadFailure.vue'
 import LoadingStatus from '@/components/LoadingStatus.vue'
@@ -17,11 +18,10 @@ import PageHeader from '@/components/PageHeader.vue'
 import ResultsBar from '@/components/ResultsBar.vue'
 import StatusCard from '@/components/StatusCard.vue'
 import { useFilterBar } from '@/filterBar'
-import { describePicks, type ColumnFilter, type FilterChip } from '@/listFilters'
+import { describePicks, plural, type ColumnFilter, type FilterChip } from '@/listFilters'
 import { useTagsField } from '@/tagsField'
 
 const route = useRoute()
-const router = useRouter()
 
 // The URL is the filter: shareable, and the back button steps through the filters.
 const FILTERS = ['from', 'to', 'user', 'tags'] as const
@@ -35,10 +35,23 @@ function setFilters(changes: Partial<Record<(typeof FILTERS)[number], string>>, 
     query[key] = String(query[key] ?? '').trim()
     if (!query[key]) delete query[key]
   }
-  return replace ? router.replace({ query }) : router.push({ query })
+  return navigate(query, replace)
 }
 
 const tagsField = useTemplateRef<HTMLInputElement>('tagsField')
+const {
+  openId,
+  setOpen,
+  openFilter,
+  focusAfterRemove,
+  settle,
+  narrow,
+  panel,
+  openPanel,
+  closePanel,
+  navigate,
+  focusAfterReset,
+} = useFilterBar(tagsField)
 const { tagsInput, onTagsInput, applyTagsNow, clearTags, resetTagsInput } = useTagsField({
   current: () => filter.value.tags,
   apply: (tags, replace) => setFilters({ tags }, replace),
@@ -48,12 +61,12 @@ const { tagsInput, onTagsInput, applyTagsNow, clearTags, resetTagsInput } = useT
 const hasFilter = computed(() => FILTERS.some((name) => filter.value[name]))
 function resetFilter() {
   resetTagsInput()
-  void router.push({ query: {} })
+  void navigate({}, false)
 }
 // The focus goes to the field, but the page stays where it is (the button is in the bar, the field far above after scrolling)
 function resetFromBar() {
   resetFilter()
-  tagsField.value?.focus({ preventScroll: true })
+  focusAfterReset()
 }
 
 // The period is one filter of two URL values; the pop-up works with a range of days like the lists of stems.
@@ -102,7 +115,6 @@ const chips = computed<FilterChip[]>(() => {
       : []),
   ]
 })
-const { openId, setOpen, openFilter, focusAfterRemove, settle } = useFilterBar(tagsField)
 async function removeFilter(id: string) {
   const ids = chips.value.map((chip) => chip.id)
   if (id === 'tags') {
@@ -195,11 +207,27 @@ watch(status, (now) => now === 'ready' && void nextTick(settle))
 
 const showList = computed(() => status.value === 'ready' && entries.value.length > 0)
 // The bar stays with "Waldesruh" as long as a filter is set, so that its chips show what caused it
-const showBar = computed(() => status.value === 'ready' && (showList.value || hasFilter.value))
+// Below 640 px the bar holds the way to the filters, so it stays while the list loads or has failed
+const showBar = computed(
+  () => narrow.value || (status.value === 'ready' && (showList.value || hasFilter.value)),
+)
 const barText = computed(() =>
-  entriesUnfiltered.value === null
+  status.value !== 'ready' || entriesUnfiltered.value === null
     ? ''
     : entriesText(totals.value?.entries ?? 0, entriesUnfiltered.value, hasFilter.value),
+)
+const panelFilters = computed(() => [
+  { id: 'range', name: 'Zeitraum' },
+  { id: 'user', name: personLabel.value },
+])
+const panelCount = computed(() =>
+  status.value === 'ready' && entriesUnfiltered.value !== null
+    ? plural(totals.value?.entries ?? 0, 'Eintrag', 'Einträge')
+    : null,
+)
+// From the URL: the chips of the people only come with the list
+const filterCount = computed(
+  () => [filter.value.tags, period.value, filter.value.user].filter(Boolean).length,
 )
 // TODO: "Gefilterte Liste exportieren" (see the design) once the administration has an export.
 </script>
@@ -212,7 +240,7 @@ const barText = computed(() =>
         Zeiten in den Details sind die Uhrzeit am Handy zum Zeitpunkt der Erfassung.
       </PageHeader>
 
-      <form @submit.prevent>
+      <form class="max-sm:hidden" @submit.prevent>
         <div class="flex flex-wrap items-end gap-x-3 gap-y-3">
           <div class="flex max-w-sm min-w-48 flex-1 flex-col text-sm text-mute">
             <label for="activity-tags">Kennung</label>
@@ -280,10 +308,36 @@ const barText = computed(() =>
       :text="barText"
       :chips="chips"
       :can-reset="hasFilter"
+      :filter-count="narrow ? filterCount : undefined"
+      @panel="openPanel()"
       @open="openFilter"
       @reset="resetFromBar"
       @remove="removeFilter"
     />
+
+    <FilterPanel
+      v-if="panel"
+      :section="panel.section"
+      :filters="panelFilters"
+      :chips="chips"
+      :tags="filter.tags"
+      :count="panelCount"
+      :can-reset="hasFilter"
+      @tags="(tags, replace) => setFilters({ tags }, replace)"
+      @reset="resetFilter"
+      @close="closePanel"
+    >
+      <template #default="{ id }">
+        <FilterRange v-if="id === 'range'" type="date" :filter="period" @change="setPeriod" />
+        <FilterChecklist
+          v-else
+          :options="personOptions"
+          :picks="people"
+          without-none
+          @change="(picks) => setFilters({ user: picks.join(',') })"
+        />
+      </template>
+    </FilterPanel>
 
     <div class="page-column">
       <LoadFailure v-if="status === 'error'" :failure="failure" @retry="load" />

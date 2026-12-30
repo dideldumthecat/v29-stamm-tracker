@@ -54,11 +54,19 @@ const input = computed(
     ({
       number: { inputmode: 'decimal' },
       count: { inputmode: 'numeric' },
-      date: { type: 'date' },
+      date: {
+        type: 'date',
+        // iOS Safari gives its date field a width of its own, centers the value and lets an empty field collapse
+        class:
+          'max-sm:min-w-0 max-sm:appearance-none max-sm:[&::-webkit-date-and-time-value]:min-h-6 max-sm:[&::-webkit-date-and-time-value]:text-left',
+      },
     })[props.type],
 )
-// A date field needs about 10 rem: the two fields stack in the narrow pop-up instead of being cut off
-const dateWidth = computed(() => props.type === 'date' && 'min-w-40')
+// A date field needs about 10 rem: the two fields stack in the narrow pop-up instead of being cut off. In the filter panel
+// (below 640 px) they are always stacked, each as wide as the panel.
+const dateWidth = computed(
+  () => props.type === 'date' && 'min-w-40 max-sm:min-w-0 max-sm:basis-full',
+)
 const row = 'flex h-10 items-center gap-3 rounded-md px-2 hover:bg-well'
 </script>
 

@@ -1,7 +1,15 @@
 import { test, expect, type Locator } from '@playwright/test'
 import { activityAnswer } from '../src/__tests__/fakeActivity'
 
-import { fakeApi, signIn, pageWidth, overflowWidth, filterName, resultsBar } from './helpers'
+import {
+  fakeApi,
+  signIn,
+  pageWidth,
+  overflowWidth,
+  filterName,
+  resultsBar,
+  withFilterRow,
+} from './helpers'
 
 test.beforeEach(async ({ page }) => fakeApi(page))
 
@@ -112,6 +120,7 @@ test.describe('activity', () => {
   test('searches while typing without Enter, and the cross clears field and filter', async ({
     page,
   }) => {
+    await withFilterRow(page)
     const field = page.getByLabel('Kennung', { exact: true })
     const clear = page.getByRole('button', { name: 'Kennung leeren', exact: true })
     await expect(clear).toHaveCount(0)
@@ -138,6 +147,7 @@ test.describe('activity', () => {
   test('shows the saw blade on the grey page while loading and keeps the filters', async ({
     page,
   }) => {
+    await withFilterRow(page)
     let release!: () => void
     const held = new Promise<void>((resolve) => (release = resolve))
     await page.route('**/api/insights/activity*', async (route) => {
@@ -168,6 +178,7 @@ test.describe('activity', () => {
   })
 
   test('does not rotate the saw blade with reduced motion', async ({ page }) => {
+    await withFilterRow(page)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.route('**/api/insights/activity*', () => new Promise(() => {}))
     await page.getByLabel('Kennung', { exact: true }).fill('128')
@@ -176,6 +187,7 @@ test.describe('activity', () => {
   })
 
   test('shows "Waldesruh" for a filter nobody understands', async ({ page }) => {
+    await withFilterRow(page)
     await page.getByLabel('Kennung', { exact: true }).fill('abc')
     await page.getByLabel('Kennung', { exact: true }).press('Enter')
     await expect(page.getByRole('heading', { name: 'Waldesruh', exact: true })).toBeVisible()
@@ -235,8 +247,9 @@ test.describe('activity', () => {
       const bar = resultsBar(page)
       const top = (locator: Locator) =>
         locator.evaluate((element) => element.getBoundingClientRect().top)
-      // below the header from lg on, at the top of the window below it (the header scrolls away)
-      const stuck = await bar.evaluate((element) => parseFloat(getComputedStyle(element).top))
+      const stuck = await page
+        .getByRole('banner')
+        .evaluate((element) => element.getBoundingClientRect().bottom)
 
       for (const y of [1000, 1800, 3000]) {
         await page.evaluate((to) => window.scrollTo(0, to), y)
@@ -275,6 +288,7 @@ test.describe('activity', () => {
   })
 
   test('filters by a beam tag and by two people at once', async ({ page }) => {
+    await withFilterRow(page)
     await page.getByLabel('Kennung', { exact: true }).fill('104-a')
     await expect(page).toHaveURL(/tags=104-a/)
     await expect(page.getByRole('button', { name: 'Kennung: 104-a', exact: true })).toBeVisible()
@@ -303,6 +317,7 @@ test.describe('activity', () => {
   })
 
   test('keeps the filter in the URL through a reload and the back button', async ({ page }) => {
+    await withFilterRow(page)
     await page.getByLabel('Kennung', { exact: true }).fill('128')
     await page.getByLabel('Kennung', { exact: true }).press('Enter')
     await page.getByRole('button', { name: 'Person', exact: true }).click()
@@ -331,6 +346,7 @@ test.describe('activity', () => {
   test('filters by period and person in drop-downs and shows them as chips that open and remove them', async ({
     page,
   }) => {
+    await withFilterRow(page)
     const chips = page.getByRole('list', { name: 'Aktive Filter', exact: true })
     await expect(chips).toHaveCount(0)
 
@@ -374,7 +390,7 @@ test.describe('activity', () => {
     ).toBeFocused()
   })
 
-  for (const width of [390, 1280]) {
+  for (const width of [640, 1280]) {
     test(`keeps the drop-downs inside the window, at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 700 })
       for (const name of ['Zeitraum', 'Person']) {
@@ -394,6 +410,7 @@ test.describe('activity', () => {
   }
 
   test('shows "Waldesruh" for an empty result and clears the filter again', async ({ page }) => {
+    await withFilterRow(page)
     await page.getByLabel('Kennung', { exact: true }).fill('999')
     await page.getByLabel('Kennung', { exact: true }).press('Enter')
     await expect(page.getByRole('heading', { name: 'Waldesruh', exact: true })).toBeVisible()
@@ -408,6 +425,7 @@ test.describe('activity', () => {
   test('has "Filter zurücksetzen" at the right end of the results bar only while a filter is set', async ({
     page,
   }) => {
+    await withFilterRow(page)
     const link = page.getByRole('button', { name: 'Filter zurücksetzen', exact: true })
     await expect(link).toHaveCount(0)
 

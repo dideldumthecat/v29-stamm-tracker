@@ -7,6 +7,7 @@ import {
   pageWidth,
   overflowWidth,
   filterName,
+  withFilterRow,
   resultsBar,
   mainNavigation,
 } from './helpers'
@@ -29,6 +30,7 @@ test.describe('stem list', () => {
   test('Balken lists the beams, filters by tag, opens a beam and keeps its own URL; the path follows the kind', async ({
     page,
   }) => {
+    await withFilterRow(page)
     await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
     const links = (await mainNavigation(page)).getByRole('link')
@@ -68,6 +70,7 @@ test.describe('stem list', () => {
   test('opens from the navigation, sorts, filters by tag and keeps both through the detail view', async ({
     page,
   }) => {
+    await withFilterRow(page)
     await page.goto('/insights/activity')
     await signIn(page, 'K7QM4XHT9RDP')
     const navigation = await mainNavigation(page)
@@ -120,6 +123,7 @@ test.describe('stem list', () => {
   test('writes filters and sort with their names, and the copied link opens the same list', async ({
     page,
   }) => {
+    await withFilterRow(page)
     await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     await page.goto('/insights/stems?Lagerplatz=Polter Süd,Polter Nord&sort=Geändert&dir=desc')
@@ -166,6 +170,7 @@ test.describe('stem list', () => {
   test('filters through the drop-downs of the columns: ticks, chips, back button, link, reset', async ({
     page,
   }) => {
+    await withFilterRow(page)
     await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     await expect(tags(page)).toHaveCount(4)
@@ -251,6 +256,7 @@ test.describe('stem list', () => {
   test('searches a text while typing, takes a range and opens the filters by keyboard', async ({
     page,
   }) => {
+    await withFilterRow(page)
     await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
 
@@ -303,6 +309,7 @@ test.describe('stem list', () => {
   test('finds the stem of a beam tag, and offers no "Nicht erfasst" for "Geändert"', async ({
     page,
   }) => {
+    await withFilterRow(page)
     await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     await page.getByRole('textbox', { name: 'Kennung', exact: true }).fill('104-a')
@@ -406,6 +413,7 @@ test.describe('stem list', () => {
   test('picks the days of "Geändert" with the date pickers; an old link and a reload keep them', async ({
     page,
   }) => {
+    await withFilterRow(page)
     await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     await filterButton(page, 'Geändert').click()
@@ -450,7 +458,7 @@ test.describe('stem list', () => {
 
   test('keeps the drop-downs inside a narrow window', async ({ page }) => {
     // Tall enough for the filter buttons: the emulated phone misplaces a click after scrolling down to one.
-    await page.setViewportSize({ width: 390, height: 800 })
+    await page.setViewportSize({ width: 640, height: 800 })
     await page.goto('/insights/stems')
     await signIn(page, 'K7QM4XHT9RDP')
     for (const name of ['Holzart', 'Geändert']) {
@@ -459,7 +467,7 @@ test.describe('stem list', () => {
         .getByRole('dialog', { name: filterName(name), exact: true })
         .boundingBox())!
       expect(box.x).toBeGreaterThanOrEqual(0)
-      expect(box.x + box.width).toBeLessThanOrEqual(390)
+      expect(box.x + box.width).toBeLessThanOrEqual(640)
       await page.keyboard.press('Escape')
     }
   })
