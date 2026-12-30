@@ -73,8 +73,10 @@ jobs:
           NAME="db-$(TZ=Europe/Berlin date +%Y-%m-%d-%H%M%S)-before-${GITHUB_SHA::7}.sql"
           ssh -i key.pem -o UserKnownHostsFile=known_hosts "$SSH_USERNAME@$SSH_HOST" sh -s -- "$REMOTE_PATH" "$PHP_BIN" "$NAME" <<'SCRIPT'
           set -e
+          umask 077
           cd "$1"
           mkdir -p var/backups
+          find var/backups -type f -exec chmod 600 {} +
           FILE="var/backups/$3"
           # mysqldump ends a complete dump with this line; an empty or interrupted file lacks it
           if ! "$2" bin/console app:db:dump > "$FILE" || ! tail -n 1 "$FILE" | grep -q '^-- Dump completed'; then
