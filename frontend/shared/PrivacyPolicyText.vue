@@ -54,10 +54,24 @@
     </section>
 
     <section class="flex flex-col gap-3">
-      <h2 class="text-xl font-bold">4. Anmeldung und Erfassung</h2>
+      <h2 class="text-xl font-bold">4. Öffentliche Ansicht</h2>
       <p>
-        Erfassung und Administration sind nur mit einem persönlichen Einladungscode zugänglich. Von
-        angemeldeten Personen verarbeiten wir:
+        Die Übersichten unter /insights (Stämme, Balken, Polter, Aktivität und Auswertungen) sind
+        ohne Anmeldung für alle einsehbar. Sichtbar sind die erfassten Werte, Notizen und Fotos mit
+        Zeitpunkt; statt des Namens erscheint die Nutzergruppe.
+      </p>
+      <p>
+        Zweck ist es, das Bauprojekt öffentlich nachvollziehbar zu machen. Rechtsgrundlage ist Art.
+        6 Abs. 1 lit. f DSGVO. Falls ein Foto oder eine Notiz Sie betrifft, schreiben Sie uns. Wir
+        prüfen das und entfernen den Inhalt gegebenenfalls.
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <h2 class="text-xl font-bold">5. Anmeldung und Erfassung</h2>
+      <p>
+        Erfassen und die Einstellungen der Administration sind nur mit einem persönlichen
+        Einladungscode möglich. Von angemeldeten Personen verarbeiten wir:
       </p>
       <ul class="flex list-disc flex-col gap-2 pl-6">
         <li>
@@ -96,7 +110,7 @@
     </section>
 
     <section class="flex flex-col gap-3">
-      <h2 class="text-xl font-bold">5. Cookie und Speicherung auf dem Gerät</h2>
+      <h2 class="text-xl font-bold">6. Cookie und Speicherung auf dem Gerät</h2>
       <p>Es gibt keine Cookies für Werbung oder Analyse.</p>
       <ul class="flex list-disc flex-col gap-2 pl-6">
         <li>
@@ -123,7 +137,7 @@
     </section>
 
     <section class="flex flex-col gap-3">
-      <h2 class="text-xl font-bold">6. Kontakt per E-Mail und Telefon</h2>
+      <h2 class="text-xl font-bold">7. Kontakt per E-Mail und Telefon</h2>
       <p>
         Wenn Sie uns schreiben oder anrufen, verarbeiten wir Ihre Angaben (z. B. Name,
         E-Mail-Adresse, Telefonnummer, Inhalt der Nachricht), um Ihr Anliegen zu bearbeiten.
@@ -138,7 +152,7 @@
     </section>
 
     <section class="flex flex-col gap-3">
-      <h2 class="text-xl font-bold">7. Links zu anderen Websites</h2>
+      <h2 class="text-xl font-bold">8. Links zu anderen Websites</h2>
       <p>
         Links zu alexandersumma.de und OpenStreetMap sind einfache Links. Daten werden erst
         übertragen, wenn Sie sie anklicken. Dann gelten die Datenschutzhinweise des jeweiligen
@@ -147,7 +161,7 @@
     </section>
 
     <section class="flex flex-col gap-3">
-      <h2 class="text-xl font-bold">8. Ihre Rechte</h2>
+      <h2 class="text-xl font-bold">9. Ihre Rechte</h2>
       <p>
         Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und
         Datenübertragbarkeit (Art. 15 bis 18 und 20 DSGVO).
