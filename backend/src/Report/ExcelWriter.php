@@ -3,6 +3,7 @@
 namespace App\Report;
 
 use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\CellVerticalAlignment;
 use OpenSpout\Common\Entity\Style\Color;
@@ -41,6 +42,12 @@ final class ExcelWriter
         $writer->close();
     }
 
+    /** Cell::fromValue() would turn a text starting with "=" into a formula. */
+    private function cell(mixed $value, Style $style): Cell
+    {
+        return \is_string($value) && '' !== $value ? new StringCell($value, $style) : Cell::fromValue($value, $style);
+    }
+
     private function setWidths(WorksheetEntity $worksheet, Sheet $sheet): void
     {
         foreach ($sheet->columnWidths() as $index => $width) {
@@ -52,7 +59,7 @@ final class ExcelWriter
     {
         $style = new Style(fontBold: true, fontColor: Color::WHITE, backgroundColor: Color::BLACK, shouldWrapText: true, cellVerticalAlignment: CellVerticalAlignment::TOP);
 
-        return new Row(array_map(static fn (string $header) => Cell::fromValue($header, $style), $sheet->headers));
+        return new Row(array_map(fn (string $header) => $this->cell($header, $style), $sheet->headers));
     }
 
     /** @return list<Row> */
@@ -63,7 +70,7 @@ final class ExcelWriter
             foreach ($sheet->headers as $index => $_) {
                 $value = $values[$index] ?? null;
                 $wrap = !\in_array($index, $sheet->unwrapped, true) && \is_string($value) && (mb_strlen($value) > Sheet::MAX_WIDTH || str_contains($value, "\n"));
-                $cells[] = Cell::fromValue($value, new Style(format: $sheet->formats[$index], shouldWrapText: $wrap ?: null, cellVerticalAlignment: CellVerticalAlignment::TOP));
+                $cells[] = $this->cell($value, new Style(format: $sheet->formats[$index], shouldWrapText: $wrap ?: null, cellVerticalAlignment: CellVerticalAlignment::TOP));
             }
 
             return new Row($cells);
