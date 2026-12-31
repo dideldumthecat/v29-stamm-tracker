@@ -1,0 +1,147 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+
+import PhotoGallery from '../components/PhotoGallery.vue'
+
+const photo = (id: string) => ({ id, taken_at: '2026-10-31T10:00:00Z' })
+const close = vi.fn()
+
+enableAutoUnmount(afterEach)
+beforeEach(() => {
+  close.mockClear()
+  // jsdom has neither modal dialogs nor pointer capture, and no layout: a 400 px frame filled by the photo
+  HTMLDialogElement.prototype.close = close
+  HTMLElement.prototype.setPointerCapture = () => {}
+  for (const size of ['clientWidth', 'clientHeight'])
+    vi.spyOn(Element.prototype, size as 'clientWidth', 'get').mockReturnValue(400)
+  for (const size of ['offsetWidth', 'offsetHeight'])
+    vi.spyOn(HTMLElement.prototype, size as 'offsetWidth', 'get').mockReturnValue(400)
+})
+afterEach(() => void vi.restoreAllMocks())
+
+function open(count = 3) {
+  const wrapper = mount(PhotoGallery, {
+    props: {
+      photos: ['a', 'b', 'c'].slice(0, count).map(photo),
+      tag: '104',
+      missing: new Set<string>(),
+      index: 1 % count,
+      'onUpdate:index': (index: number) => void wrapper.setProps({ index }),
+    },
+  })
+  const stage = wrapper.get('img').element.parentElement!
+  // The frame has its corner at 0/0 here, so the positions are those from its center.
+  async function finger(type: string, x: number, y: number, pointerId = 1) {
+    stage.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        pointerId,
+        pointerType: 'touch',
+        clientX: x,
+        clientY: y,
+      }),
+    )
+    await wrapper.vm.$nextTick()
+  }
+  async function stroke(dx: number, dy: number) {
+    await finger('pointerdown', 0, 0)
+    await finger('pointermove', dx, dy)
+    await finger('pointerup', dx, dy)
+  }
+  async function tap(x = 0, y = 0) {
+    await finger('pointerdown', x, y)
+    await finger('pointerup', x, y)
+  }
+  const percent = () => wrapper.get('button[aria-label^="Zoom"]').text()
+  const transform = () => wrapper.get('img').element.style.transform
+  return { wrapper, finger, stroke, tap, percent, transform, index: () => wrapper.props('index') }
+}
+
+describe('photo gallery, touch', () => {
+  it('zooms around the fingers with a pinch, moves with them and stops at 400 %', async () => {
+    const { finger, percent, transform } = open()
+    await finger('pointerdown', 0, 0, 1)
+    await finger('pointerdown', 100, 0, 2)
+    await finger('pointermove', 200, 0, 2)
+    expect(percent()).toBe('200 %')
+    expect(transform()).toBe('translate(0px) scale(2)')
+
+    // both fingers 30 px down, the distance unchanged in the end
+    await finger('pointermove', 0, 30, 1)
+    await finger('pointermove', 200, 30, 2)
+    expect(percent()).toBe('200 %')
+    expect(transform()).toContain('30px) scale(2)')
+
+    await finger('pointermove', 2000, 30, 2)
+    expect(percent()).toBe('400 %')
+  })
+
+  it('does not jump, swipe or tap when the fingers of a pinch are lifted', async () => {
+    const { finger, tap, percent, transform, index } = open()
+    await finger('pointerdown', 0, 0, 1)
+    await finger('pointerdown', 100, 0, 2)
+    await finger('pointermove', 200, 0, 2)
+    const before = transform()
+    await finger('pointerup', 200, 0, 2)
+    await finger('pointermove', 0, 0, 1)
+    expect(transform()).toBe(before)
+    await finger('pointerup', 0, 0, 1)
+    await tap()
+    expect(percent()).toBe('200 %')
+    expect(index()).toBe(1)
+    expect(close).not.toHaveBeenCalled()
+  })
+
+  it('toggles 250 % with a double tap, once even if the browser adds a dblclick', async () => {
+    const { wrapper, tap, percent, transform } = open()
+    await tap(40, 0)
+    expect(percent()).toBe('100 %')
+    await tap(40, 0)
+    await wrapper.get('img').trigger('dblclick')
+    expect(percent()).toBe('250 %')
+    expect(transform()).toBe('translate(-60px) scale(2.5)')
+
+    await tap()
+    await tap()
+    expect(percent()).toBe('100 %')
+  })
+
+  it('pans a zoomed photo up to its edge and does not swipe', async () => {
+    const { wrapper, stroke, transform, index } = open()
+    await wrapper.get('button[aria-label="Vergrößern"]').trigger('click')
+    await stroke(-300, 0)
+    expect(transform()).toBe('translate(-100px) scale(1.5)')
+    await stroke(0, 300)
+    expect(index()).toBe(1)
+    expect(close).not.toHaveBeenCalled()
+  })
+
+  it('swipes to the next and previous photo at 100 %, and down to close', async () => {
+    const { stroke, index } = open()
+    await stroke(-80, 10)
+    expect(index()).toBe(2)
+    await stroke(80, -10)
+    expect(index()).toBe(1)
+    await stroke(10, 120)
+    expect(close).toHaveBeenCalledOnce()
+  })
+
+  it('ignores small, diagonal and upward movements', async () => {
+    const { stroke, index } = open()
+    await stroke(-30, 0)
+    await stroke(-90, 70)
+    await stroke(0, -150)
+    expect(index()).toBe(1)
+    expect(close).not.toHaveBeenCalled()
+  })
+
+  it('has no thumbnails for a single photo and stays on it when swiped', async () => {
+    const { wrapper, stroke, index } = open(1)
+    expect(wrapper.findAll('button[aria-pressed]')).toHaveLength(0)
+    await stroke(-80, 0)
+    await stroke(80, 0)
+    expect(index()).toBe(0)
+    await stroke(0, 120)
+    expect(close).toHaveBeenCalledOnce()
+  })
+})

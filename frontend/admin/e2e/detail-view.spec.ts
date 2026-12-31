@@ -70,6 +70,50 @@ test.describe('detail view', () => {
     await expect(dialog).toBeHidden()
   })
 
+  test('zooms with two fingers and a double tap, swipes through the photos and closes', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 740 })
+    await page.goto('/insights/stems/104')
+    await signIn(page, 'K7QM4XHT9RDP')
+    await page.getByRole('button', { name: 'Foto vergrößern', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    const zoom = dialog.getByRole('button', { name: /^Zoom/ })
+
+    // Real touches through the Chrome protocol: unlike synthetic events they obey `touch-action`.
+    const session = await page.context().newCDPSession(page)
+    await session.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: number[][]) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+      })
+    const swipe = async (from: number[], to: number[]) => {
+      await touch('touchStart', from)
+      await touch('touchMove', to)
+      await touch('touchEnd')
+    }
+
+    await touch('touchStart', [150, 400], [240, 400])
+    await touch('touchMove', [105, 400], [285, 400])
+    await touch('touchEnd')
+    await expect(zoom).toHaveText('200 %')
+    expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1)
+    await zoom.click()
+
+    for (let tap = 0; tap < 2; tap++) {
+      await touch('touchStart', [195, 400])
+      await touch('touchEnd')
+    }
+    await expect(zoom).toHaveText('250 %')
+    await zoom.click()
+
+    await swipe([300, 400], [100, 410])
+    await expect(dialog).toContainText('Foto 2 von 2')
+    await swipe([195, 300], [200, 520])
+    await expect(dialog).toBeHidden()
+  })
+
   test('puts Fotos left (40 %), Balken, Kennzahlen, Merkmale and Verlauf right (60 %), one column below 900px', async ({
     page,
   }) => {
