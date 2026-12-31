@@ -36,7 +36,7 @@ describe('key figure formatting', () => {
   })
 
   it('writes the diameter class as the two whole cm it holds', () => {
-    expect(formatFigure(figure(32, 'cm'))).toBe('32–33 cm')
+    expect(formatFigure(figure(32, 'cm'))).toBe('32–33\u00a0cm')
     expect(formatFigure(figure(null, 'cm'))).toBeNull()
   })
 })

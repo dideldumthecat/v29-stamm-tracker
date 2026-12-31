@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import type { KeyFigure } from '@/api/contract'
 
 import FigureInfo from '@/components/FigureInfo.vue'
-import { formatFigure, formatPercent } from '@/keyFigures'
+import { formatFigure, formatPercent, keepUnits } from '@/keyFigures'
 
 /**
  * The card "Kennzahlen": one row per figure in the grid of the attribute rows, with a button that opens the formula.
@@ -41,7 +41,7 @@ const openKey = ref<string | null>(null)
             </span>
             <span v-else class="block text-ink tabular-nums">{{ formatFigure(figure) }}</span>
             <span class="mt-meta block text-caption wrap-anywhere text-mute">{{
-              figure.source
+              keepUnits(figure.source)
             }}</span>
           </p>
           <FigureInfo
@@ -49,7 +49,7 @@ const openKey = ref<string | null>(null)
             :open="openKey === figure.key"
             :label="figure.label"
             :formula="figure.formula"
-            :inserted="figure.inserted"
+            :inserted="figure.inserted && keepUnits(figure.inserted)"
             :result="formatFigure(figure)!"
             :note="figure.note"
             class="absolute top-1/2 -right-[13px] -translate-y-1/2"

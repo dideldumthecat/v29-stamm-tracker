@@ -13,10 +13,14 @@ export const formatVolume = (cubicMetres: number) => volume.format(cubicMetres)
 /** A share as whole percent, without the sign: 0.6047 → "60". The lists reuse it. */
 export const formatPercent = (share: number) => percent.format(share * 100)
 
+/** "4,10 m" → the same with a no-break space, so that a line of the server never breaks between a number and its unit. */
+export const keepUnits = (line: string) =>
+  line.replace(/(\d) (?=(?:%|cm|m|m³|fm|Rm)(?![\p{L}\d]))/gu, '$1\u00a0')
+
 /** "32–33 cm" for the diameter class, "0,502 fm", "0,304 m³" or "60 %", the unit set off by a no-break space; null if the figure cannot be calculated. */
 export function formatFigure(figure: KeyFigure): string | null {
   if (figure.value === null) return null
-  if (figure.unit === 'cm') return formatDiameterClass(figure.value)
+  if (figure.unit === 'cm') return keepUnits(formatDiameterClass(figure.value))
   return figure.unit === '%'
     ? `${formatPercent(figure.value)} %`
     : `${formatVolume(figure.value)} ${figure.unit}`
