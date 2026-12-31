@@ -416,6 +416,14 @@ describe('photos', () => {
     expect(thumbs.map((thumb) => thumb.attributes('aria-pressed'))).toEqual(['false', 'true'])
   })
 
+  it('shows no thumbnails for a single photo, neither on the page nor in the gallery', async () => {
+    const { wrapper } = await open('/insights/beams/00104-A')
+    expect(section(wrapper, 'Fotos').findAll('button[aria-pressed]')).toHaveLength(0)
+
+    await largePhoto(wrapper).trigger('click')
+    expect(wrapper.get('dialog').findAll('button[aria-pressed]')).toHaveLength(0)
+  })
+
   it('names position and recording time of the chosen photo under the large one, also if it is not uploaded', async () => {
     const { wrapper } = await open('/insights/stems/104')
     const photos = section(wrapper, 'Fotos')

@@ -227,7 +227,7 @@ const iconButton =
       </button>
     </div>
 
-    <div class="flex justify-center gap-2 overflow-x-auto px-4 py-3">
+    <div v-if="ids.length > 1" class="flex justify-center gap-2 overflow-x-auto px-4 py-3">
       <button
         v-for="(photo, position) in ids"
         :key="photo"

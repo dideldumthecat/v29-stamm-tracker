@@ -9,8 +9,8 @@ import type { PhotoRecord } from '@/detail'
 const props = defineProps<{ photos: PhotoRecord[]; tag: string }>()
 const ids = computed(() => props.photos.map((photo) => photo.id))
 
-// Frame of the stage (also for the empty and the not-uploaded state)
-const stage = 'h-[420px] min-h-60 w-full overflow-hidden rounded-xl border border-line'
+// The photo area (also for the empty and the not-uploaded state): takes the height the frame has left, at least 240 px
+const stage = 'relative min-h-60 w-full flex-1 overflow-hidden'
 
 const selected = ref(0)
 const galleryOpen = ref(false)
@@ -20,8 +20,12 @@ const markMissing = (id: string) => (missing.value = new Set(missing.value).add(
 </script>
 
 <template>
-  <section aria-label="Fotos">
-    <!-- No photos: the same frame and height as the stage, nothing to click. -->
+  <!-- One frame around photo, caption and thumbnails. The page may cap its height (sticky column); `min-h-fit` keeps the content inside. -->
+  <section
+    aria-label="Fotos"
+    class="flex h-[500px] min-h-fit flex-col rounded-xl border border-line p-3 min-[900px]:h-[600px]"
+  >
+    <!-- No photos: nothing to click. -->
     <div
       v-if="!ids.length"
       role="img"
@@ -39,12 +43,12 @@ const markMissing = (id: string) => (missing.value = new Set(missing.value).add(
         <ImageIcon :size="64" :stroke-width="1.5" aria-hidden="true" />
         <p>Foto noch nicht hochgeladen</p>
       </div>
-      <!-- The whole frame opens the gallery; the cursor is the only hint. object-contain: the photo is never cropped.
-           While the section is sticky it is a flex column with a maximum height (set by the page): the frame gives way, down to 240 px. -->
+      <!-- The whole photo area opens the gallery; the cursor is the only hint. object-contain: the photo is never cropped.
+           The image is positioned, so its own size does not count towards the height of the frame. -->
       <button
         v-else
         type="button"
-        :class="[stage, 'flex cursor-zoom-in items-center justify-center']"
+        :class="[stage, 'cursor-zoom-in']"
         aria-label="Foto vergrößern"
         @click="galleryOpen = true"
       >
@@ -52,18 +56,18 @@ const markMissing = (id: string) => (missing.value = new Set(missing.value).add(
           :key="ids[selected]"
           :src="`/api/photos/${ids[selected]}`"
           alt=""
-          class="size-full object-contain"
+          class="absolute inset-0 size-full object-contain"
           @error="markMissing(ids[selected])"
         />
       </button>
 
-      <!-- shrink-0: in the sticky column only the stage gives way. -->
+      <!-- shrink-0: only the photo area gives way. -->
       <p class="mt-2 shrink-0 text-center text-caption text-mute tabular-nums">
         Foto {{ selected + 1 }} von {{ ids.length }} ·
         {{ formatRecent(photos[selected].taken_at) }}
       </p>
 
-      <div class="mt-3 flex flex-wrap gap-2">
+      <div v-if="ids.length > 1" class="mt-3 flex shrink-0 flex-wrap justify-center gap-2">
         <button
           v-for="(id, position) in ids"
           :key="id"
