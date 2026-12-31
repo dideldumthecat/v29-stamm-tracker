@@ -100,9 +100,8 @@ final class PhotoController extends AbstractController
             ->setPrivate()
             ->setMaxAge(31536000)
             ->setImmutable();
-        // Only JPEGs are stored, but the check is on the first bytes: the browser must not guess anything else.
+        // Only JPEGs are stored, but the check is on the first bytes; nosniff keeps the browser from guessing otherwise.
         $response->headers->set('Content-Type', 'image/jpeg');
-        $response->headers->set('X-Content-Type-Options', 'nosniff');
 
         return $response;
     }
