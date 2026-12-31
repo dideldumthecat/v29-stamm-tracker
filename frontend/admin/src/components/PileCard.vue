@@ -9,7 +9,7 @@ import { progressText, stemsText } from '@/pileCard'
 import { formatVolume, mapUrl } from '@/piles'
 
 /**
- * The card of one pile on the page "Polter": progress and yield side by side (stacked on a phone).
+ * The card of one pile on the page "Polter": progress and yield side by side (stacked below `lg`).
  * All numbers come from the server; the card only formats them and sizes the progress bar.
  */
 const props = defineProps<{ section: PileCardSection }>()
@@ -94,7 +94,7 @@ const figures = computed(() => {
       </template>
     </p>
 
-    <div class="mt-6 grid gap-x-12 gap-y-8 md:grid-cols-2">
+    <div class="mt-6 grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-2">
       <div data-progress>
         <h3 class="text-label font-bold">Fortschritt</h3>
         <!-- Starts level with the top of the figures of "Ausbeute", sized like their numbers, flush with the right end of the bar -->
@@ -145,11 +145,13 @@ const figures = computed(() => {
 
       <div data-yield>
         <h3 class="text-label font-bold">Ausbeute</h3>
-        <dl class="mt-3 flex gap-3 sm:gap-8">
+        <!-- On a phone the two beam sizes stand side by side and the sawn timber below them over the full width -->
+        <dl class="mt-3 grid grid-cols-2 gap-3 sm:flex sm:gap-8">
           <div
             v-for="figure in figures"
             :key="figure.key"
-            class="flex max-w-[168px] min-w-0 flex-1 flex-col gap-2.5 rounded-xl border border-line bg-paper px-5 py-[18px]"
+            class="flex min-w-0 flex-col gap-2.5 rounded-xl border border-line bg-paper px-3 py-[18px] sm:max-w-[168px] sm:flex-1 sm:px-5"
+            :class="figure.key === 'sawn-timber' && 'max-sm:col-span-2'"
             :data-figure="figure.key"
           >
             <dt class="flex items-center gap-1.5 text-caption font-medium text-mute">
