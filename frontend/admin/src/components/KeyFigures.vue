@@ -22,7 +22,7 @@ const openKey = ref<string | null>(null)
       <div
         v-for="figure in figures"
         :key="figure.key"
-        class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 py-3"
+        class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 py-3 max-sm:grid-cols-[8.5rem_minmax(0,1fr)]"
       >
         <dt class="text-caption font-semibold wrap-anywhere text-mute">{{ figure.label }}</dt>
         <!-- The button hangs 13 px into the card padding, so that the icon (18 px in a 44 px target) ends at the content edge;

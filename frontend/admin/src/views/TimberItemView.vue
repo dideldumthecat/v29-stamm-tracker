@@ -245,7 +245,7 @@ watch(() => route.params.tag, load, { immediate: true })
               <div
                 v-for="row in parts.rows"
                 :key="row.id"
-                class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 py-3"
+                class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 py-3 max-sm:grid-cols-[8.5rem_minmax(0,1fr)]"
               >
                 <dt class="text-caption font-semibold wrap-anywhere text-mute">{{ row.name }}</dt>
                 <dd class="space-y-3 wrap-anywhere">
