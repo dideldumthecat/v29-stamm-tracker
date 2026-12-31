@@ -12,6 +12,7 @@ import {
 
 import { formatRecent } from '@v29/shared/time'
 import { photoFileName, plaqueTag, type PhotoRecord } from '@/detail'
+import { useImageCorner } from '@/useImageCorner'
 import { usePhotoGestures } from '@/usePhotoGestures'
 
 const props = defineProps<{
@@ -55,6 +56,7 @@ const {
   onPointerUp,
 } = usePhotoGestures(viewport, image, { swipe: go, swipeDown: () => dialog.value?.close() })
 watch(index, () => reset())
+const downloadPosition = useImageCorner(viewport, image, zoom, pan)
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'ArrowLeft') go(-1)
@@ -78,7 +80,7 @@ const iconButton =
     @close="emit('close')"
     @keydown="onKeydown"
   >
-    <!-- Below 900 px: heading and close button, then the zoom buttons centered between two equal columns, the download at the left. -->
+    <!-- Below 900 px: heading and close button, then the zoom buttons centered between two equal columns. -->
     <header
       class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 max-[900px]:grid max-[900px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] max-[900px]:gap-x-2"
     >
@@ -110,19 +112,6 @@ const iconButton =
             <PlusIcon :size="22" aria-hidden="true" />
           </button>
         </div>
-        <span class="mx-2 h-6 w-px bg-mute max-[900px]:hidden" aria-hidden="true" />
-        <component
-          :is="isMissing ? 'span' : 'a'"
-          class="flex h-11 items-center gap-2 rounded-lg bg-paper px-4 font-bold text-ink max-[900px]:col-start-1 max-[900px]:row-start-2 max-[900px]:w-11 max-[900px]:justify-center max-[900px]:justify-self-start max-[900px]:px-0"
-          :class="{ 'opacity-40': isMissing }"
-          :href="isMissing ? undefined : `/api/photos/${id}`"
-          :download="isMissing ? undefined : photoFileName(tag, index + 1)"
-          :aria-disabled="isMissing || undefined"
-          aria-label="Herunterladen"
-        >
-          <DownloadIcon :size="20" aria-hidden="true" />
-          <span class="max-[900px]:hidden">Herunterladen</span>
-        </component>
         <button
           type="button"
           :class="iconButton"
@@ -183,6 +172,17 @@ const iconButton =
       >
         <ChevronRightIcon :size="28" aria-hidden="true" />
       </button>
+      <!-- Beside the frame of the photo, not inside: pressing it is no gesture on the photo. The global focus ring is dark: here white on a black rim. -->
+      <a
+        v-if="!isMissing"
+        class="absolute flex size-11 items-center justify-center rounded-lg border border-paper/60 bg-[#000]/55 text-paper focus-visible:shadow-[0_0_0_7px_#000] focus-visible:outline-paper"
+        :style="downloadPosition"
+        :href="`/api/photos/${id}`"
+        :download="photoFileName(tag, index + 1)"
+        aria-label="Herunterladen"
+      >
+        <DownloadIcon :size="20" aria-hidden="true" />
+      </a>
     </div>
 
     <div

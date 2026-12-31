@@ -86,15 +86,9 @@ test.describe('detail view', () => {
         await box('Vergrößern'),
         await box('Schließen'),
       ]
-      const download = (await dialog
-        .getByRole('link', { name: 'Herunterladen', exact: true })
-        .boundingBox())!
       // The dialog, not the viewport: a desktop browser keeps its scrollbar beside it.
       const screen = (await dialog.boundingBox())!
       expect((minus.x + plus.x + plus.width) / 2).toBeCloseTo(screen.width / 2, 0)
-      expect(download.width).toBe(44)
-      expect(download.y).toBe(plus.y)
-      expect(download.x + download.width).toBeLessThanOrEqual(minus.x)
       expect(close.y + close.height).toBeLessThanOrEqual(plus.y)
       await expect(dialog.getByRole('button', { name: 'Nächstes Foto', exact: true })).toBeHidden()
       expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
@@ -144,6 +138,77 @@ test.describe('detail view', () => {
     await swipe([195, 300], [200, 520])
     await expect(dialog).toBeHidden()
   })
+
+  for (const [width, height] of [
+    [390, 740],
+    [1280, 700],
+  ]) {
+    for (const [format, w, h] of [
+      ['landscape', 1600, 1200],
+      ['portrait', 1200, 1600],
+    ] as const) {
+      test(`keeps the download on the corner of a ${format} photo at ${width}px`, async ({
+        page,
+      }) => {
+        await page.route('**/api/photos/*', (route) =>
+          route.fulfill({
+            contentType: 'image/svg+xml',
+            body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#888"/></svg>`,
+          }),
+        )
+        await page.setViewportSize({ width, height })
+        await page.goto('/insights/stems/104')
+        await signIn(page, 'K7QM4XHT9RDP')
+        await page.getByRole('button', { name: 'Foto vergrößern', exact: true }).click()
+        const dialog = page.getByRole('dialog')
+        const download = dialog.getByRole('link', { name: 'Herunterladen', exact: true })
+        const photo = dialog.getByRole('img', { name: 'Foto 1 von 2', exact: true })
+        const stage = dialog.locator('div.touch-none')
+        // How far the button's bottom right corner lies inside that of the photo, or of the photo area where that is nearer
+        const insets = async () => {
+          const [button, image, area] = [
+            (await download.boundingBox())!,
+            (await photo.boundingBox())!,
+            (await stage.boundingBox())!,
+          ]
+          expect(button.width).toBe(44)
+          return [
+            Math.min(image.x + image.width, area.x + area.width) - button.x - button.width,
+            Math.min(image.y + image.height, area.y + area.height) - button.y - button.height,
+          ]
+        }
+        // The position is computed with the layout size in whole pixels: up to 1 px off at 400 %.
+        const offTarget = async () =>
+          Math.max(...(await insets()).map((inset) => Math.abs(inset - 12)))
+        await expect.poll(offTarget).toBeLessThanOrEqual(1)
+        expect(
+          (await photo.boundingBox())!.width / (await photo.boundingBox())!.height,
+        ).toBeCloseTo(w / h, 1)
+
+        for (let step = 0; step < 4; step++)
+          await dialog.getByRole('button', { name: 'Vergrößern', exact: true }).click()
+        await expect(dialog.getByRole('button', { name: /^Zoom 400 %/ })).toBeVisible()
+        const area = (await stage.boundingBox())!
+        for (const [x, y] of [
+          [10, 10],
+          [area.width - 10, area.height - 10],
+        ]) {
+          await stage.dragTo(stage, {
+            sourcePosition: { x: area.width / 2, y: area.height / 2 },
+            targetPosition: { x, y },
+          })
+          await expect.poll(offTarget).toBeLessThanOrEqual(1)
+        }
+
+        // The download comes right before the thumbnails.
+        await dialog.getByRole('button', { name: 'Foto 1', exact: true }).focus()
+        await page.keyboard.press('Shift+Tab')
+        await expect(download).toBeFocused()
+        await expect(download).toHaveCSS('outline-color', 'rgb(255, 255, 255)')
+        await expect(download).toHaveCSS('outline-style', 'solid')
+      })
+    }
+  }
 
   test('puts Fotos left (40 %), Balken, Kennzahlen, Merkmale and Verlauf right (60 %), one column below 900px', async ({
     page,

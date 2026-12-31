@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 
 import PhotoGallery from '../components/PhotoGallery.vue'
+import { cornerInset } from '../useImageCorner'
 
 const photo = (id: string) => ({ id, taken_at: '2026-10-31T10:00:00Z' })
 const close = vi.fn()
@@ -143,5 +144,41 @@ describe('photo gallery, touch', () => {
     expect(index()).toBe(0)
     await stroke(0, 120)
     expect(close).toHaveBeenCalledOnce()
+  })
+})
+
+describe('photo gallery, download', () => {
+  const frame = { width: 400, height: 600 }
+  const landscape = { width: 400, height: 300 }
+  const portrait = { width: 300, height: 600 }
+  const still = { x: 0, y: 0 }
+
+  it('sits in the bottom right corner of the photo', () => {
+    expect(cornerInset(frame, landscape, 1, still)).toEqual({ right: 12, bottom: 162 })
+    expect(cornerInset(frame, portrait, 1, still)).toEqual({ right: 62, bottom: 12 })
+  })
+
+  it('follows the corner when the photo is moved inwards', () => {
+    expect(cornerInset(frame, landscape, 1.5, { x: -100, y: 0 })).toEqual({
+      right: 12,
+      bottom: 87,
+    })
+    expect(cornerInset(frame, portrait, 2, { x: -150, y: 0 })).toEqual({ right: 62, bottom: 12 })
+  })
+
+  it('stays in the corner of the frame when the corner of the photo is outside', () => {
+    expect(cornerInset(frame, landscape, 4, { x: 100, y: 100 })).toEqual({ right: 12, bottom: 12 })
+  })
+
+  it('stays inside the frame and waits in its corner until the photo is measured', () => {
+    expect(cornerInset(frame, landscape, 1, { x: -900, y: 0 }).right).toBe(344)
+    expect(cornerInset(frame, { width: 0, height: 0 }, 1, still)).toEqual({ right: 12, bottom: 12 })
+  })
+
+  it('is offered for an uploaded photo only', async () => {
+    const { wrapper } = open()
+    expect(wrapper.get('a[aria-label="Herunterladen"]').attributes('download')).toBe('00104-2.jpg')
+    await wrapper.setProps({ missing: new Set(['b']) })
+    expect(wrapper.find('[aria-label="Herunterladen"]').exists()).toBe(false)
   })
 })
