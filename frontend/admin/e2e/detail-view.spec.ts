@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 
+import { snapshotFixture } from '../src/__tests__/fakeSnapshot'
 import { fakeApi, signIn, overflowWidth } from './helpers'
 
 test.beforeEach(async ({ page }) => fakeApi(page))
@@ -164,6 +165,48 @@ test.describe('detail view', () => {
     await page.setViewportSize({ width: 600, height: 500 })
     await page.evaluate(() => window.scrollTo(0, 700))
     expect((await photos.boundingBox())!.y).toBeLessThan(0)
+  })
+
+  test('gives thumbnails their own height and keeps the sticky frame in view', async ({ page }) => {
+    const photoId = snapshotFixture.attributes.find((attribute) => attribute.type === 'photo')!.id
+    let count = 1
+    await page.route('**/api/insights/snapshot', (route) => {
+      const snapshot = structuredClone(snapshotFixture)
+      const stem = snapshot.timber_items.find((item) => item.tag_number === '104')!
+      const [first] = stem.values[photoId]
+      stem.values[photoId] = Array.from({ length: count }, (_, n) => ({
+        ...first,
+        value: `00000000-0000-4000-8000-0000000000${n + 10}`,
+        event_id: `photo-${n}`,
+      }))
+      return route.fulfill({ json: snapshot })
+    })
+    await page.setViewportSize({ width: 390, height: 800 })
+    const frame = page.locator('section[aria-label="Fotos"]')
+    const stage = frame.getByRole('button', { name: 'Foto vergrößern', exact: true })
+    const sizes: { stage: number; frame: number }[] = []
+    await page.goto('/insights/stems/104')
+    await signIn(page, 'K7QM4XHT9RDP')
+    // The reload below must not interrupt the sign-in.
+    await expect(page.locator('h1')).toHaveText('00104')
+    for (count of [1, 3, 11]) {
+      await page.reload()
+      await expect(frame).toContainText(`Foto 1 von ${count}`)
+      sizes.push({
+        stage: (await stage.boundingBox())!.height,
+        frame: (await frame.boundingBox())!.height,
+      })
+    }
+    expect(sizes[0].frame).toBe(500)
+    expect(sizes.map((size) => size.stage)).toEqual(Array(3).fill(sizes[0].stage))
+    expect(sizes[1].frame).toBeGreaterThan(sizes[0].frame)
+    expect(sizes[2].frame).toBeGreaterThan(sizes[1].frame)
+
+    await page.setViewportSize({ width: 1280, height: 700 })
+    await page.locator('summary', { hasText: 'Verlauf' }).click()
+    await page.evaluate(() => window.scrollTo(0, 300))
+    await expect(frame).toBeInViewport({ ratio: 1 })
+    expect((await stage.boundingBox())!.height).toBeGreaterThanOrEqual(240)
   })
 
   test('opens the history as a timeline by device time and turns the chevron', async ({ page }) => {
