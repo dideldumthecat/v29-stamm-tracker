@@ -565,9 +565,30 @@ describe('card "Länger nicht synchronisiert"', () => {
         .map((th) => th.text()),
     ).toEqual(['Nutzer', 'Gerät', 'Einträge', 'Fotos', 'Offen seit', 'Letzter Sync'])
     expect(rows(wrapper)).toEqual([
-      ['Sägewerk', 'SM-A515F, Android 13, Chrome', '4', '2', 'Do, 09:15', 'Do, 08:50'],
-      ['', 'iPhone, iOS 18.6, Safari', '1', '–', 'gestern, 10:00', 'unbekannt'],
-      ['Florian', 'Unbekanntes Gerät', '–', '3', 'Do, 15:00', 'Mi, 17:30'],
+      [
+        'Sägewerk',
+        'SM-A515F, Android 13, Chrome',
+        'Einträge 4',
+        'Fotos 2',
+        'Offen seit Do, 09:15',
+        'Letzter Sync Do, 08:50',
+      ],
+      [
+        '',
+        'iPhone, iOS 18.6, Safari',
+        'Einträge 1',
+        'Fotos –',
+        'Offen seit gestern, 10:00',
+        'Letzter Sync unbekannt',
+      ],
+      [
+        'Florian',
+        'Unbekanntes Gerät',
+        'Einträge –',
+        'Fotos 3',
+        'Offen seit Do, 15:00',
+        'Letzter Sync Mi, 17:30',
+      ],
     ])
     const unknown = card(wrapper).findAll('tbody tr')[1]!.findAll('td')[5]!
     expect(unknown.classes()).toContain('text-mute')
