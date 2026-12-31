@@ -21,6 +21,14 @@ DirectoryIndex index.html index.php
 
     RewriteEngine On
 
+    # Plain HTTP moves to HTTPS. Where TLS ends before Apache (DDEV router, `ddev share`), only X-Forwarded-Proto
+    # tells the scheme. localhost stays on HTTP: the Vite dev server proxies /api to it inside the container.
+    RewriteCond %{REQUEST_SCHEME} !=https
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
     # Determine the RewriteBase automatically and set it as environment variable.
     # If you are using Apache aliases to do mass virtual hosting or installed the
     # project in a subdirectory, the base path will be prepended to allow proper
