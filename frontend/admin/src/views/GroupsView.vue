@@ -140,16 +140,16 @@ const button =
               Zuerst sieht die Gruppe kein Merkmal; welche, legst du danach fest.
             </p>
           </div>
-          <div class="mt-6 flex justify-end gap-3">
-            <button type="button" :class="[button, 'border-ink']" @click="toggleAdd(onOpenAdd)">
-              Abbrechen
-            </button>
+          <div class="mt-10 flex flex-wrap gap-3">
             <button
               type="submit"
               :class="[button, 'border-ink bg-ink text-paper']"
               :disabled="busy"
             >
               Anlegen
+            </button>
+            <button type="button" :class="[button, 'border-ink']" @click="toggleAdd(onOpenAdd)">
+              Abbrechen
             </button>
           </div>
         </form>

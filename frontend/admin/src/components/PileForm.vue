@@ -182,10 +182,7 @@ const coordinates = [
       </div>
     </div>
 
-    <div class="mt-6 flex justify-end gap-3">
-      <button type="button" :class="[button, 'border-ink']" @click="emit('cancel')">
-        Abbrechen
-      </button>
+    <div class="mt-10 flex flex-wrap gap-3 sm:pl-42">
       <button
         type="submit"
         :class="[
@@ -195,6 +192,9 @@ const coordinates = [
         :disabled="disabled"
       >
         Speichern
+      </button>
+      <button type="button" :class="[button, 'border-ink']" @click="emit('cancel')">
+        Abbrechen
       </button>
     </div>
   </form>

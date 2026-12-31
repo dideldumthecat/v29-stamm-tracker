@@ -421,7 +421,7 @@ describe('add', () => {
     const { wrapper } = await open()
     await click(wrapper, 'Nutzer hinzufügen')
 
-    await wrapper.get('form').findAll('button')[0].trigger('click')
+    await click(wrapper, 'Abbrechen')
 
     expect(wrapper.find('[data-add-arrow]').exists()).toBe(false)
   })

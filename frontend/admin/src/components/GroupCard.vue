@@ -128,30 +128,9 @@ const label = 'text-caption font-semibold text-mute'
           </p>
         </div>
       </div>
-
-      <div :class="row">
-        <p :id="`${id}-delete`" :class="[label, 'sm:pt-3']">Löschen</p>
-        <div>
-          <button
-            type="button"
-            :class="[button, hasUsers ? 'border-line bg-well text-dim' : 'border-alert text-alert']"
-            :disabled="hasUsers || busy"
-            :aria-describedby="hasUsers ? `${id}-delete-hint` : undefined"
-            @click="$emit('remove')"
-          >
-            Gruppe löschen
-          </button>
-          <p v-if="hasUsers" :id="`${id}-delete-hint`" class="mt-2 text-mute">
-            Nur möglich, solange die Gruppe keine Nutzer hat.
-          </p>
-        </div>
-      </div>
     </div>
 
-    <div class="mt-6 flex justify-end gap-3">
-      <button type="button" :class="[button, 'border-ink']" @click="$emit('cancel')">
-        Abbrechen
-      </button>
+    <div class="mt-10 flex flex-wrap gap-3 sm:pl-42">
       <button
         type="submit"
         :class="[
@@ -162,6 +141,27 @@ const label = 'text-caption font-semibold text-mute'
       >
         Speichern
       </button>
+      <button type="button" :class="[button, 'border-ink']" @click="$emit('cancel')">
+        Abbrechen
+      </button>
+    </div>
+
+    <div :class="[row, '-mx-5 mt-6 border-t border-line px-5 pt-6 sm:-mx-6 sm:px-6']">
+      <p :id="`${id}-delete`" :class="[label, 'sm:pt-3']">Löschen</p>
+      <div>
+        <button
+          type="button"
+          :class="[button, hasUsers ? 'border-line bg-well text-dim' : 'border-alert text-alert']"
+          :disabled="hasUsers || busy"
+          :aria-describedby="hasUsers ? `${id}-delete-hint` : undefined"
+          @click="$emit('remove')"
+        >
+          Gruppe löschen
+        </button>
+        <p v-if="hasUsers" :id="`${id}-delete-hint`" class="mt-2 text-mute">
+          Nur möglich, solange die Gruppe keine Nutzer hat.
+        </p>
+      </div>
     </div>
   </form>
 </template>

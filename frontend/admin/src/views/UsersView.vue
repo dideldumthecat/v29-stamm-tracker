@@ -178,16 +178,16 @@ const label = 'text-caption font-semibold text-mute'
               </SelectField>
             </div>
           </div>
-          <div class="mt-6 flex justify-end gap-3">
-            <button type="button" :class="[button, 'border-ink']" @click="toggleAdd(onOpenAdd)">
-              Abbrechen
-            </button>
+          <div class="mt-10 flex flex-wrap gap-3">
             <button
               type="submit"
               :class="[button, 'border-ink bg-ink text-paper']"
               :disabled="busy"
             >
               Anlegen
+            </button>
+            <button type="button" :class="[button, 'border-ink']" @click="toggleAdd(onOpenAdd)">
+              Abbrechen
             </button>
           </div>
         </form>
@@ -328,43 +328,9 @@ const label = 'text-caption font-semibold text-mute'
                   </p>
                 </div>
               </div>
-
-              <div
-                v-if="isBlocked(openUser) || openUser.can_block"
-                class="grid gap-x-6 gap-y-2 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center"
-              >
-                <p :id="`${id}-access-label`" :class="label">Zugang</p>
-                <div
-                  class="flex flex-wrap gap-3"
-                  role="group"
-                  :aria-labelledby="`${id}-access-label`"
-                >
-                  <button
-                    v-if="isBlocked(openUser)"
-                    type="button"
-                    :class="[button, 'border-ink']"
-                    :disabled="busy"
-                    @click="setBlocked(openUser, false)"
-                  >
-                    Nutzer entsperren
-                  </button>
-                  <button
-                    v-else
-                    type="button"
-                    :class="[button, 'border-alert text-alert']"
-                    :disabled="busy"
-                    @click="askBlock(openUser)"
-                  >
-                    Nutzer sperren
-                  </button>
-                </div>
-              </div>
             </div>
 
-            <div class="mt-6 flex justify-end gap-3">
-              <button type="button" :class="[button, 'border-ink']" @click="openId = null">
-                Abbrechen
-              </button>
+            <div class="mt-10 flex flex-wrap gap-3 sm:pl-42">
               <button
                 type="submit"
                 :class="[
@@ -375,6 +341,40 @@ const label = 'text-caption font-semibold text-mute'
               >
                 Speichern
               </button>
+              <button type="button" :class="[button, 'border-ink']" @click="openId = null">
+                Abbrechen
+              </button>
+            </div>
+
+            <div
+              v-if="isBlocked(openUser) || openUser.can_block"
+              class="-mx-5 mt-6 grid gap-x-6 gap-y-2 border-t border-line px-5 pt-6 sm:-mx-6 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center sm:px-6"
+            >
+              <p :id="`${id}-access-label`" :class="label">Zugang</p>
+              <div
+                class="flex flex-wrap gap-3"
+                role="group"
+                :aria-labelledby="`${id}-access-label`"
+              >
+                <button
+                  v-if="isBlocked(openUser)"
+                  type="button"
+                  :class="[button, 'border-ink']"
+                  :disabled="busy"
+                  @click="setBlocked(openUser, false)"
+                >
+                  Nutzer entsperren
+                </button>
+                <button
+                  v-else
+                  type="button"
+                  :class="[button, 'border-alert text-alert']"
+                  :disabled="busy"
+                  @click="askBlock(openUser)"
+                >
+                  Nutzer sperren
+                </button>
+              </div>
             </div>
           </form>
         </section>
