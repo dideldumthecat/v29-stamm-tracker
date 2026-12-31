@@ -210,6 +210,45 @@ test.describe('detail view', () => {
     }
   }
 
+  test('keeps the thumbnail of the current photo visible in the strip of the gallery', async ({
+    page,
+  }) => {
+    const photoId = snapshotFixture.attributes.find((attribute) => attribute.type === 'photo')!.id
+    await page.route('**/api/insights/snapshot', (route) => {
+      const snapshot = structuredClone(snapshotFixture)
+      const stem = snapshot.timber_items.find((item) => item.tag_number === '104')!
+      const [first] = stem.values[photoId]
+      stem.values[photoId] = Array.from({ length: 11 }, (_, n) => ({
+        ...first,
+        value: `00000000-0000-4000-8000-0000000000${n + 10}`,
+        event_id: `photo-${n}`,
+      }))
+      return route.fulfill({ json: snapshot })
+    })
+    await page.setViewportSize({ width: 390, height: 740 })
+    await page.goto('/insights/stems/104')
+    await signIn(page, 'K7QM4XHT9RDP')
+    await page.getByRole('button', { name: 'Foto 11', exact: true }).click()
+    await page.getByRole('button', { name: 'Foto vergrößern', exact: true }).click()
+
+    const dialog = page.getByRole('dialog')
+    const thumbnail = (position: number) =>
+      dialog.getByRole('button', { name: `Foto ${position}`, exact: true })
+    await expect(thumbnail(11)).toBeInViewport({ ratio: 1 })
+    for (let position = 10; position >= 1; position--) {
+      await page.keyboard.press('ArrowLeft')
+      await expect(thumbnail(position)).toBeInViewport({ ratio: 1 })
+    }
+    for (let position = 2; position <= 11; position++) {
+      await page.keyboard.press('ArrowRight')
+      await expect(thumbnail(position)).toBeInViewport({ ratio: 1 })
+    }
+    // Only the strip has scrolled.
+    expect(await dialog.evaluate((element) => [element.scrollLeft, element.scrollTop])).toEqual([
+      0, 0,
+    ])
+  })
+
   test('puts Fotos left (40 %), Balken, Kennzahlen, Merkmale and Verlauf right (60 %), one column below 900px', async ({
     page,
   }) => {

@@ -182,3 +182,22 @@ describe('photo gallery, download', () => {
     expect(wrapper.find('[aria-label="Herunterladen"]').exists()).toBe(false)
   })
 })
+
+describe('photo gallery, thumbnails', () => {
+  it('scrolls the strip to the active one: at once on opening, smoothly on a change', async () => {
+    const scrollTo = vi.fn()
+    HTMLElement.prototype.scrollTo = scrollTo
+    // Thumbnails of 88 px side by side in the 400 px frame of the tests
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const position = this.getAttribute('aria-label')?.match(/^Foto (\d)$/)?.[1]
+      return new DOMRect(position ? (Number(position) - 1) * 96 : 0, 0, position ? 88 : 400, 66)
+    })
+    const { wrapper } = open()
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 96 - 156, behavior: 'instant' })
+
+    await wrapper.setProps({ index: 2 })
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 192 - 156, behavior: 'smooth' })
+  })
+})

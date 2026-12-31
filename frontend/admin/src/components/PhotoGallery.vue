@@ -28,6 +28,7 @@ const emit = defineEmits<{ close: []; broken: [id: string] }>()
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const viewport = useTemplateRef<HTMLElement>('viewport')
 const image = useTemplateRef<HTMLImageElement>('image')
+const strip = useTemplateRef<HTMLElement>('strip')
 
 const ids = computed(() => props.photos.map((photo) => photo.id))
 const id = computed(() => ids.value[index.value])
@@ -37,7 +38,31 @@ const kind = computed(() => (props.tag.includes('-') ? 'Balken' : 'Stamm'))
 // Opened with the native modal: Esc, the backdrop and focus handling come with it.
 onMounted(() => {
   if (dialog.value && !dialog.value.open) dialog.value.showModal?.()
+  showThumbnail('instant')
 })
+
+// Centers the thumbnail of the current photo as far as the ends allow. Not `scrollIntoView`: it would scroll the dialog and the page too.
+function showThumbnail(behavior: ScrollBehavior) {
+  const frame = strip.value
+  const thumbnail = frame?.children[index.value]
+  if (!frame || !thumbnail) return
+  const box = thumbnail.getBoundingClientRect()
+  const left =
+    frame.scrollLeft +
+    box.left -
+    frame.getBoundingClientRect().left -
+    (frame.clientWidth - box.width) / 2
+  // The optional call is for jsdom, which has no scrollTo
+  frame.scrollTo?.({ left, behavior })
+}
+watch(
+  index,
+  () => {
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    showThumbnail(still ? 'instant' : 'smooth')
+  },
+  { flush: 'post' },
+)
 
 const go = (step: number) => {
   const next = index.value + step
@@ -187,6 +212,7 @@ const iconButton =
 
     <div
       v-if="ids.length > 1"
+      ref="strip"
       class="flex touch-pan-x justify-center-safe gap-2 overflow-x-auto overscroll-x-contain px-4 py-3"
     >
       <button
