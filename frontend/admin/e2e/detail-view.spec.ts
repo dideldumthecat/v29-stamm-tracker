@@ -202,6 +202,26 @@ test.describe('detail view', () => {
     expect(sizes[1].frame).toBeGreaterThan(sizes[0].frame)
     expect(sizes[2].frame).toBeGreaterThan(sizes[1].frame)
 
+    // 64 px thumbnails below 900 px, 48 px from there on
+    const thumbnail = (position: number) =>
+      frame.getByRole('button', { name: `Foto ${position}`, exact: true })
+    expect((await thumbnail(1).boundingBox())!.width).toBe(64)
+    count = 13
+    await page.setViewportSize({ width: 1448, height: 800 })
+    await page.reload()
+    await expect(frame).toContainText('Foto 1 von 13')
+    const tops = new Set<number>()
+    for (let position = 1; position <= 13; position++) {
+      const box = (await thumbnail(position).boundingBox())!
+      expect(box.width).toBe(48)
+      tops.add(box.y)
+    }
+    expect(tops.size).toBe(2)
+    await page.locator('summary', { hasText: 'Verlauf' }).click()
+    await page.evaluate(() => window.scrollTo(0, 300))
+    await expect(frame).toBeInViewport({ ratio: 1 })
+    await page.locator('summary', { hasText: 'Verlauf' }).click()
+
     await page.setViewportSize({ width: 1280, height: 700 })
     await page.locator('summary', { hasText: 'Verlauf' }).click()
     await page.evaluate(() => window.scrollTo(0, 300))

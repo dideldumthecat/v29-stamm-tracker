@@ -90,7 +90,7 @@ const markMissing = (id: string) => (missing.value = new Set(missing.value).add(
       >
         <span
           v-if="missing.has(id)"
-          class="flex size-16 items-center justify-center rounded-lg bg-soft"
+          class="flex size-16 items-center justify-center rounded-lg bg-soft min-[900px]:size-12"
         >
           <ImageIcon :size="20" class="text-dim" aria-hidden="true" />
         </span>
@@ -98,7 +98,7 @@ const markMissing = (id: string) => (missing.value = new Set(missing.value).add(
           v-else
           :src="`/api/photos/${id}`"
           alt=""
-          class="size-16 rounded-lg object-cover group-hover:opacity-100"
+          class="size-16 rounded-lg object-cover group-hover:opacity-100 min-[900px]:size-12"
           :class="position === selected ? '' : 'opacity-75'"
           @error="markMissing(id)"
         />
