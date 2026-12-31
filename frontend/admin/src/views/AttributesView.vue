@@ -148,7 +148,7 @@ const viewButton = 'flex h-11 items-center rounded-lg border-2 px-3 text-base'
               v-if="visible.length || isNew"
               ref="list"
               aria-label="Vorschau"
-              class="divide-y divide-soft"
+              class="divide-y divide-soft select-none [-webkit-touch-callout:none]"
             >
               <li
                 v-for="(attribute, index) in visible"
