@@ -70,6 +70,37 @@ test.describe('detail view', () => {
     await expect(dialog).toBeHidden()
   })
 
+  for (const width of [360, 390]) {
+    test(`centres the zoom buttons of the gallery and fits it into ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 740 })
+      await page.goto('/insights/stems/104')
+      await signIn(page, 'K7QM4XHT9RDP')
+      await page.getByRole('button', { name: 'Foto vergrößern', exact: true }).click()
+      const dialog = page.getByRole('dialog')
+      const box = async (name: string) =>
+        (await dialog.getByRole('button', { name, exact: true }).boundingBox())!
+      const [minus, plus, close] = [
+        await box('Verkleinern'),
+        await box('Vergrößern'),
+        await box('Schließen'),
+      ]
+      const download = (await dialog
+        .getByRole('link', { name: 'Herunterladen', exact: true })
+        .boundingBox())!
+      // The dialog, not the viewport: a desktop browser keeps its scrollbar beside it.
+      const screen = (await dialog.boundingBox())!
+      expect((minus.x + plus.x + plus.width) / 2).toBeCloseTo(screen.width / 2, 0)
+      expect(download.width).toBe(44)
+      expect(download.y).toBe(plus.y)
+      expect(download.x + download.width).toBeLessThanOrEqual(minus.x)
+      expect(close.y + close.height).toBeLessThanOrEqual(plus.y)
+      await expect(dialog.getByRole('button', { name: 'Nächstes Foto', exact: true })).toBeHidden()
+      expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+    })
+  }
+
   test('zooms with two fingers and a double tap, swipes through the photos and closes', async ({
     page,
   }) => {
