@@ -100,7 +100,7 @@ const iconButton =
 <template>
   <dialog
     ref="dialog"
-    class="m-0 size-full max-h-none max-w-none touch-none flex-col overflow-hidden border-0 bg-[#000] p-0 pr-(--inset-right) pl-(--inset-left) text-paper backdrop:bg-[#000] open:flex"
+    class="m-0 size-full max-h-none max-w-none touch-none flex-col overflow-hidden border-0 bg-[#000] p-0 pr-(--inset-right) pl-(--inset-left) text-paper select-none backdrop:bg-[#000] open:flex"
     aria-label="Fotogalerie"
     @close="emit('close')"
     @keydown="onKeydown"
@@ -152,7 +152,7 @@ const iconButton =
     <div class="relative min-h-0 flex-1">
       <div
         ref="viewport"
-        class="absolute inset-0 flex touch-none items-center justify-center overflow-hidden select-none"
+        class="absolute inset-0 flex touch-none items-center justify-center overflow-hidden"
         :class="zoom > 1 ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'"
         @wheel.prevent="onWheel"
         @dblclick="onDoubleClick"
@@ -232,6 +232,7 @@ const iconButton =
           v-else
           :src="`/api/photos/${photo}`"
           alt=""
+          draggable="false"
           class="size-full object-contain"
           @error="emit('broken', photo)"
         />

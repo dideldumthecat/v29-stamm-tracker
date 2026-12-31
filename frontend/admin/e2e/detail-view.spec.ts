@@ -45,6 +45,21 @@ test.describe('detail view', () => {
       '00104-1.jpg',
     )
 
+    // Fast clicks must not select anything.
+    for (const target of [
+      dialog.getByRole('button', { name: 'Nächstes Foto', exact: true }),
+      dialog.getByRole('button', { name: 'Vorheriges Foto', exact: true }),
+      dialog.getByText('Stamm 00104'),
+      dialog.getByRole('button', { name: 'Foto 1', exact: true }),
+    ]) {
+      // By position: the arrows are disabled at the ends, where a fast user keeps clicking.
+      const box = (await target.boundingBox())!
+      for (const clickCount of [2, 3]) {
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { clickCount })
+        expect(await page.evaluate(() => window.getSelection()!.toString())).toBe('')
+      }
+    }
+
     const photo = dialog.locator('img').first()
     const stage = dialog.locator('div.touch-none')
     await stage.dblclick()
