@@ -159,12 +159,13 @@ watch(() => route.params.tag, load, { immediate: true })
 
     <template v-else>
       <!-- From 900 px on two columns (40/60): the photos stay in view (sticky, spanning both rows) while header and cards scroll on the right.
-           Below, one column in the order of the DOM: Kopf, Fotos, Balken, Kennzahlen, Merkmale, Verlauf.
-           The header exists once (one heading for screen readers), the grid only moves it. Its 24 px at the sides line the text up with the cards. -->
-      <div class="grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <header
-          class="min-w-0 min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:-mb-2 min-[900px]:px-6"
-        >
+           Below, one column in the order of the DOM: Kopf, Fotos, Angelegt / Zuletzt geändert, Balken, Kennzahlen, Merkmale, Verlauf.
+           Header and dates exist once, the grid only moves them. Their padding at the sides (below 900 px for the dates only) lines the text up with the cards.
+           The last row takes the height the photos need beyond the text, so header and dates stay together. -->
+      <div
+        class="grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[900px]:grid-rows-[auto_auto_1fr]"
+      >
+        <header class="min-w-0 min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:px-6">
           <BackLink class="mb-2 w-fit" />
           <p class="text-[22px] font-bold">{{ isBeam ? 'BALKEN' : 'STAMM' }}</p>
           <h1 class="-mr-(--tracking-tag) text-5xl font-extrabold tracking-tag tabular-nums">
@@ -181,8 +182,24 @@ watch(() => route.params.tag, load, { immediate: true })
               <FormattedTag :tag-number="stemNumber(tag!)" class="underline underline-offset-4"
             /></span>
           </RouterLink>
+        </header>
+
+        <!-- Sticky 24 px (like the gap between the cards) under the page header.
+             The maximum height keeps the whole card in the viewport (the main photo shrinks, see ItemPhotos). It also leaves room for what sits below
+             the grid at the end of the page (bottom padding of the page and the footer, measured as `--footer-height`): there the card ends with its grid area,
+             and if it were taller it would be pushed up under the page header. -->
+        <ItemPhotos
+          :key="item.id"
+          class="min-[900px]:sticky min-[900px]:top-[calc(var(--header-offset)+24px)] min-[900px]:col-start-1 min-[900px]:row-span-3 min-[900px]:row-start-1 min-[900px]:flex min-[900px]:max-h-[calc(100dvh-var(--header-offset)-24px-var(--page-bottom)-var(--footer-height,0px))] min-[900px]:flex-col"
+          :photos="parts.photos"
+          :tag="tag!"
+        />
+
+        <div
+          class="min-w-0 px-4 max-[900px]:border-x max-[900px]:border-transparent min-[900px]:col-start-2 min-[900px]:row-start-2 min-[900px]:mt-3 min-[900px]:-mb-2 sm:px-6"
+        >
           <!-- Both blocks side by side at the left edge; when they do not fit, they stack. -->
-          <dl class="mt-9 flex flex-wrap gap-x-8 gap-y-3">
+          <dl class="flex flex-wrap gap-x-8 gap-y-3">
             <div>
               <dt class="text-caption wrap-anywhere text-mute">
                 Angelegt von {{ userName(item.created_by) }}
@@ -200,20 +217,9 @@ watch(() => route.params.tag, load, { immediate: true })
               </dd>
             </div>
           </dl>
-        </header>
+        </div>
 
-        <!-- Sticky 24 px (like the gap between the cards) under the page header.
-             The maximum height keeps the whole card in the viewport (the main photo shrinks, see ItemPhotos). It also leaves room for what sits below
-             the grid at the end of the page (bottom padding of the page and the footer, measured as `--footer-height`): there the card ends with its grid area,
-             and if it were taller it would be pushed up under the page header. -->
-        <ItemPhotos
-          :key="item.id"
-          class="min-[900px]:sticky min-[900px]:top-[calc(var(--header-offset)+24px)] min-[900px]:col-start-1 min-[900px]:row-span-2 min-[900px]:row-start-1 min-[900px]:flex min-[900px]:max-h-[calc(100dvh-var(--header-offset)-24px-var(--page-bottom)-var(--footer-height,0px))] min-[900px]:flex-col"
-          :photos="parts.photos"
-          :tag="tag!"
-        />
-
-        <div class="flex min-w-0 flex-col gap-6 min-[900px]:col-start-2 min-[900px]:row-start-2">
+        <div class="flex min-w-0 flex-col gap-6 min-[900px]:col-start-2 min-[900px]:row-start-3">
           <section v-if="beams.length" :class="card" aria-labelledby="beams-heading">
             <h2 id="beams-heading" class="text-lg font-bold">Balken</h2>
             <ul class="mt-2">

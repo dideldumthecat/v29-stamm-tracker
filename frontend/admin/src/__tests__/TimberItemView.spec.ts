@@ -68,7 +68,7 @@ describe('stem detail', () => {
     expect(wrapper.get('h1').text()).toBe('00104')
     expect(wrapper.get('main header p').text()).toBe('STAMM')
     expect(
-      wrapper.findAll('h1 + dl > div').map((row) =>
+      wrapper.findAll('header ~ div > dl > div').map((row) =>
         row
           .findAll('dt, dd')
           .map((cell) => cell.text())
