@@ -153,7 +153,7 @@ ddev share                                        # open the printed address on 
 
 ## Deployment
 
-Every push to `main` runs lint, build, unit tests, PHPStan and PHPUnit on GitHub (`.github/workflows/checks.yaml`). A manually started GitHub Actions workflow (`.github/workflows/deploy.yaml`) runs these checks first and then builds the app into `backend/public/` and the administration into `backend/public/insights/`, dumps the database on the server (see below), uploads `backend/` via rsync over SSH, clears the cache and runs migrations on the server.
+Every push to `main` deploys. The GitHub Actions workflow `.github/workflows/deploy.yaml` first runs all checks (`.github/workflows/checks.yaml`): lint, format check, build, unit tests, end-to-end tests of the app and the administration (Chromium and WebKit), php-cs-fixer, PHPStan and PHPUnit. Only if they pass, it builds the app into `backend/public/` and the administration into `backend/public/insights/`, dumps the database on the server (see below), uploads `backend/` via rsync over SSH, clears the cache and runs migrations on the server. The workflow can also be started manually. A running deploy is never cancelled; a newer run waits for it. If end-to-end tests fail, the Playwright reports are attached to the run as an artifact.
 
 **One-time setup**
 

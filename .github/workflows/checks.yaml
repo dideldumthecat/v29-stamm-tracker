@@ -1,9 +1,7 @@
 name: Checks
 
-# No end-to-end tests here: they need the Playwright image from DDEV and run locally.
+# Run by the Deploy workflow before every deploy (every push to main), or manually.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
   workflow_call:
 
@@ -44,6 +42,45 @@ jobs:
 
       - name: Unit tests
         run: npm run tests
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # npx takes the Playwright installed by `npm ci`, so the browsers match the lock file.
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      # Each Playwright config builds and serves its part itself; no backend is needed.
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            frontend/app/playwright-report/
+            frontend/admin/playwright-report/
+          retention-days: 7
 
   backend:
     runs-on: ubuntu-latest

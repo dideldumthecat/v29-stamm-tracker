@@ -1,8 +1,15 @@
 name: Deploy
 
-# Manual only: main receives many small commits, and every deploy runs migrations against the live database.
+# Every push to main deploys once all checks including E2E pass, and runs migrations against the live database.
+# Can also be started manually. A running deploy is never cancelled; of several waiting runs only the newest is kept.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
   checks:
