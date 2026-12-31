@@ -346,7 +346,7 @@ const label = 'text-caption font-semibold text-mute'
                     :disabled="busy"
                     @click="setBlocked(openUser, false)"
                   >
-                    Entsperren
+                    Nutzer entsperren
                   </button>
                   <button
                     v-else
@@ -355,7 +355,7 @@ const label = 'text-caption font-semibold text-mute'
                     :disabled="busy"
                     @click="askBlock(openUser)"
                   >
-                    Sperren
+                    Nutzer sperren
                   </button>
                 </div>
               </div>
@@ -406,7 +406,7 @@ const label = 'text-caption font-semibold text-mute'
       v-model:open="blockOpen"
       danger
       :title="`${blockTarget?.name} sperren?`"
-      confirm="Sperren"
+      confirm="Nutzer sperren"
       cancel="Abbrechen"
       @confirm="setBlocked(blockTarget!, true)"
     >

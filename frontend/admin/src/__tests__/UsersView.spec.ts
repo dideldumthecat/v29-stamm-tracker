@@ -288,7 +288,7 @@ describe('the rights', () => {
 
     await openUser(wrapper, 'Chef')
     expect(panel(wrapper).get('select').element.querySelectorAll('option')).toHaveLength(2)
-    expect(button(wrapper, 'Sperren')).toBeDefined()
+    expect(button(wrapper, 'Nutzer sperren')).toBeDefined()
     expect(row(wrapper, 'Ada').find('button').exists()).toBe(false)
   })
 
@@ -468,24 +468,24 @@ describe('new code, block and unblock', () => {
     const { wrapper, api } = await open()
     await openUser(wrapper, 'Bruno')
 
-    await click(wrapper, 'Sperren')
+    await click(wrapper, 'Nutzer sperren')
     expect(dialog()!.textContent).toContain('Bruno sperren?')
     expect(dialog()!.textContent).toContain('kommt nicht mehr in App und Administration')
     dialogButton('Abbrechen').click()
     await flushPromises()
     expect(api.users.users()[2].revoked_at).toBeNull()
 
-    await click(wrapper, 'Sperren')
-    dialogButton('Sperren').click()
+    await click(wrapper, 'Nutzer sperren')
+    dialogButton('Nutzer sperren').click()
     await flushPromises()
 
     expect(api.users.users()[2].revoked_at).not.toBeNull()
     expect(cells(wrapper, 'Bruno')[0]).toBe('Bruno Gesperrt')
     expect(wrapper.text()).toContain('Bruno ist gesperrt.')
-    expect(button(wrapper, 'Sperren')).toBeUndefined()
+    expect(button(wrapper, 'Nutzer sperren')).toBeUndefined()
     expect(button(wrapper, 'Neuer Code')).toBeUndefined()
 
-    await click(wrapper, 'Entsperren')
+    await click(wrapper, 'Nutzer entsperren')
 
     expect(api.users.users()[2].revoked_at).toBeNull()
     expect(cells(wrapper, 'Bruno')[0]).toBe('Bruno')
@@ -498,8 +498,8 @@ describe('new code, block and unblock', () => {
     await openUser(wrapper, 'Bruno')
     api.setOffline(true)
 
-    await click(wrapper, 'Sperren')
-    dialogButton('Sperren').click()
+    await click(wrapper, 'Nutzer sperren')
+    dialogButton('Nutzer sperren').click()
     await flushPromises()
 
     expect(wrapper.get('[role=alert]').text()).toContain('Keine Verbindung')

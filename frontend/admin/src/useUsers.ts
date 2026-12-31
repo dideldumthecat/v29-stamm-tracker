@@ -15,7 +15,7 @@ import { bodyOf, draftOf, isChanged, newDraft, type UserDraft } from '@/users'
 
 /**
  * The state and the actions of the page "Nutzer": the list, the one open user with what is typed in its card and the invite code, the
- * questions before "Neuer Code" and "Sperren", and the card that adds a user. The view only draws it. What the acting user may do comes
+ * questions before "Neuer Code" and "Nutzer sperren", and the card that adds a user. The view only draws it. What the acting user may do comes
  * from the server with every user (`can_manage`, `can_block`, `can_set_role`, `creatable_roles`): the page only hides what is not allowed,
  * the server refuses it too.
  */
@@ -119,7 +119,7 @@ export function useUsers() {
       (errors) => (saveErrors.value = errors),
     )
 
-  // "Neuer Code" and "Sperren" act at once, whatever is typed in the card. Both ask first (the old code stops working, the user is out).
+  // "Neuer Code" and "Nutzer sperren" act at once, whatever is typed in the card. Both ask first (the old code stops working, the user is out).
   const renewTarget = ref<AdminUser | null>(null)
   const renewOpen = ref(false)
   const askRenew = (user: AdminUser) => {

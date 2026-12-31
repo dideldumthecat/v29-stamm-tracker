@@ -122,17 +122,19 @@ test.describe('users', () => {
     await open(page, 'K7QM4XHT9RDP')
     await toggle(page, 'Bruno').click()
 
-    await card(page, 'Bruno').getByRole('button', { name: 'Sperren', exact: true }).click()
+    await card(page, 'Bruno').getByRole('button', { name: 'Nutzer sperren', exact: true }).click()
     await page
       .getByRole('alertdialog', { name: 'Bruno sperren?', exact: true })
-      .getByRole('button', { name: 'Sperren', exact: true })
+      .getByRole('button', { name: 'Nutzer sperren', exact: true })
       .click()
     await expect(user(page, 'Bruno').getByText('Gesperrt', { exact: true })).toBeVisible()
     await expect(
       card(page, 'Bruno').getByRole('button', { name: 'Neuer Code', exact: true }),
     ).toHaveCount(0)
 
-    await card(page, 'Bruno').getByRole('button', { name: 'Entsperren', exact: true }).click()
+    await card(page, 'Bruno')
+      .getByRole('button', { name: 'Nutzer entsperren', exact: true })
+      .click()
     await expect(user(page, 'Bruno').getByText('Gesperrt', { exact: true })).toHaveCount(0)
     await expect(
       card(page, 'Bruno').getByRole('button', { name: 'Neuer Code', exact: true }),
