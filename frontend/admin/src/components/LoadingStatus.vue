@@ -9,7 +9,7 @@ defineProps<{ textClass?: string }>()
 
 <!-- The loading state of a whole page or result area: attributes (`role`, `class`) fall through to `StatusCard`. -->
 <template>
-  <StatusCard title="Moment" :text-class="textClass">
+  <StatusCard title="Einen Moment …" :text-class="textClass">
     <template #icon>
       <SawBladeIcon :size="96" :stroke-width="1.5" spinning class="text-ink" aria-hidden="true" />
     </template>

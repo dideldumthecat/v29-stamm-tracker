@@ -158,7 +158,7 @@ test.describe('activity', () => {
     await page.getByLabel('Kennung', { exact: true }).press('Enter')
 
     const card = page.getByRole('status')
-    await expect(card.getByRole('heading', { name: 'Moment', exact: true })).toBeVisible()
+    await expect(card.getByRole('heading', { name: 'Einen Moment …', exact: true })).toBeVisible()
     await expect(card.getByText('Inhalt wird zurechtgesägt')).toBeVisible()
     await expect(card).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await expect(card).toHaveCSS('border-top-width', '0px')

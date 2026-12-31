@@ -268,7 +268,7 @@ describe('states', () => {
     void router.push('/insights/stems/104')
     await vi.waitFor(() => expect(wrapper.find('[role=status]').exists()).toBe(true))
 
-    expect(wrapper.get('[role=status]').text()).toContain('Moment')
+    expect(wrapper.get('[role=status]').text()).toContain('Einen Moment …')
     expect(wrapper.find('[role=status] svg').exists()).toBe(true)
     release()
     await flushPromises()

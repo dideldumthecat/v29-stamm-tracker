@@ -7,7 +7,7 @@ defineProps<{ failure: number }>()
 defineEmits<{ retry: [] }>()
 </script>
 
-<!-- The error state of all three pages, so texts and icons live in one place. Replaces the result area like "Moment". -->
+<!-- The error state of all three pages, so texts and icons live in one place. Replaces the result area like "Einen Moment …". -->
 <template>
   <StatusCard
     :title="failure === 0 ? 'Auf dem Holzweg' : 'Hier ist grad der Wurm drin'"
