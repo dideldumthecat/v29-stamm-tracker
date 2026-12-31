@@ -44,7 +44,7 @@ const input =
   <div class="relative bg-paper py-0.5">
     <button
       type="button"
-      class="block w-full cursor-pointer rounded-md py-5 pr-11 pl-11 text-left text-base hover:bg-well focus-visible:outline-offset-[-3px]"
+      class="block w-full cursor-pointer rounded-md py-5 pr-11 pl-11 text-left text-base wrap-anywhere hover:bg-well focus-visible:outline-offset-[-3px]"
       :class="selected ? 'bg-well ring-2 ring-ink ring-inset' : inherited && 'bg-locked text-mute'"
       :aria-current="selected ? 'true' : undefined"
       :aria-label="label"

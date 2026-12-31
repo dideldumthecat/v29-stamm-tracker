@@ -139,7 +139,10 @@ const viewButton = 'flex h-11 items-center rounded-lg border-2 px-3 text-base'
       <LoadFailure v-if="status === 'error'" :failure="failure" @retry="load" />
       <LoadingStatus v-else-if="status === 'loading'" role="status" />
 
-      <div v-else class="mt-2 grid items-start gap-6 lg:grid-cols-[440px_minmax(0,1fr)]">
+      <div
+        v-else
+        class="mt-2 grid grid-cols-1 items-start gap-6 lg:grid-cols-[440px_minmax(0,1fr)]"
+      >
         <div ref="left" class="relative w-full max-w-[440px] max-lg:mx-auto">
           <p class="sr-only" role="status">{{ announcement }}</p>
           <!-- Like the table of the lists: padding of 8 px, lines (soft) only between the fields, ending 8 px short of the card's edge -->
