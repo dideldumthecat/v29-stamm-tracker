@@ -20,7 +20,7 @@ class Photo
     /**
      * @param Uuid               $id           generated on the device, makes a repeated upload harmless
      * @param Uuid               $timberItemId where the photo was taken; no foreign key, the item may not be synced yet
-     * @param \DateTimeImmutable $takenAt      device time (import: EXIF or file date)
+     * @param \DateTimeImmutable $takenAt      device time
      */
     public function __construct(
         #[ORM\Id]
