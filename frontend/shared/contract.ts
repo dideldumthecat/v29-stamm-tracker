@@ -236,8 +236,9 @@ export interface PhotoUploadResponse {
 }
 
 // --- GET /api/photos/{id} ----------------------------------------------------
-// The JPEG exactly as uploaded (image/jpeg), only for signed-in users unless the server's switch INSIGHTS_PUBLIC is on.
-// 404 while the upload has not arrived.
+// The stored JPEG (image/jpeg), only for signed-in users unless the server's switch INSIGHTS_PUBLIC is on.
+// 404 while the upload has not arrived and after an administrator has deleted the photo. An administrator can also replace
+// the file, so it is not immutable: Cache-Control "private, no-cache" with an ETag, 304 for If-None-Match.
 
 // --- POST /api/diagnostics ---------------------------------------------------
 // The app records errors, failed requests and flow steps on the device and sends them by itself (no button, no

@@ -31,6 +31,15 @@ export interface AdminMeResponse {
   user: { id: Uuid; name: string; role: UserRole }
 }
 
+// --- POST /api/admin/photos/{id} ---------------------------------------------
+// Replaces the file of an uploaded photo. multipart/form-data with the file part "file": a JPEG, compressed in the browser like
+// in the app (which also drops the metadata). Same limits as POST /api/photos. The id stays; no event is written.
+// Status: 204, 400 malformed, 404 unknown, not uploaded yet or deleted, 413 over 10 MB, 415 not a JPEG.
+
+// --- DELETE /api/admin/photos/{id} -------------------------------------------
+// Appends a voided event by the signed-in administrator for every current assignment of the photo and removes the file.
+// A later upload of the same id is answered with 200 and does not restore it. Status: 204, 404 like above.
+
 // --- GET /api/session --------------------------------------------------------
 // Who is signed in to the administration and whether visitors may read, asked on page load. Needs no sign-in and is always 200:
 // `user` is null without a cookie, with an unknown or revoked one and for the role user. Not cacheable. Used by the administration only.

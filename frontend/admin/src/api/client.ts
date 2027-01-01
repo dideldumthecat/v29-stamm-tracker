@@ -25,12 +25,14 @@ export async function request<T = void>(
   body?: unknown,
   { silent = false } = {},
 ): Promise<T> {
+  // FormData (a file) goes as it is, the browser sets its Content-Type; everything else is JSON.
+  const json = body !== undefined && !(body instanceof FormData)
   let response: Response
   try {
     response = await fetch(`/api/${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: json ? { 'Content-Type': 'application/json' } : undefined,
+      body: json ? JSON.stringify(body) : (body as FormData | undefined),
     })
   } catch {
     throw new ApiError(0)

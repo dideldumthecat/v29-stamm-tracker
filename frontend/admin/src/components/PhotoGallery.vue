@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -7,11 +7,16 @@ import {
   ImageIcon,
   MinusIcon,
   PlusIcon,
+  RefreshCwIcon,
+  Trash2Icon,
   XIcon,
 } from '@lucide/vue'
 
 import { formatRecent } from '@v29/shared/time'
+import { user } from '@/auth'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { photoFileName, plaqueTag, type PhotoRecord } from '@/detail'
+import { deletePhoto, photoUrl, replacePhoto } from '@/photos'
 import { useImageCorner } from '@/useImageCorner'
 import { usePhotoGestures } from '@/usePhotoGestures'
 
@@ -23,7 +28,7 @@ const props = defineProps<{
   missing: Set<string>
 }>()
 const index = defineModel<number>('index', { required: true })
-const emit = defineEmits<{ close: []; broken: [id: string] }>()
+const emit = defineEmits<{ close: []; broken: [id: string]; deleted: [] }>()
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const viewport = useTemplateRef<HTMLElement>('viewport')
@@ -83,7 +88,47 @@ const {
 watch(index, () => reset())
 const downloadPosition = useImageCorner(viewport, image, zoom, pan)
 
+// Replacing and deleting (administrators only; `user` is null for visitors). Both ask first.
+const picker = useTemplateRef<HTMLInputElement>('picker')
+const askReplace = ref(false)
+const askDelete = ref(false)
+const replacement = shallowRef<File>()
+const busy = ref(false)
+const failure = ref('')
+watch(index, () => (failure.value = ''))
+
+function onPick(event: Event) {
+  const input = event.target as HTMLInputElement
+  replacement.value = input.files?.[0]
+  // Emptied, so that picking the same file again is a change too.
+  input.value = ''
+  askReplace.value = !!replacement.value
+}
+
+async function change(action: () => Promise<void>, message: string) {
+  busy.value = true
+  failure.value = ''
+  try {
+    await action()
+  } catch {
+    failure.value = message
+  } finally {
+    busy.value = false
+  }
+}
+const replace = () =>
+  change(async () => {
+    await replacePhoto(id.value, replacement.value!)
+    reset()
+  }, 'Das Foto konnte nicht ersetzt werden.')
+const remove = () =>
+  change(async () => {
+    await deletePhoto(id.value)
+    emit('deleted')
+  }, 'Das Foto konnte nicht gelöscht werden.')
+
 function onKeydown(event: KeyboardEvent) {
+  if (askReplace.value || askDelete.value) return
   if (event.key === 'ArrowLeft') go(-1)
   else if (event.key === 'ArrowRight') go(1)
   else if (event.key === '+' || event.key === '=') stepZoom(1)
@@ -137,6 +182,34 @@ const iconButton =
             <PlusIcon :size="22" aria-hidden="true" />
           </button>
         </div>
+        <div
+          v-if="user && !isMissing"
+          class="flex items-center gap-1 max-[900px]:col-span-3 max-[900px]:row-start-3 max-[900px]:justify-center"
+        >
+          <button
+            type="button"
+            :class="iconButton"
+            class="focus-visible:outline-paper"
+            aria-label="Foto ersetzen"
+            title="Foto ersetzen"
+            :disabled="busy"
+            @click="picker?.click()"
+          >
+            <RefreshCwIcon :size="20" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            :class="iconButton"
+            class="focus-visible:outline-paper"
+            aria-label="Foto löschen"
+            title="Foto löschen"
+            :disabled="busy"
+            @click="askDelete = true"
+          >
+            <Trash2Icon :size="20" aria-hidden="true" />
+          </button>
+          <input ref="picker" type="file" accept="image/*" class="hidden" @change="onPick" />
+        </div>
         <button
           type="button"
           :class="iconButton"
@@ -148,6 +221,9 @@ const iconButton =
         </button>
       </div>
     </header>
+    <p v-if="busy || failure" role="status" class="px-4 pb-2 text-center">
+      {{ busy ? 'Wird gespeichert …' : failure }}
+    </p>
 
     <div class="relative min-h-0 flex-1">
       <div
@@ -169,7 +245,7 @@ const iconButton =
           v-else
           :key="id"
           ref="image"
-          :src="`/api/photos/${id}`"
+          :src="photoUrl(id)"
           :alt="`Foto ${index + 1} von ${ids.length}`"
           draggable="false"
           class="max-h-full max-w-full"
@@ -202,7 +278,7 @@ const iconButton =
         v-if="!isMissing"
         class="absolute flex size-11 items-center justify-center rounded-lg border border-paper/60 bg-[#000]/55 text-paper focus-visible:shadow-[0_0_0_7px_#000] focus-visible:outline-paper"
         :style="downloadPosition"
-        :href="`/api/photos/${id}`"
+        :href="photoUrl(id)"
         :download="photoFileName(tag, index + 1)"
         aria-label="Herunterladen"
       >
@@ -230,7 +306,7 @@ const iconButton =
         <ImageIcon v-if="missing.has(photo)" :size="24" class="text-faint" aria-hidden="true" />
         <img
           v-else
-          :src="`/api/photos/${photo}`"
+          :src="photoUrl(photo)"
           alt=""
           draggable="false"
           class="size-full object-contain"
@@ -238,5 +314,28 @@ const iconButton =
         />
       </button>
     </div>
+
+    <ConfirmDialog
+      v-model:open="askReplace"
+      title="Foto ersetzen?"
+      confirm="Ersetzen"
+      cancel="Abbrechen"
+      :to="dialog ?? undefined"
+      @confirm="replace"
+    >
+      Das bisherige Bild wird mit „{{ replacement?.name }}“ überschrieben und lässt sich nicht
+      wiederherstellen.
+    </ConfirmDialog>
+    <ConfirmDialog
+      v-model:open="askDelete"
+      title="Foto löschen?"
+      confirm="Löschen"
+      cancel="Abbrechen"
+      danger
+      :to="dialog ?? undefined"
+      @confirm="remove"
+    >
+      Die Bilddatei wird endgültig entfernt. Im Verlauf erscheint die Entfernung.
+    </ConfirmDialog>
   </dialog>
 </template>

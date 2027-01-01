@@ -8,7 +8,8 @@ use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * Metadata of an uploaded JPEG; the file is in PhotoStorage under the same id. Insert-only like the events.
+ * Metadata of an uploaded JPEG; the file is in PhotoStorage under the same id. Insert-only like the events: size and sha256
+ * describe the upload, also after an administrator has replaced or deleted the file.
  * Which timber item shows the photo is decided by the attribute_recorded event holding its id, not by this row.
  */
 #[ORM\Entity(readOnly: true)]

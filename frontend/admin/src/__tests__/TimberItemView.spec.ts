@@ -38,7 +38,7 @@ const valueRow = (wrapper: VueWrapper, name: string) =>
   squeezed(
     wrapper.findAll('dt').find((dt) => dt.text() === name)!.element.parentElement!.textContent!,
   )
-const photoUrl = (id: string) => `/api/photos/${id}`
+const photoUrl = (id: string) => `/api/photos/${id}?r=0`
 const largePhoto = (wrapper: VueWrapper) =>
   section(wrapper, 'Fotos').get('button[aria-label="Foto vergrößern"]')
 

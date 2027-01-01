@@ -81,6 +81,75 @@ class ApiTest extends WebTestCase
         parent::tearDown();
     }
 
+    public function testReplacingKeepsTheIdAndChangesTheETag(): void
+    {
+        $this->admin();
+        $id = $this->upload(self::jpeg())['id'];
+        $this->download($id);
+        $etag = $this->client->getResponse()->headers->get('ETag');
+        self::assertStringContainsString('no-cache', $this->client->getResponse()->headers->get('Cache-Control'));
+        self::assertStringNotContainsString('immutable', $this->client->getResponse()->headers->get('Cache-Control'));
+        $this->client->request('GET', '/api/photos/'.$id, server: ['HTTP_IF_NONE_MATCH' => $etag]);
+        self::assertResponseStatusCodeSame(304);
+
+        $this->replace($id, $new = self::jpeg());
+
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame($new, $this->download($id));
+        self::assertNotSame($etag, $this->client->getResponse()->headers->get('ETag'));
+    }
+
+    public function testReplacingValidatesLikeAnUploadAndNeedsTheAdminRole(): void
+    {
+        $this->admin();
+        $id = $this->upload($old = self::jpeg())['id'];
+
+        $this->replace($id, 'GIF89a');
+        self::assertResponseStatusCodeSame(415);
+        $this->replace($id, self::jpeg(PhotoStorage::MAX_BYTES + 1));
+        self::assertResponseStatusCodeSame(413);
+        $this->replace($id, self::jpeg(), 'Alex Beispiel');
+        self::assertResponseStatusCodeSame(403);
+        $this->request('DELETE', '/api/admin/photos/'.$id);
+        self::assertResponseStatusCodeSame(403);
+        $this->replace('00000000-0000-7000-8000-000000000999', self::jpeg());
+        self::assertResponseStatusCodeSame(404);
+
+        self::assertSame($old, $this->download($id));
+    }
+
+    public function testDeletingRemovesTheFileForGoodButKeepsTheRow(): void
+    {
+        $this->admin();
+        $id = $this->upload(self::jpeg())['id'];
+
+        $this->request('DELETE', '/api/admin/photos/'.$id, as: 'Ada Admin');
+        self::assertResponseStatusCodeSame(204);
+        $this->upload(self::jpeg(), $id);
+        self::assertResponseStatusCodeSame(200);
+        $this->replace($id, self::jpeg());
+        self::assertResponseStatusCodeSame(404);
+
+        $this->download($id);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(1, $this->photoCount());
+    }
+
+    private function admin(): void
+    {
+        $this->em->persist(new User('Ada Admin', UserRole::Admin, Groups::v29($this->em), User::hashToken(User::normalizeToken('Ada Admin-test-token'))));
+        $this->em->flush();
+    }
+
+    private function replace(string $id, string $content, string $as = 'Ada Admin'): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'photo');
+        file_put_contents($file, $content);
+        $this->client->getCookieJar()->clear();
+        $this->client->getCookieJar()->set(new Cookie(SessionController::COOKIE, $as.'-test-token'));
+        $this->client->request('POST', '/api/admin/photos/'.$id, [], ['file' => new UploadedFile($file, 'photo.jpg', 'image/jpeg', null, true)]);
+    }
+
     private static function jpeg(int $bytes = 1000): string
     {
         return "\xFF\xD8\xFF\xE0".random_bytes($bytes - 4);

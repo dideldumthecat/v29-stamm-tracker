@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
+import { user } from '../auth'
 import PhotoGallery from '../components/PhotoGallery.vue'
 import { cornerInset } from '../useImageCorner'
 
 const photo = (id: string) => ({ id, taken_at: '2026-10-31T10:00:00Z' })
 const close = vi.fn()
+
+// jsdom cannot decode images: the chosen file passes through as it is.
+vi.mock('@v29/shared/photo', () => ({ compressPhoto: async (file: Blob) => file }))
 
 enableAutoUnmount(afterEach)
 beforeEach(() => {
@@ -199,5 +203,81 @@ describe('photo gallery, thumbnails', () => {
 
     await wrapper.setProps({ index: 2 })
     expect(scrollTo).toHaveBeenLastCalledWith({ left: 192 - 156, behavior: 'smooth' })
+  })
+})
+
+describe('photo gallery, replacing and deleting', () => {
+  let status = 204
+  const fetch = vi.fn(async () => new Response(null, { status }))
+  beforeEach(() => {
+    status = 204
+    fetch.mockClear()
+    vi.stubGlobal('fetch', fetch)
+    user.value = { id: 'u', name: 'Ada', role: 'admin' }
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    user.value = undefined
+  })
+
+  // The dialogs are rendered into the gallery's dialog element, outside the component's own tree.
+  async function answer(text: string) {
+    await flushPromises()
+    const buttons = [...document.querySelectorAll('[role=alertdialog] button')]
+    await new DOMWrapper(buttons.find((button) => button.textContent?.trim() === text)!).trigger(
+      'click',
+    )
+    await flushPromises()
+  }
+  const attached = () => {
+    const opened = open()
+    document.body.append(opened.wrapper.element)
+    return opened.wrapper
+  }
+
+  it('is offered to administrators only', () => {
+    user.value = null
+    const { wrapper } = open()
+    expect(wrapper.find('[aria-label="Foto löschen"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Foto ersetzen"]').exists()).toBe(false)
+  })
+
+  it('deletes after the confirmation only', async () => {
+    const wrapper = attached()
+    await wrapper.get('[aria-label="Foto löschen"]').trigger('click')
+    await answer('Abbrechen')
+    expect(fetch).not.toHaveBeenCalled()
+
+    await wrapper.get('[aria-label="Foto löschen"]').trigger('click')
+    await answer('Löschen')
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/admin/photos/b',
+      expect.objectContaining({ method: 'DELETE' }),
+    )
+    expect(wrapper.emitted('deleted')).toHaveLength(1)
+  })
+
+  it('replaces the file and loads the new one in the page and the thumbnails', async () => {
+    const wrapper = attached()
+    const input = wrapper.get('input[type=file]')
+    Object.defineProperty(input.element, 'files', { value: [new File(['x'], 'neu.jpg')] })
+    await input.trigger('change')
+    await answer('Ersetzen')
+
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect([url, init.method]).toEqual(['/api/admin/photos/b', 'POST'])
+    expect((init.body as FormData).get('file')).toBeInstanceOf(File)
+    const sources = wrapper.findAll('img').map((img) => img.attributes('src'))
+    expect(sources.filter((src) => src?.startsWith('/api/photos/b?r='))).toHaveLength(2)
+    expect(sources).not.toContain('/api/photos/b?r=0')
+  })
+
+  it('says so if it fails', async () => {
+    status = 500
+    const wrapper = attached()
+    await wrapper.get('[aria-label="Foto löschen"]').trigger('click')
+    await answer('Löschen')
+    expect(wrapper.get('[role=status]').text()).toBe('Das Foto konnte nicht gelöscht werden.')
+    expect(wrapper.emitted('deleted')).toBeUndefined()
   })
 })

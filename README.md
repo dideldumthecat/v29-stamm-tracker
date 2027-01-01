@@ -22,6 +22,7 @@ Everything is stored on the device first. Out in the woods there is usually no n
 
 - Lists of logs and of beams with sorting and filters per column, shareable as links.
 - Detail view of a log or beam: photos, attributes, key figures (round wood, sawn timber, yield) and the history of its changes.
+- Photo gallery, for admins: replace a photo (compressed in the browser like in the app, which drops its metadata) or delete it. Deleting removes the file and records the removal in the history; the file cannot be restored from the application.
 - Activity: the latest changes of everyone, filterable by period, person and tag.
 - Attributes: create, edit, reorder and deactivate them, with a preview of how the app shows them. Attributes that code refers to (system attributes) can be renamed and described here; the rest is fixed in code.
 

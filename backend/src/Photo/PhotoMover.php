@@ -93,6 +93,23 @@ class PhotoMover
         return $moves;
     }
 
+    /** Takes the photo off every item that shows it (T03: a voided event per recording), then projects those items. */
+    public function remove(Uuid $photoId, User $author): void
+    {
+        $assignments = $this->assignments($photoId);
+
+        $this->em->wrapInTransaction(function () use ($assignments, $author): void {
+            $now = new \DateTimeImmutable();
+            foreach ($assignments as ['recording' => $recording, 'item' => $item]) {
+                $this->em->persist(new TimberItemEvent(Uuid::v7(), $item, EventType::Voided, [], $now, $author, $recording, receivedAt: $now));
+            }
+            $this->em->flush();
+            foreach ($assignments as ['item' => $item]) {
+                $this->projector->project($item);
+            }
+        });
+    }
+
     /**
      * Where the photo is shown: its recordings that no void refers to.
      *

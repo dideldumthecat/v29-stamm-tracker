@@ -194,6 +194,7 @@ watch(() => route.params.tag, load, { immediate: true })
           class="min-[900px]:sticky min-[900px]:top-[calc(var(--header-offset)+24px)] min-[900px]:col-start-1 min-[900px]:row-span-3 min-[900px]:row-start-1 min-[900px]:[--photos-max:calc(100dvh-var(--header-offset)-24px-var(--page-bottom)-var(--footer-height,0px))]"
           :photos="parts.photos"
           :tag="tag!"
+          @deleted="load"
         />
 
         <div

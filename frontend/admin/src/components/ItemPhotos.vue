@@ -5,9 +5,11 @@ import { ImageIcon, ImageOffIcon } from '@lucide/vue'
 import { formatRecent } from '@v29/shared/time'
 import PhotoGallery from '@/components/PhotoGallery.vue'
 import type { PhotoRecord } from '@/detail'
+import { photoUrl } from '@/photos'
 import { useSizeVariable } from '@/sizeVariable'
 
 const props = defineProps<{ photos: PhotoRecord[]; tag: string }>()
+defineEmits<{ deleted: [] }>()
 const ids = computed(() => props.photos.map((photo) => photo.id))
 
 // The photo area (also for the empty and the not-uploaded state): takes the height the block around it has left, at least 240 px
@@ -59,7 +61,7 @@ const markMissing = (id: string) => (missing.value = new Set(missing.value).add(
         >
           <img
             :key="ids[selected]"
-            :src="`/api/photos/${ids[selected]}`"
+            :src="photoUrl(ids[selected])"
             alt=""
             class="absolute inset-0 size-full object-contain"
             @error="markMissing(ids[selected])"
@@ -96,7 +98,7 @@ const markMissing = (id: string) => (missing.value = new Set(missing.value).add(
         </span>
         <img
           v-else
-          :src="`/api/photos/${id}`"
+          :src="photoUrl(id)"
           alt=""
           class="size-16 rounded-lg object-cover group-hover:opacity-100 min-[900px]:size-12"
           :class="position === selected ? '' : 'opacity-75'"
@@ -118,6 +120,7 @@ const markMissing = (id: string) => (missing.value = new Set(missing.value).add(
       :tag="tag"
       :missing="missing"
       @broken="markMissing"
+      @deleted="$emit('deleted')"
       @close="galleryOpen = false"
     />
   </section>

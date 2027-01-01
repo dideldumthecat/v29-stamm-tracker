@@ -3,6 +3,7 @@
 namespace App\Tests\Photo;
 
 use App\Entity\EventType;
+use App\Entity\TimberItemEvent;
 use App\Photo\PhotoMover;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Uid\Uuid;
@@ -55,6 +56,27 @@ class PhotoMoverTest extends PhotoMoveTestCase
         self::assertSame([$stays->toRfc4122()], array_values(array_diff($this->photosOn($two), [$p2->toRfc4122()])));
         self::assertSame([], $this->photosOn($one));
         self::assertSame($this->admin->id->toBinary(), $this->em->getConnection()->fetchOne('SELECT user_id FROM timber_item_events WHERE type = ?', ['voided']));
+    }
+
+    public function testRemovingVoidsEveryAssignmentOfThePhotoOnly(): void
+    {
+        $one = $this->item('1');
+        $two = $this->item('2');
+        $photo = $this->photo($one);
+        $now = new \DateTimeImmutable();
+        $this->em->persist(new TimberItemEvent(Uuid::v7(), $two, EventType::AttributeRecorded,
+            ['attribute_id' => $this->fotos->id->toRfc4122(), 'value' => $photo->toRfc4122()], $now, $this->admin, receivedAt: $now));
+        $this->em->flush();
+        $this->projector->project($two);
+        $stays = $this->photo($two);
+
+        $this->mover->remove($photo, $this->admin);
+
+        self::assertSame([], $this->photosOn($one));
+        self::assertSame([$stays->toRfc4122()], $this->photosOn($two));
+        self::assertSame(2, $this->events(EventType::Voided));
+        self::assertSame([], $this->mover->assignments($photo));
+        $this->assertRebuildChangesNothing();
     }
 
     public function testPhotoAlreadyAtTheTargetIsSkipped(): void
@@ -133,7 +155,7 @@ class PhotoMoverTest extends PhotoMoveTestCase
     {
         $photo = $this->photo($item);
         $recording = $this->em->getConnection()->fetchOne('SELECT id FROM timber_item_events WHERE type = ? AND JSON_VALUE(data, ?) = ?', ['attribute_recorded', '$.value', $photo->toRfc4122()]);
-        $this->em->persist(new \App\Entity\TimberItemEvent(Uuid::v7(), $item, EventType::Voided, [], new \DateTimeImmutable(), $this->admin, Uuid::fromBinary($recording)));
+        $this->em->persist(new TimberItemEvent(Uuid::v7(), $item, EventType::Voided, [], new \DateTimeImmutable(), $this->admin, Uuid::fromBinary($recording)));
         $this->em->flush();
 
         return $photo;

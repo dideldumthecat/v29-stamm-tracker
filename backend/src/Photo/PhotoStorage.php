@@ -44,6 +44,9 @@ final class PhotoStorage
 
     public function remove(Uuid $id): void
     {
-        @unlink($this->path($id));
+        $path = $this->path($id);
+        if (!@unlink($path) && is_file($path)) {
+            throw new \RuntimeException(\sprintf('Cannot delete "%s".', $path));
+        }
     }
 }
