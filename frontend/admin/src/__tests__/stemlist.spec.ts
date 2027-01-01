@@ -138,6 +138,25 @@ describe('"Geändert" cell', () => {
     expect(cell('7')).toMatchObject({ text: '20.10.', by: 'Alex Beispiel' })
   })
 
+  it('takes date and person from `changed`, also when no value is that new (a void)', () => {
+    const [first, second] = snapshotFixture.users
+    const voided = buildRows(
+      {
+        ...snapshotFixture,
+        timber_items: snapshotFixture.timber_items.map((item) => ({
+          ...item,
+          changed: { at: '2026-11-02T09:00:00.000Z', user_id: second!.id },
+          created_by: first!.id,
+        })),
+      },
+      'stem',
+    )
+    expect(cellOf(voided[0]!, column('Geändert'))).toMatchObject({
+      text: '02.11.',
+      by: second!.name,
+    })
+  })
+
   it('has only the date for a person the snapshot does not know, and still sorts by date', () => {
     const unknown = buildRows({ ...snapshotFixture, users: [] }, 'stem')
     expect(unknown.map((candidate) => cellOf(candidate, column('Geändert')).by)).toEqual([

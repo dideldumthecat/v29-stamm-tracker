@@ -11,7 +11,7 @@ import type {
 } from '@v29/shared/contract'
 
 import { dayKey, formatDayMonthUnlessThisYear } from '@/activity'
-import { formatRecorded, isProcessed, kindsOf, latestOwnRecord } from '@/detail'
+import { formatRecorded, isProcessed, kindsOf } from '@/detail'
 import {
   countText,
   filterType,
@@ -174,10 +174,8 @@ function rawRows(snapshot: Snapshot, kind: ItemKind): RawRow[] {
     )
     .map((item) => {
       const parent = item.parent_id ? byId.get(item.parent_id) : undefined
-      // Like the detail view: the person of the latest own recording, without one the person who created the item
-      const last = latestOwnRecord(item, parent, snapshot.attributes)
-      const userId = last?.user_id ?? item.created_by
-      const changed = last?.recorded_at ?? item.created_at
+      const userId = item.changed?.user_id ?? item.created_by
+      const changed = item.changed?.at ?? item.created_at
       const hidden = new Set(
         snapshot.attributes
           .filter(

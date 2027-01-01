@@ -210,12 +210,12 @@ watch(() => route.params.tag, load, { immediate: true })
                 {{ formatRecent(item.created_at) }}
               </dd>
             </div>
-            <div v-if="parts.lastChanged">
+            <div v-if="item.changed">
               <dt class="text-caption wrap-anywhere text-mute">
-                Zuletzt geändert von {{ parts.lastChangedBy }}
+                Zuletzt geändert von {{ userName(item.changed.user_id) }}
               </dt>
               <dd class="text-label whitespace-nowrap text-ink tabular-nums">
-                {{ formatRecent(parts.lastChanged) }}
+                {{ formatRecent(item.changed.at) }}
               </dd>
             </div>
           </dl>

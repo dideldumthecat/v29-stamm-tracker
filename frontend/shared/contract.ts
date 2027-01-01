@@ -126,6 +126,12 @@ export interface TimberItem {
   created_at: Timestamp
   created_by: Uuid
   /**
+   * The item's own event with the latest device time (`recorded_at`), voided recordings and the voids themselves included. Events of the
+   * stem it was cut from or of its beams do not count; replacing a photo is no event. The server sends it for every item; optional because
+   * a snapshot stored before this field existed has none.
+   */
+  changed?: { at: Timestamp; user_id: Uuid }
+  /**
    * Current values keyed by attribute id, as in the server projection timber_item_state:
    * own values plus values inherited from the parent.
    * Always an array, oldest first: series (is_series) carry every recording,

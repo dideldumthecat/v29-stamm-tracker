@@ -13,6 +13,7 @@ use App\Entity\UserGroup;
 use App\Photo\PhotoTakenAt;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Uid\Uuid;
 
 /** Snapshot in frontend/shared/contract.ts: the current state of everything that is not voided. */
 final class SnapshotBuilder
@@ -26,7 +27,7 @@ final class SnapshotBuilder
 
     /**
      * @param list<string> $hiddenAttributeIds
-     * @param bool         $byGroup            the visitor view: groups stand in for users, in `users`, `created_by` and `user_id`
+     * @param bool         $byGroup            the visitor view: groups stand in for users, in `users`, `created_by` and every `user_id`
      *
      * @return array<string, mixed>
      */
@@ -73,6 +74,18 @@ final class SnapshotBuilder
             $values[$state->timberItemId->toRfc4122()][$attributeId] = $records;
         }
 
+        // Each item's own event with the latest device time, voided ones included; of equal times the one received last.
+        $changed = [];
+        foreach ($this->em->getConnection()->fetchAllAssociative('SELECT timber_item_id, recorded_at, user_id FROM (
+                SELECT timber_item_id, recorded_at, user_id,
+                    ROW_NUMBER() OVER (PARTITION BY timber_item_id ORDER BY recorded_at DESC, received_at DESC, id DESC) AS position
+                FROM timber_item_events) AS events WHERE position = 1') as $row) {
+            $changed[Uuid::fromBinary($row['timber_item_id'])->toRfc4122()] = [
+                'at' => Timestamp::format(new \DateTimeImmutable($row['recorded_at'], new \DateTimeZone('UTC'))),
+                'user_id' => $shownAs[Uuid::fromBinary($row['user_id'])->toRfc4122()],
+            ];
+        }
+
         $items = [];
         foreach ($this->em->getRepository(TimberItem::class)->findBy([], ['createdAt' => 'ASC']) as $item) {
             if (!$item->voidedAt) {
@@ -112,6 +125,7 @@ final class SnapshotBuilder
                 'has_children' => $item->hasChildren,
                 'created_at' => Timestamp::format($item->createdAt),
                 'created_by' => $shownAs[$item->createdBy->toRfc4122()],
+                'changed' => $changed[$item->id->toRfc4122()],
                 // An object, also when empty: a PHP array without keys would become [].
                 'values' => (object) ($values[$item->id->toRfc4122()] ?? []),
             ], $items),

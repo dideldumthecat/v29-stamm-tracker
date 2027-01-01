@@ -155,15 +155,14 @@ describe('splitValues', () => {
     expect(rows.find((candidate) => candidate.name === 'Gesägt')!.lines[0].text).toBe('nein')
   })
 
-  it('lists the text series as a row, newest entry first, and has the latest own time', () => {
+  it('lists the text series as a row, newest entry first', () => {
     expect(parts.rows.find((row) => row.name === 'Notiz')!.lines).toEqual([
       { text: 'Zweite Zeile\nmit Umbruch', source: 'Aaron Bauer · 31.10.' },
       { text: 'Leichter Drehwuchs', source: 'Alex Beispiel · 29.10.' },
     ])
-    expect(parts.lastChanged).toBe('2026-10-31T10:50:00.000Z')
   })
 
-  it('marks what a beam inherits and leaves it out of photos and the last change, but shows only its own notes', () => {
+  it('marks what a beam inherits and leaves it out of photos, but shows only its own notes', () => {
     const beam = splitValues(beamC, stem, attributes, users)
     const row = (name: string) => beam.rows.find((candidate) => candidate.name === name)!
     expect(row('Holzart').lines).toEqual([{ text: 'Stieleiche', source: 'Vom Stamm geerbt' }])
@@ -174,7 +173,6 @@ describe('splitValues', () => {
     })
     expect(row('Notiz').lines).toEqual([{ text: '105x145', source: 'Aaron Bauer · 31.10.' }])
     expect(beam.photos).toEqual([])
-    expect(beam.lastChanged).toBe('2026-10-31T10:47:50.000Z')
   })
 
   it('shows no note of the stem on a beam without its own', () => {
@@ -182,17 +180,6 @@ describe('splitValues', () => {
     expect(
       splitValues(beamB, stem, attributes, users).rows.find((row) => row.name === 'Notiz')!.lines,
     ).toEqual([])
-  })
-
-  it('has no last change without own values', () => {
-    expect(
-      splitValues(
-        items.find((i) => i.tag_number === '104-B')!,
-        stem,
-        attributes,
-        users,
-      ).lastChanged,
-    ).toBeUndefined()
   })
 })
 

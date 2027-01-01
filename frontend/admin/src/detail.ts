@@ -67,10 +67,6 @@ export interface ItemParts {
   /** Oldest first; only the item's own. */
   photos: PhotoRecord[]
   rows: ValueRow[]
-  /** Latest device time of an own value; undefined if there is none. */
-  lastChanged: string | undefined
-  /** Name of the person who recorded that value. */
-  lastChangedBy: string | undefined
 }
 
 /**
@@ -126,7 +122,6 @@ export function splitValues(
   const rows: ValueRow[] = []
   const sorted = [...attributes].sort(bySortOrder)
   const kinds = kindsOf(item, attributes)
-  const last = latestOwnRecord(item, parent, sorted)
   for (const attribute of sorted) {
     const records = item.values[attribute.id] ?? []
     const inherited = isInheritedValue(item, parent, attribute.id)
@@ -155,25 +150,7 @@ export function splitValues(
       .map((p) => ({ id: String(p.value), taken_at: p.taken_at ?? p.recorded_at }))
       .sort((a, b) => a.taken_at.localeCompare(b.taken_at)),
     rows,
-    lastChanged: last?.recorded_at,
-    lastChangedBy: last && userName(last),
   }
-}
-
-/** The latest own recording of an item (inherited values are its parent's): the rule behind "last changed". */
-export function latestOwnRecord(
-  item: TimberItem,
-  parent: TimberItem | undefined,
-  attributes: Attribute[],
-): AttributeValueRecord | undefined {
-  let last: AttributeValueRecord | undefined
-  for (const attribute of attributes) {
-    if (isInheritedValue(item, parent, attribute.id)) continue
-    for (const record of item.values[attribute.id] ?? []) {
-      if (!last || record.recorded_at > last.recorded_at) last = record
-    }
-  }
-  return last
 }
 
 export function formatRecorded(attribute: Attribute, value: AttributeValueRecord['value']): string {

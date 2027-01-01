@@ -18,13 +18,18 @@ const record = (value: AttributeValueRecord['value'], recorded_at: string) => ({
 })
 
 // Further stems for the list: one without values, one with others, one without a tag
-const otherStem = (tag: string | null, values: TimberItem['values']): TimberItem => ({
+const otherStem = (
+  tag: string | null,
+  values: TimberItem['values'],
+  changedAt = '2026-10-20T08:00:00.000Z',
+): TimberItem => ({
   id: `stem-${tag ?? 'none'}`,
   parent_id: null,
   tag_number: tag,
   has_children: false,
   created_at: '2026-10-20T08:00:00.000Z',
   created_by: alex,
+  changed: { at: changedAt, user_id: alex },
   values,
 })
 
@@ -37,17 +42,23 @@ export const snapshotFixture: Snapshot = {
   timber_items: [
     ...base.timber_items.filter((item) => item.tag_number?.startsWith('104')),
     otherStem('7', {}),
-    otherStem('1500', {
-      [attribute('Holzart').id]: [
-        record(option('Holzart', 'Traubeneiche'), '2025-12-30T09:00:00.000Z'),
-      ],
-      [attribute('Fälldatum').id]: [record('2025-12', '2025-12-30T09:01:00.000Z')],
-      [attribute('Gesägt').id]: [record(false, '2025-12-30T09:02:00.000Z')],
-      [attribute('Holzfeuchte').id]: [record(30, '2025-12-30T09:03:00.000Z')],
-    }),
-    otherStem(null, {
-      [attribute('Notiz').id]: [record('Plakette fehlt', '2026-10-21T08:00:00.000Z')],
-    }),
+    otherStem(
+      '1500',
+      {
+        [attribute('Holzart').id]: [
+          record(option('Holzart', 'Traubeneiche'), '2025-12-30T09:00:00.000Z'),
+        ],
+        [attribute('Fälldatum').id]: [record('2025-12', '2025-12-30T09:01:00.000Z')],
+        [attribute('Gesägt').id]: [record(false, '2025-12-30T09:02:00.000Z')],
+        [attribute('Holzfeuchte').id]: [record(30, '2025-12-30T09:03:00.000Z')],
+      },
+      '2025-12-30T09:03:00.000Z',
+    ),
+    otherStem(
+      null,
+      { [attribute('Notiz').id]: [record('Plakette fehlt', '2026-10-21T08:00:00.000Z')] },
+      '2026-10-21T08:00:00.000Z',
+    ),
   ],
 }
 

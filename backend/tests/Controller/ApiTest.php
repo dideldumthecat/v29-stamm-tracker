@@ -742,7 +742,8 @@ class ApiTest extends WebTestCase
         self::assertSame(array_keys($expected['timber_items'][0]), array_keys($items[self::ITEM_123]));
         self::assertSame(['id' => self::ITEM_123, 'parent_id' => null, 'tag_number' => '123', 'has_children' => false,
             'created_at' => '2026-10-02T07:12:00.000Z', 'created_by' => self::KERSTIN],
-            array_diff_key($items[self::ITEM_123], ['values' => true]));
+            array_diff_key($items[self::ITEM_123], ['changed' => true, 'values' => true]));
+        self::assertSame($expected['timber_items'][0]['changed'], $items[self::ITEM_123]['changed']);
         // Series: both readings, oldest first, in contract form.
         $readings = $items[self::ITEM_123]['values'][self::HOLZFEUCHTE];
         self::assertSame(array_keys($expected['timber_items'][0]['values'][self::HOLZFEUCHTE][0]), array_keys($readings[0]));

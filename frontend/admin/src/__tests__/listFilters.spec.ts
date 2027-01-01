@@ -97,6 +97,11 @@ describe('column filters', () => {
     parent_id: `s-${of}`,
   })
 
+  const changedOn = (at: string, item: TimberItem): TimberItem => ({
+    ...item,
+    changed: { at, user_id: 'u' },
+  })
+
   const snapshot: Snapshot = {
     schema_version: 1,
     generated_at: '2026-11-01T00:00:00.000Z',
@@ -104,21 +109,24 @@ describe('column filters', () => {
     attributes: attrs,
     hidden_attribute_ids: [],
     timber_items: [
-      stem('1', {
-        [id('choice')]: [rec('o-eins')],
-        [id('boolean')]: [rec(true)],
-        [id('number')]: [
-          rec(50, '2026-10-01T10:00:00.000Z'),
-          rec(35.5, '2026-10-02T10:00:00.000Z'),
-        ],
-        [id('month')]: [rec('2026-10')],
-        [id('date')]: [rec('2026-10-31')],
-        [id('text')]: [
-          rec('Leicht krumm', '2026-10-01T10:00:00.000Z'),
-          rec('gerade', '2026-10-02T10:00:00.000Z'),
-        ],
-        [id('photo')]: [rec('p1'), rec('p2')],
-      }),
+      changedOn(
+        '2026-10-02T10:00:00.000Z',
+        stem('1', {
+          [id('choice')]: [rec('o-eins')],
+          [id('boolean')]: [rec(true)],
+          [id('number')]: [
+            rec(50, '2026-10-01T10:00:00.000Z'),
+            rec(35.5, '2026-10-02T10:00:00.000Z'),
+          ],
+          [id('month')]: [rec('2026-10')],
+          [id('date')]: [rec('2026-10-31')],
+          [id('text')]: [
+            rec('Leicht krumm', '2026-10-01T10:00:00.000Z'),
+            rec('gerade', '2026-10-02T10:00:00.000Z'),
+          ],
+          [id('photo')]: [rec('p1'), rec('p2')],
+        }),
+      ),
       stem('2', {
         [id('choice')]: [rec('o-alt')],
         [id('boolean')]: [rec(false)],

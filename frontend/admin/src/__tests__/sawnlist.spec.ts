@@ -110,8 +110,12 @@ describe('Balken values', () => {
     parent,
   )
   const onlyInherited = item('300-B', stemValues, parent)
-  const rows = buildRows(snapshotOf(parent, own, onlyInherited), 'beam', columns).filter((row) =>
-    row.item.tag_number?.startsWith('300'),
+  const changedOwn = {
+    ...own,
+    changed: { at: '2026-10-25T08:00:00.000Z', user_id: stem104.created_by },
+  }
+  const rows = buildRows(snapshotOf(parent, changedOwn, onlyInherited), 'beam', columns).filter(
+    (row) => row.item.tag_number?.startsWith('300'),
   )
   const row = (tag: string) => rows.find((candidate) => candidate.item.tag_number === tag)!
   const text = (tag: string, name: string) => row(tag).cells[column(name).id].text
@@ -168,7 +172,7 @@ describe('Balken values', () => {
   it('has "Geändert" of a beam with only inherited values from its creation, not from the stem\'s recordings', () => {
     const changed = row('300-B').cells.changed
     expect(changed.text).toBe('20.10.')
-    // the beam with an own value: its latest own recording
+    // the beam the server reports a change of its own for
     expect(row('300-A').cells.changed.text).toBe('25.10.')
     expect(row('300-B').changedBy).toBe(
       snapshotFixture.users.find((u) => u.id === stem104.created_by)!.name,
