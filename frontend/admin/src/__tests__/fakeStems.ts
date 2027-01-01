@@ -10,6 +10,7 @@ const attribute = (key: string, type: Attribute['type'], sort_order: number): At
   type,
   unit: null,
   is_series: false,
+  is_multiline: false,
   is_inheritable: false,
   applies_to: ['stem'],
   hidden_when: [],

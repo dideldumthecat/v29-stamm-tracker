@@ -435,7 +435,7 @@ export interface AdminAttribute extends Attribute {
 
 /**
  * POST /api/admin/attributes (answers 201 with the AdminAttribute, appended to the order; name and type are required, the rest defaults to
- * description '', unit null, is_series false, is_inheritable false, applies_to both kinds, hidden_when [], active true) and
+ * description '', unit null, is_series false, is_multiline false, is_inheritable false, applies_to both kinds, hidden_when [], active true) and
  * PATCH /api/admin/attributes/{id} (answers 200 with the AdminAttribute; fields left out stay as they are; 404 for an unknown id).
  * Unknown fields (id, key, sort_order, is_system, has_values) are ignored, so a fetched attribute can be sent back changed.
  */
@@ -448,6 +448,8 @@ export interface AdminAttributeInput {
   unit: string | null
   /** Only for number, text, date and month. */
   is_series: boolean
+  /** Only true for text. */
+  is_multiline: boolean
   is_inheritable: boolean
   /** At least one. */
   applies_to: ItemKind[]
@@ -468,7 +470,7 @@ export interface AdminAttributeOrderRequest {
 
 /**
  * Status 422 when a rule is broken: German messages ready for display, all violations at once.
- * field = the field of AdminAttributeInput ("name", "type", "unit", "applies_to", "hidden_when", "is_series", "is_inheritable", "options"),
+ * field = the field of AdminAttributeInput ("name", "type", "unit", "applies_to", "hidden_when", "is_series", "is_multiline", "is_inheritable", "options"),
  * for one option "options.<index>.label" or "options.<index>.id"; "ids" for the order. Locked by has_values: type, is_series, is_inheritable.
  */
 export interface AttributeErrorsResponse {

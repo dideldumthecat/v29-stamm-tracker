@@ -176,7 +176,7 @@ describe('the preview', () => {
     expect(text('Holzfeuchte')).toContain('Wert')
     expect(field(wrapper, 'Holzfeuchte').text()).toContain('%')
     expect(text('Holzfeuchte')).toContain('Hinzufügen')
-    expect(text('Notiz')).toContain('Beobachtung, Auffälligkeit …')
+    expect(field(wrapper, 'Notiz').get('[data-text-box]').classes()).toContain('min-h-[84px]')
     expect(text('Fotos')).toContain('Foto aufnehmen')
     expect(text('Gesägt')).toContain('Gesägt')
     // the lock follows the name of a system attribute
@@ -503,6 +503,7 @@ describe('the settings', () => {
       'Stamm und Balken',
       'Gültig für',
       'Wert vererbbar',
+      'Mehrzeilig',
       'Serie',
       'Anzeige-Bedingung',
       'Aktiv',
@@ -553,6 +554,7 @@ describe('the settings', () => {
       'Typ',
       'Stamm und Balken',
       'Gültig für',
+      'Mehrzeilig',
       'Serie',
       'Anzeige-Bedingung',
       'Aktiv',

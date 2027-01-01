@@ -124,9 +124,9 @@ const input =
           </span>
           <span
             v-else-if="attribute.type === 'text'"
-            class="block min-h-[84px] w-full rounded-lg border-2 border-ink bg-paper px-3 py-2.5 text-mute"
-            >Beobachtung, Auffälligkeit …</span
-          >
+            :class="attribute.is_multiline ? [input, 'min-h-[84px]'] : input"
+            data-text-box
+          ></span>
           <span
             v-else-if="attribute.type === 'photo'"
             class="flex min-h-[72px] items-center justify-center gap-2 rounded-lg border-2 border-dashed border-ink bg-paper px-2 font-bold"

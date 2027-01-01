@@ -16,6 +16,7 @@ function attribute(id: string, type: AttributeType, overrides: Partial<Attribute
     type,
     unit: null,
     is_series: false,
+    is_multiline: false,
     is_inheritable: false,
     applies_to: ['stem', 'beam'],
     hidden_when: [],

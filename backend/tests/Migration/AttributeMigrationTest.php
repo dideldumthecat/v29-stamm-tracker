@@ -133,7 +133,7 @@ class AttributeMigrationTest extends KernelTestCase
         $attributes = $this->em->getRepository(Attribute::class)->findBy([], ['sortOrder' => 'ASC']);
         self::assertSame(['sponsorship', 'sponsor_name'], array_column($attributes, 'key'));
         foreach ($attributes as $attribute) {
-            self::assertSame([['stem'], false, false], [$attribute->appliesTo, $attribute->isInheritable, $attribute->isSeries]);
+            self::assertSame([['stem'], false, false, false], [$attribute->appliesTo, $attribute->isInheritable, $attribute->isSeries, $attribute->isMultiline]);
         }
     }
 

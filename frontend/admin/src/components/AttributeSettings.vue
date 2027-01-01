@@ -444,6 +444,12 @@ function newOptionLabel(option: AttributeDraft['options'][number]) {
             </div>
           </StemBeamSection>
 
+          <SettingsRow v-if="draft.type === 'text'" label="Mehrzeilig" :error="errors.is_multiline">
+            <CheckboxRow :checked="draft.isMultiline" @change="set('isMultiline', $event)">
+              Eingabefeld mit mehreren Zeilen
+            </CheckboxRow>
+          </SettingsRow>
+
           <SettingsRow v-if="seriesPossible" label="Serie" :error="errors.is_series">
             <CheckboxRow
               :checked="draft.isSeries"
@@ -540,6 +546,13 @@ function newOptionLabel(option: AttributeDraft['options'][number]) {
             </dl>
           </StemBeamSection>
           <dl class="divide-y divide-soft">
+            <div
+              v-if="attribute.type === 'text'"
+              class="grid gap-x-4 gap-y-1.5 py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-baseline sm:gap-y-0"
+            >
+              <dt class="text-caption font-semibold wrap-anywhere text-mute">Mehrzeilig</dt>
+              <dd class="wrap-anywhere text-ink">{{ yesNo(attribute.is_multiline) }}</dd>
+            </div>
             <div
               v-if="SERIES_TYPES.includes(attribute.type)"
               class="grid gap-x-4 gap-y-1.5 py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-baseline sm:gap-y-0"

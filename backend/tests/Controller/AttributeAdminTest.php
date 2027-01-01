@@ -158,6 +158,7 @@ class AttributeAdminTest extends WebTestCase
         yield 'hidden when an unknown id' => [['name' => 'A', 'type' => 'text', 'hidden_when' => ['nowhere']], ['hidden_when: Ausblenden ist nur bei anderen Ja-Nein-Merkmalen möglich.']];
         yield 'hidden when a key instead of an id' => [['name' => 'A', 'type' => 'text', 'hidden_when' => ['sawn']], ['hidden_when: Ausblenden ist nur bei anderen Ja-Nein-Merkmalen möglich.']];
         yield 'series of a choice' => [['name' => 'A', 'type' => 'choice', 'is_series' => true, 'options' => [['label' => 'X']]], ['is_series: Bei Auswahl und Ja/Nein gibt es keine Messreihe.']];
+        yield 'multiline number' => [['name' => 'A', 'type' => 'number', 'is_multiline' => true], ['is_multiline: Mehrzeilig gibt es nur bei Text.']];
         yield 'series of a boolean' => [['name' => 'A', 'type' => 'boolean', 'is_series' => true], ['is_series: Bei Auswahl und Ja/Nein gibt es keine Messreihe.']];
         yield 'choice without options' => [['name' => 'A', 'type' => 'choice'], ['options: Bitte mindestens eine aktive Auswahl-Option anlegen.']];
         yield 'choice with inactive options only' => [['name' => 'A', 'type' => 'choice', 'options' => [['label' => 'X', 'active' => false]]], ['options: Bitte mindestens eine aktive Auswahl-Option anlegen.']];
@@ -263,6 +264,7 @@ class AttributeAdminTest extends WebTestCase
         yield 'type' => ['type', 'text'];
         yield 'unit' => ['unit', 'cm'];
         yield 'series' => ['is_series', true];
+        yield 'multiline' => ['is_multiline', true];
         yield 'inheritable' => ['is_inheritable', true];
         yield 'applies to' => ['applies_to', ['beam']];
         yield 'hidden when' => ['hidden_when', ['sawn']];

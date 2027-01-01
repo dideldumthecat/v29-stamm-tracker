@@ -64,6 +64,19 @@ describe('TextAttributeField', () => {
       )
     })
 
+    it('offers a single line unless multiline, and an old snapshot counts as multiline', async () => {
+      const { wrapper, attribute } = setup({ series: false, tagNumber: 456 })
+      expect(wrapper.find('textarea').exists()).toBe(true)
+
+      await wrapper.setProps({ attribute: { ...attribute, is_multiline: false } })
+      expect(wrapper.find('textarea').exists()).toBe(false)
+      await wrapper.find('input[type=text]').setValue('Anna')
+      expect(wrapper.emitted('update:modelValue')).toEqual([['Anna']])
+
+      await wrapper.setProps({ attribute: { ...attribute, is_multiline: undefined! } })
+      expect(wrapper.find('textarea').exists()).toBe(true)
+    })
+
     it('does not lock an item without a recorded text', () => {
       const { wrapper } = setup({ series: false, tagNumber: 456 })
       expect(wrapper.find('textarea').exists()).toBe(true)

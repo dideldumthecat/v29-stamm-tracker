@@ -55,6 +55,7 @@ export function createFakeAttributes() {
           description: '',
           unit: null,
           is_series: false,
+          is_multiline: false,
           is_inheritable: false,
           applies_to: ['stem', 'beam'],
           hidden_when: [],

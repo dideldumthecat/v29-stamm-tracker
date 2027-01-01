@@ -63,6 +63,9 @@ class Attribute
          */
         #[ORM\Column(type: 'json')]
         public array $hiddenWhen = [],
+        /** Only for type "text": the app offers a textarea instead of a single line. */
+        #[ORM\Column(options: ['default' => false])]
+        public bool $isMultiline = false,
     ) {
         $this->id = $id ?? Uuid::v7();
         if (null !== $key) {

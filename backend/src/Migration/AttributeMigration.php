@@ -45,6 +45,7 @@ abstract class AttributeMigration extends DataMigration
         array $options = [],
         ?string $unit = null,
         string $description = '',
+        bool $multiline = false,
     ): void {
         $this->load();
         $this->abortIf(!Attribute::isValidKey($key), \sprintf('Invalid attribute key "%s".', $key));
@@ -52,6 +53,7 @@ abstract class AttributeMigration extends DataMigration
         $this->abortIf([] === $appliesTo || array_diff($appliesTo, Attribute::KINDS), \sprintf('"%s": appliesTo must list %s.', $key, implode(' and/or ', Attribute::KINDS)));
         $this->abortIf(AttributeType::Choice === $type && [] === $options, \sprintf('"%s": a choice needs options.', $key));
         $this->abortIf(AttributeType::Choice !== $type && [] !== $options, \sprintf('"%s": only a choice has options.', $key));
+        $this->abortIf($multiline && AttributeType::Text !== $type, \sprintf('"%s": only a text can be multiline.', $key));
         $this->abortIf(null !== $unit && AttributeType::Number !== $type, \sprintf('"%s": only a number has a unit.', $key));
         $this->abortIf(\count($options) !== \count(array_unique($options)), \sprintf('"%s": an option appears twice.', $key));
         $appliesTo = array_values(array_intersect(Attribute::KINDS, $appliesTo));
@@ -63,6 +65,10 @@ abstract class AttributeMigration extends DataMigration
             [$id->toBinary(), $name, $type->value, $description, $unit, (int) $series, (int) $inheritable, $sort, $key, json_encode($appliesTo), '[]'],
         );
         $this->attributes[] = ['id' => $id->toBinary(), 'name' => $name, 'key' => $key, 'type' => $type->value, 'sort' => $sort, 'options' => []];
+        // Not part of the INSERT: migrations older than the column use this method too, and its default is false.
+        if ($multiline) {
+            $this->addSql('UPDATE attributes SET is_multiline = 1 WHERE id = ?', [$id->toBinary()]);
+        }
         foreach ($options as $label) {
             $this->addOption($key, $label);
         }

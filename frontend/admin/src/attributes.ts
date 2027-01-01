@@ -114,6 +114,7 @@ export interface AttributeDraft {
   appliesTo: ItemKind[]
   isInheritable: boolean
   isSeries: boolean
+  isMultiline: boolean
   hiddenWhen: string[]
   active: boolean
   options: OptionDraft[]
@@ -130,6 +131,7 @@ export const draftOf = (attribute: AdminAttribute): AttributeDraft => ({
   appliesTo: [...attribute.applies_to],
   isInheritable: attribute.is_inheritable,
   isSeries: attribute.is_series,
+  isMultiline: attribute.is_multiline,
   hiddenWhen: [...attribute.hidden_when],
   active: attribute.active,
   options: attribute.options.map((option) => ({
@@ -154,13 +156,14 @@ export const sameDraft = (a: AttributeDraft, b: AttributeDraft) => comparable(a)
 export const isChanged = (attribute: AdminAttribute, draft: AttributeDraft) =>
   !sameDraft(draftOf(attribute), draft)
 
-/** Another type takes along what only makes sense for the old one: the unit of a number, the series of a list. */
+/** Another type takes along what only makes sense for the old one: the unit of a number, the series of a list, the lines of a text. */
 export function withType(draft: AttributeDraft, type: AttributeType): AttributeDraft {
   return {
     ...draft,
     type,
     unit: type === 'number' ? draft.unit : '',
     isSeries: SERIES_TYPES.includes(type) && draft.isSeries,
+    isMultiline: type === 'text' && draft.isMultiline,
   }
 }
 
@@ -173,6 +176,7 @@ export function bodyOf(draft: AttributeDraft): AdminAttributeInput {
     type: draft.type as AdminAttributeInput['type'],
     unit: draft.type === 'number' && unit ? unit : null,
     is_series: draft.isSeries,
+    is_multiline: draft.isMultiline,
     is_inheritable: draft.isInheritable,
     applies_to: (['stem', 'beam'] as ItemKind[]).filter((kind) => draft.appliesTo.includes(kind)),
     hidden_when: draft.hiddenWhen,
@@ -214,6 +218,7 @@ export const newDraft = (type: AttributeType, view: ItemKind): AttributeDraft =>
   appliesTo: [view],
   isInheritable: false,
   isSeries: false,
+  isMultiline: false,
   hiddenWhen: [],
   active: true,
   options: type === 'choice' ? [{ rowId: newRowId(), label: '', active: true }] : [],
@@ -242,6 +247,7 @@ export const previewOf = (draft: AttributeDraft): AdminAttribute => ({
   type: draft.type,
   unit: draft.type === 'number' && draft.unit.trim() ? draft.unit.trim() : null,
   is_series: draft.isSeries,
+  is_multiline: draft.isMultiline,
   is_inheritable: draft.isInheritable,
   applies_to: draft.appliesTo,
   hidden_when: draft.hiddenWhen,

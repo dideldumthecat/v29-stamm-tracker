@@ -6,7 +6,7 @@ import { formatRecent } from '@v29/shared/time'
 
 /**
  * Text attribute. Without `is_series`: one value, locked once recorded (like choice).
- * With `is_series` (e.g. notes): earlier entries as a list, the textarea holds one new entry
+ * With `is_series` (e.g. notes): earlier entries as a list, the input holds one new entry
  * that is appended on save. No "Hinzufügen" – one entry per save is enough for notes.
  */
 const props = defineProps<{
@@ -25,15 +25,20 @@ const props = defineProps<{
 // undefined = untouched.
 const draft = defineModel<string | undefined>()
 
-const textareaId = useId()
+const inputId = useId()
 
 const current = computed(() => props.recorded?.slice(-1)[0])
 const currentText = computed(() => String(current.value?.value ?? ''))
+// A snapshot stored before the property existed has none: multiline, as it was then.
+const multiline = computed(() => props.attribute.is_multiline !== false)
+const inputValue = computed(
+  () => draft.value ?? (props.attribute.is_series ? '' : currentText.value),
+)
 // Newest first, as in the prototype.
 const entries = computed(() => [...(props.recorded ?? [])].reverse())
 
 function onInput(event: Event) {
-  draft.value = (event.target as HTMLTextAreaElement).value
+  draft.value = (event.target as HTMLInputElement | HTMLTextAreaElement).value
 }
 </script>
 
@@ -41,7 +46,7 @@ function onInput(event: Event) {
   <AttributeField
     :name="attribute.name"
     :description="attribute.description"
-    :label-for="textareaId"
+    :label-for="inputId"
     :record="attribute.is_series ? undefined : current"
     :recorded-by="current && userName(current.user_id)"
     :locked-text="currentText || '–'"
@@ -66,14 +71,24 @@ function onInput(event: Event) {
       </div>
     </div>
     <!-- A series starts empty (new entry); a single value starts with the recorded text. -->
-    <textarea
-      v-if="!readonly"
-      :id="textareaId"
-      class="min-h-[84px] w-full resize-y rounded-lg border-2 border-ink bg-paper px-3 py-2.5"
-      rows="3"
-      placeholder="Beobachtung, Auffälligkeit …"
-      :value="draft ?? (attribute.is_series ? '' : currentText)"
-      @input="onInput"
-    ></textarea>
+    <template v-if="!readonly">
+      <textarea
+        v-if="multiline"
+        :id="inputId"
+        class="min-h-[84px] w-full resize-y rounded-lg border-2 border-ink bg-paper px-3 py-2.5"
+        rows="3"
+        :value="inputValue"
+        @input="onInput"
+      ></textarea>
+      <input
+        v-else
+        :id="inputId"
+        class="h-[52px] w-full rounded-lg border-2 border-ink bg-paper px-3"
+        type="text"
+        autocomplete="off"
+        :value="inputValue"
+        @input="onInput"
+      />
+    </template>
   </AttributeField>
 </template>

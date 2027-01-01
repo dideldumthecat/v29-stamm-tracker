@@ -97,6 +97,8 @@ export interface Attribute {
   /** Only set for type "number", otherwise null. */
   unit: string | null
   is_series: boolean
+  /** Only true for type "text": a textarea instead of a single line. Missing in a stored snapshot from before: multiline. */
+  is_multiline: boolean
   is_inheritable: boolean
   /** Kinds of timber item the attribute is recorded on. Never empty. Only the app applies it; the server accepts any event. */
   applies_to: ItemKind[]

@@ -58,13 +58,13 @@ final class AttributeEditor
     public function create(array $body): Attribute
     {
         $in = $this->check(array_replace([
-            'name' => '', 'description' => '', 'type' => null, 'unit' => null, 'is_series' => false, 'is_inheritable' => false,
+            'name' => '', 'description' => '', 'type' => null, 'unit' => null, 'is_series' => false, 'is_multiline' => false, 'is_inheritable' => false,
             'applies_to' => Attribute::KINDS, 'hidden_when' => [], 'active' => true, 'options' => [],
-        ], array_intersect_key($body, array_flip(['name', 'description', 'type', 'unit', 'is_series', 'is_inheritable', 'applies_to', 'hidden_when', 'active', 'options']))), null, []);
+        ], array_intersect_key($body, array_flip(['name', 'description', 'type', 'unit', 'is_series', 'is_multiline', 'is_inheritable', 'applies_to', 'hidden_when', 'active', 'options']))), null, []);
 
         $last = $this->em->getConnection()->fetchOne('SELECT MAX(sort_order) FROM attributes');
         $attribute = new Attribute($in['name'], $in['type'], $in['description'], $in['unit'], $in['is_series'], $in['is_inheritable'],
-            (int) $last + self::STEP, $in['active'], appliesTo: $in['applies_to'], hiddenWhen: $in['hidden_when']);
+            (int) $last + self::STEP, $in['active'], appliesTo: $in['applies_to'], hiddenWhen: $in['hidden_when'], isMultiline: $in['is_multiline']);
         $this->em->persist($attribute);
         $this->syncOptions($attribute, $in, []);
         $this->em->flush();
@@ -84,7 +84,7 @@ final class AttributeEditor
         $options = $this->options($attribute);
         $current = [
             'name' => $attribute->name, 'description' => $attribute->description, 'type' => $attribute->type->value, 'unit' => $attribute->unit,
-            'is_series' => $attribute->isSeries, 'is_inheritable' => $attribute->isInheritable, 'applies_to' => $attribute->appliesTo,
+            'is_series' => $attribute->isSeries, 'is_multiline' => $attribute->isMultiline, 'is_inheritable' => $attribute->isInheritable, 'applies_to' => $attribute->appliesTo,
             'hidden_when' => $attribute->hiddenWhen, 'active' => $attribute->active,
             'options' => array_map(static fn (AttributeOption $o) => ['id' => $o->id->toRfc4122(), 'label' => $o->label, 'active' => $o->active], $options),
         ];
@@ -98,6 +98,7 @@ final class AttributeEditor
         $attribute->type = $in['type'];
         $attribute->unit = $in['unit'];
         $attribute->isSeries = $in['is_series'];
+        $attribute->isMultiline = $in['is_multiline'];
         $attribute->isInheritable = $in['is_inheritable'];
         $attribute->appliesTo = $in['applies_to'];
         $attribute->hiddenWhen = $in['hidden_when'];
@@ -179,6 +180,7 @@ final class AttributeEditor
             'type' => $a->type->value,
             'unit' => $a->unit,
             'is_series' => $a->isSeries,
+            'is_multiline' => $a->isMultiline,
             'is_inheritable' => $a->isInheritable,
             'applies_to' => $a->appliesTo,
             'hidden_when' => $a->hiddenWhen,
@@ -265,7 +267,7 @@ final class AttributeEditor
         $hiddenWhen = array_values(array_unique($hiddenWhen));
         sort($hiddenWhen);
 
-        foreach (['is_series', 'is_inheritable', 'active'] as $flag) {
+        foreach (['is_series', 'is_multiline', 'is_inheritable', 'active'] as $flag) {
             if (!\is_bool($in[$flag])) {
                 $fail($flag, 'Der Wert muss wahr oder falsch sein.');
                 $in[$flag] = false;
@@ -273,6 +275,10 @@ final class AttributeEditor
         }
         if ($in['is_series'] && null !== $type && !\in_array($type, self::SERIES_TYPES, true)) {
             $fail('is_series', 'Bei Auswahl und Ja/Nein gibt es keine Messreihe.');
+        }
+
+        if ($in['is_multiline'] && null !== $type && AttributeType::Text !== $type) {
+            $fail('is_multiline', 'Mehrzeilig gibt es nur bei Text.');
         }
 
         if ($current && $this->hasValues($current)) {
@@ -299,7 +305,7 @@ final class AttributeEditor
         }
 
         return [
-            'name' => $name, 'description' => $description, 'type' => $type, 'unit' => $unit, 'is_series' => $in['is_series'],
+            'name' => $name, 'description' => $description, 'type' => $type, 'unit' => $unit, 'is_series' => $in['is_series'], 'is_multiline' => $in['is_multiline'],
             'is_inheritable' => $in['is_inheritable'], 'applies_to' => $appliesTo, 'hidden_when' => $hiddenWhen, 'active' => $in['active'], 'options' => $choices,
         ];
     }

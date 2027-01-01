@@ -187,7 +187,10 @@ describe('step 2: the form', () => {
     expect(form.text()).not.toContain('Einheit')
     // Stamm and Balken as ticked
     expect(boxes(wrapper).slice(0, 2)).toEqual([true, true])
-    expect(field(wrapper, 'Durchmesser').text()).toContain('Beobachtung')
+    // A new text is a single line.
+    expect(field(wrapper, 'Durchmesser').get('[data-text-box]').classes()).not.toContain(
+      'min-h-[84px]',
+    )
   })
 
   it('creates a choice with its options in order', async () => {

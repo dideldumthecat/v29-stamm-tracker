@@ -110,6 +110,7 @@ final class SnapshotBuilder
                 'type' => $attribute->type->value,
                 'unit' => $attribute->unit,
                 'is_series' => $attribute->isSeries,
+                'is_multiline' => $attribute->isMultiline,
                 'is_inheritable' => $attribute->isInheritable,
                 'applies_to' => $attribute->appliesTo,
                 'hidden_when' => $attribute->hiddenWhen,
