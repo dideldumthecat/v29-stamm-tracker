@@ -346,6 +346,8 @@ test.describe('activity', () => {
   test('filters by period and person in drop-downs and shows them as chips that open and remove them', async ({
     page,
   }) => {
+    // The chip of the period shows the year only outside the current one.
+    await page.clock.setFixedTime('2026-11-09T12:00:00Z')
     await withFilterRow(page)
     const chips = page.getByRole('list', { name: 'Aktive Filter', exact: true })
     await expect(chips).toHaveCount(0)

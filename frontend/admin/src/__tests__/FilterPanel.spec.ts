@@ -48,11 +48,14 @@ async function enter(value: string) {
 
 enableAutoUnmount(afterEach)
 beforeEach(() => {
+  // The period in the panel shows the year only outside the current one.
+  vi.setSystemTime(new Date('2026-11-09T12:00:00Z'))
   user.value = null
   stubBrowser()
   vi.stubGlobal('matchMedia', () => mediaList(true))
 })
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 

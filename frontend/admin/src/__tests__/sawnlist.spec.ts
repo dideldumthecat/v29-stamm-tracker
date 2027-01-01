@@ -6,7 +6,10 @@ import { buildColumns, buildRows, filtersFor, sortRows, type Row } from '@/steml
 import { snapshotFixture } from './fakeSnapshot'
 
 // The list "Balken": the rows (beams and stems sawn whole), their effective values, the order by tag.
-beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-09T12:00:00Z') }))
+const pinClock = () => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-09T12:00:00Z') })
+// Also right away: the describe blocks work out their rows while the file is collected, before any hook runs.
+pinClock()
+beforeEach(pinClock)
 afterEach(() => vi.useRealTimers())
 
 const { attributes } = snapshotFixture

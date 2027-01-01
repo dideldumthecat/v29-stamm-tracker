@@ -22,6 +22,8 @@ const beamC = items.find((item) => item.tag_number === '104-C')!
 
 // The origin dates show the year only outside the current one, so the clock is pinned.
 const today = (iso: string) => vi.useFakeTimers({ toFake: ['Date'], now: new Date(iso) })
+// Also right away: the describe blocks work out their rows while the file is collected, before any hook runs.
+today('2026-11-09T12:00:00Z')
 beforeEach(() => today('2026-11-09T12:00:00Z'))
 afterEach(() => vi.useRealTimers())
 describe('normalizeTag', () => {
