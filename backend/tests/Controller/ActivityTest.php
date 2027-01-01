@@ -312,6 +312,46 @@ class ActivityTest extends WebTestCase
         ], $rows);
     }
 
+    public function testVisitorsDoNotSeeTheHistoryOfTheSponsorName(): void
+    {
+        $this->em->persist($sponsor = new Attribute('Patenname', AttributeType::Text, key: 'sponsor_name'));
+        $this->em->flush();
+        $name = fn (User $user, string $value, string $at): Uuid => $this->add($user, EventType::AttributeRecorded, '10', ['attribute_id' => $sponsor->id->toRfc4122(), 'value' => $value], $at);
+        $this->stem($this->bruno, '10', '2026-10-31 10:00:00.000100');
+        $first = $name($this->bruno, 'Anna', '2026-10-31 10:00:00.000300');
+        // Two entries that hold nothing but the name, its void and its restore.
+        $name($this->ada, '', '2026-10-31 11:00:00');
+        $void = $this->add($this->ada, EventType::Voided, '10', [], '2026-10-31 12:00:00', reference: $first);
+        $this->add($this->ada, EventType::Restored, '10', [], '2026-10-31 12:00:00.000100', reference: $void);
+        $this->project();
+
+        $before = $_SERVER['INSIGHTS_PUBLIC'];
+        $_SERVER['INSIGHTS_PUBLIC'] = $_ENV['INSIGHTS_PUBLIC'] = '1';
+        // The value is read once per container. With a filter, the answer does not come from the visitor cache.
+        self::ensureKernelShutdown();
+        $this->client = static::createClient();
+        $this->client->request('GET', '/api/insights/activity?from=2026-01-01');
+        $_SERVER['INSIGHTS_PUBLIC'] = $_ENV['INSIGHTS_PUBLIC'] = $before;
+        $visitor = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertCount(1, $visitor['entries']);
+        self::assertStringNotContainsString('Patenname', $this->client->getResponse()->getContent());
+        self::assertSame(2, $visitor['entries'][0]['event_count']);
+        self::assertSame(['entries' => 1, 'events' => 2, 'photos' => 0, 'users' => 1], $visitor['totals']);
+        self::assertSame(1, $visitor['entries_unfiltered']);
+
+        $admin = $this->activity();
+        self::assertSame(6, $admin['totals']['events']);
+        $values = [];
+        foreach ($admin['entries'] as $entry) {
+            foreach ($entry['items'][0]['changes'] as $change) {
+                if ('Patenname' === $change['name']) {
+                    $values[] = $change['value'];
+                }
+            }
+        }
+        self::assertSame(['storniert', 'wiederhergestellt', '–', 'Anna'], $values);
+    }
+
     public function testTagFilterFindsStemsAndTheirBeamsAndKeepsOnlyThemInTheEntry(): void
     {
         $this->stem($this->bruno, '104', '2026-10-31 10:00:00.000100', '2026-10-31 09:00:00');

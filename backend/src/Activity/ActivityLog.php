@@ -14,7 +14,8 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * ActivityResponse in frontend/admin/src/api/contract.ts: who recorded what and when, newest first.
- * For visitors the user's group stands in for the user everywhere (`$byGroup`), so "who" is a group there.
+ * For visitors the user's group stands in for the user everywhere (`$byGroup`), so "who" is a group there,
+ * and the history of the sponsor name is left out (see `hiddenFromVisitors`).
  *
  * Works in two steps so a page stays cheap with tens of thousands of events: all events matching the filter are read
  * with a few small columns and grouped into entries; only the events of the entries on the requested page are read in full.
@@ -22,6 +23,8 @@ use Symfony\Component\Uid\Uuid;
 final class ActivityLog
 {
     public const PAGE_SIZE = 50;
+    /** Key of the attribute "Patenname": visitors see its current value, not who was named before. */
+    private const SPONSOR_NAME_KEY = 'sponsor_name';
     /**
      * An entry is a run of events from one person. SyncController stamps the events of one sync
      * microseconds apart, so a gap of a second starts a new entry.
@@ -123,6 +126,11 @@ final class ActivityLog
         // Who an event counts for: its user, or the user's group.
         $actor = $byGroup ? '(SELECT group_id FROM users WHERE users.id = timber_item_events.user_id)' : 'user_id';
         $connection = $this->em->getConnection();
+        if ($byGroup && ($hidden = $this->hiddenFromVisitors())) {
+            $where[] = 'id NOT IN (:hidden)';
+            $params['hidden'] = $hidden;
+            $types['hidden'] = ArrayParameterType::BINARY;
+        }
         $photoIds = array_map(static fn (string $id) => Uuid::fromBinary($id)->toRfc4122(),
             $connection->fetchFirstColumn('SELECT id FROM attributes WHERE type = ?', [AttributeType::Photo->value]));
         $params['photoIds'] = $photoIds ?: ['-'];
@@ -153,6 +161,29 @@ final class ActivityLog
         }
 
         return [$groups, \count($rows), $photos, \count($people)];
+    }
+
+    /**
+     * Recordings of the sponsor name, their voids and the restores of those voids. Left out before the events are grouped,
+     * so that entries, totals and pages are those of what remains.
+     *
+     * @return list<string> event ids (binary)
+     */
+    private function hiddenFromVisitors(): array
+    {
+        $attribute = $this->em->getRepository(Attribute::class)->findOneBy(['key' => self::SPONSOR_NAME_KEY]);
+        if (!$attribute) {
+            return [];
+        }
+        $connection = $this->em->getConnection();
+        $level = $connection->fetchFirstColumn('SELECT id FROM timber_item_events WHERE type = ? AND JSON_VALUE(data, \'$.attribute_id\') = ?', ['attribute_recorded', $attribute->id->toRfc4122()]);
+        $all = $level;
+        while ($level) {
+            $level = $connection->fetchFirstColumn('SELECT id FROM timber_item_events WHERE reference_id IN (?)', [$level], [ArrayParameterType::BINARY]);
+            array_push($all, ...$level);
+        }
+
+        return $all;
     }
 
     /** The number of entries over all events, formed like the ones of `totals`. */
@@ -209,10 +240,12 @@ final class ActivityLog
     private function response(array $page, ?string $next, array $totals, int $unfiltered, bool $byGroup): array
     {
         $names = [];
+        // A group whose only events are hidden is not offered as a filter.
+        $hidden = $byGroup ? $this->hiddenFromVisitors() : [];
         $query = $byGroup
-            ? 'SELECT id, name FROM user_groups WHERE id IN (SELECT u.group_id FROM users u JOIN timber_item_events e ON e.user_id = u.id) ORDER BY name'
+            ? 'SELECT id, name FROM user_groups WHERE id IN (SELECT u.group_id FROM users u JOIN timber_item_events e ON e.user_id = u.id'.($hidden ? ' WHERE e.id NOT IN (?)' : '').') ORDER BY name'
             : 'SELECT id, name FROM users WHERE id IN (SELECT DISTINCT user_id FROM timber_item_events) ORDER BY name';
-        foreach ($this->em->getConnection()->fetchAllAssociative($query) as $actor) {
+        foreach ($this->em->getConnection()->fetchAllAssociative($query, $hidden ? [$hidden] : [], $hidden ? [ArrayParameterType::BINARY] : []) as $actor) {
             $names[$actor['id']] = $actor['name'];
         }
         $people = array_map(static fn (string $id) => ['id' => Uuid::fromBinary($id)->toRfc4122(), 'name' => $names[$id]], array_keys($names));
