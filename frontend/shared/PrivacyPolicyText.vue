@@ -66,6 +66,12 @@
         prüfen das und entfernen den Inhalt gegebenenfalls.
       </p>
       <p>
+        Wurde für einen Stamm eine Patenschaft übernommen, wird das beim Stamm öffentlich angezeigt.
+        Der Name erscheint nur mit Einverständnis, sonst bleibt die Patenschaft anonym.
+        Rechtsgrundlage für die Nennung des Namens ist Art. 6 Abs. 1 lit. a DSGVO. Das
+        Einverständnis kann jederzeit per E-Mail widerrufen werden; wir entfernen den Namen dann.
+      </p>
+      <p>
         Um die Zahl der Anfragen ohne Anmeldung zu begrenzen, wird Ihre IP-Adresse pseudonymisiert
         verarbeitet: Gespeichert wird nur ein daraus berechneter Prüfwert, der nach wenigen Minuten
         verfällt und bei einem späteren Aufruf gelöscht wird. Rechtsgrundlage ist Art. 6 Abs. 1 lit.
