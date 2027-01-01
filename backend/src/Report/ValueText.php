@@ -38,6 +38,8 @@ final class ValueText
         return match ($attribute->type) {
             AttributeType::Number => trim(str_replace('.', ',', (string) $value).' '.$attribute->unit),
             AttributeType::Month => self::MONTHS[(int) substr((string) $value, 5, 2) - 1].' '.substr((string) $value, 0, 4),
+            // A cleared text is recorded as an empty string.
+            AttributeType::Text => '' === $value ? '–' : (string) $value,
             default => self::forExport($attribute->type, $value, $optionLabels),
         };
     }

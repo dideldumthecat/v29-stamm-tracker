@@ -42,7 +42,8 @@ export function formatValue(attribute: Attribute, value: AttributeValue): string
     case 'month':
       return formatMonth(String(value))
     case 'text':
-      return String(value)
+      // A cleared text is recorded as an empty string.
+      return String(value) || '–'
     default:
       return null
   }

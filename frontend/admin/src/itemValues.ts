@@ -32,9 +32,10 @@ export function currentValue(
   records: AttributeValueRecord[] | undefined,
   applies: boolean,
 ): AttributeValue | undefined {
-  return (
-    records?.slice(-1)[0]?.value ?? (attribute.type === 'boolean' && applies ? false : undefined)
-  )
+  const value = records?.slice(-1)[0]?.value
+  // A cleared text is recorded as an empty string.
+  if (value === '') return undefined
+  return value ?? (attribute.type === 'boolean' && applies ? false : undefined)
 }
 
 /** The latest value of the attribute with this key on the item; undefined = not recorded, or there is no such attribute. */

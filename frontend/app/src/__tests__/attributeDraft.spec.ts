@@ -62,6 +62,17 @@ describe('collectDraft', () => {
     expect(result).toEqual({ changes: [], errors: {} })
   })
 
+  it('records an empty string when a recorded single text is cleared', () => {
+    const { changes } = collectDraft(all, { note: '  ' }, {}, { note: record('Anna') })
+    expect(changes).toEqual([{ attributeId: 'note', value: '' }])
+  })
+
+  it('records nothing for an untouched, never recorded or already cleared text', () => {
+    expect(collectDraft(all, {}, {}, { note: record('Anna') }).changes).toEqual([])
+    expect(collectDraft(all, { note: '' }, {}, undefined).changes).toEqual([])
+    expect(collectDraft(all, { note: '' }, {}, { note: record('') }).changes).toEqual([])
+  })
+
   it('collects values in contract format', () => {
     const { changes, errors } = collectDraft(
       all,

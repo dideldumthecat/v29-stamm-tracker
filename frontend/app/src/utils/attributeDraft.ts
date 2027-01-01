@@ -48,7 +48,7 @@ export function formatPhotoCount(count: number): string {
 
 type Parsed = { value: AttributeValue } | { error: string } | undefined
 
-// undefined = nothing entered. Empty input never clears a recorded value (append-only log).
+// undefined = nothing entered. Empty input does not clear a recorded value (the exception for single texts is in `collectDraft`).
 function parseInput(attribute: Attribute, input: DraftInput): Parsed {
   if (typeof input === 'boolean') {
     return attribute.type === 'boolean' ? { value: input } : undefined
@@ -99,6 +99,13 @@ export function collectDraft(
       }
     }
     const raw = input[id]
+    // The one way to clear a value: emptying a recorded text that is no series records an empty string.
+    if (attribute.type === 'text' && !attribute.is_series && typeof raw === 'string') {
+      if (raw.trim() === '' && recorded?.[id]?.slice(-1)[0]?.value) {
+        changes.push({ attributeId: id, value: '' })
+        continue
+      }
+    }
     const parsed = raw === undefined ? undefined : parseInput(attribute, raw)
     if (!parsed) {
       continue
@@ -148,7 +155,7 @@ export function missingDiameterErrors(
 
 /**
  * Ids of the mid diameters that have no valid value yet, in the order of `MID_DIAMETER_KEYS`: typed in the draft,
- * added to a series, or recorded. Empty input never clears a recorded value, so a recorded one always counts.
+ * added to a series, or recorded. Empty input does not clear a recorded number, so a recorded one always counts.
  * Empty if either attribute is missing or inactive (the rule is skipped, like `missingDiameterErrors`).
  */
 export function emptyDiameterIds(

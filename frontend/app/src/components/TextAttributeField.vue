@@ -21,7 +21,7 @@ const props = defineProps<{
   userName: (userId: string) => string
 }>()
 
-// Text as typed. Empty or whitespace-only counts as no change (decided by the parent).
+// Text as typed. The parent decides what empty or whitespace-only means: no change, or clearing a recorded single value.
 // undefined = untouched.
 const draft = defineModel<string | undefined>()
 
@@ -44,7 +44,7 @@ function onInput(event: Event) {
     :label-for="textareaId"
     :record="attribute.is_series ? undefined : current"
     :recorded-by="current && userName(current.user_id)"
-    :locked-text="currentText"
+    :locked-text="currentText || '–'"
     :readonly="readonly"
     :inactive="!attribute.active"
     :inherited="inherited"
