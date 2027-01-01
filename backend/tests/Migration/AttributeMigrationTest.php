@@ -122,6 +122,21 @@ class AttributeMigrationTest extends KernelTestCase
         self::assertSame(0, $this->execute($baseMigration()));
     }
 
+    public function testTheSponsorshipMigrationAddsBothAttributesForStems(): void
+    {
+        require_once __DIR__.'/../../migrations/Version20270101120000.php';
+        /** @var class-string<AbstractMigration> $class */
+        $class = implode('\\', ['DoctrineMigrations', 'Version20270101120000']);
+        $this->execute(new $class($this->connection, new NullLogger()));
+        $this->em->clear();
+
+        $attributes = $this->em->getRepository(Attribute::class)->findBy([], ['sortOrder' => 'ASC']);
+        self::assertSame(['sponsorship', 'sponsor_name'], array_column($attributes, 'key'));
+        foreach ($attributes as $attribute) {
+            self::assertSame([['stem'], false, false], [$attribute->appliesTo, $attribute->isInheritable, $attribute->isSeries]);
+        }
+    }
+
     public function testNewAttributesGoToTheEndOfTheOrder(): void
     {
         $this->execute($this->migration(static function ($m): void {
