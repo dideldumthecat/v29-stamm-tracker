@@ -65,6 +65,12 @@
         6 Abs. 1 lit. f DSGVO. Falls ein Foto oder eine Notiz Sie betrifft, schreiben Sie uns. Wir
         prüfen das und entfernen den Inhalt gegebenenfalls.
       </p>
+      <p>
+        Um die Zahl der Anfragen ohne Anmeldung zu begrenzen, wird Ihre IP-Adresse pseudonymisiert
+        verarbeitet: Gespeichert wird nur ein daraus berechneter Prüfwert, der nach wenigen Minuten
+        verfällt und bei einem späteren Aufruf gelöscht wird. Rechtsgrundlage ist Art. 6 Abs. 1 lit.
+        f DSGVO.
+      </p>
     </section>
 
     <section class="flex flex-col gap-3">
@@ -182,6 +188,6 @@
       </p>
     </section>
 
-    <p>Stand: Dezember 2026</p>
+    <p>Stand: Januar 2027</p>
   </div>
 </template>

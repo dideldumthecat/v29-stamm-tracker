@@ -11,6 +11,7 @@ import { formatRecent } from '@v29/shared/time'
 
 import { formatDayMonth, formatDayMonthTime, formatTime, yearOf } from '@/activity'
 import { ApiError, request } from '@/api/client'
+import { TOO_MANY_REQUESTS } from '@/apiErrors'
 import BackLink from '@/components/BackLink.vue'
 import CardFailure from '@/components/CardFailure.vue'
 import CardLoading from '@/components/CardLoading.vue'
@@ -68,9 +69,9 @@ async function load() {
 
 // Key figures and history are cards of their own: they load after the page and fail on their own.
 const keyFigures = ref<KeyFigure[] | null>(null)
-const keyFiguresFailed = ref(false)
+const keyFiguresFailure = ref<number | null>(null)
 async function loadKeyFigures(mine = latest) {
-  keyFiguresFailed.value = false
+  keyFiguresFailure.value = null
   keyFigures.value = null
   try {
     const response = await request<KeyFiguresResponse>(
@@ -78,15 +79,15 @@ async function loadKeyFigures(mine = latest) {
       `insights/timber-items/${item.value!.id}/key-figures`,
     )
     if (mine === latest) keyFigures.value = response.figures
-  } catch {
-    if (mine === latest) keyFiguresFailed.value = true
+  } catch (error) {
+    if (mine === latest) keyFiguresFailure.value = error instanceof ApiError ? error.status : 0
   }
 }
 
 const historyEntries = ref<ActivityEntry[] | null>(null)
-const historyFailed = ref(false)
+const historyFailure = ref<number | null>(null)
 async function loadHistory(mine = latest) {
-  historyFailed.value = false
+  historyFailure.value = null
   historyEntries.value = null
   try {
     // The activity of a stem includes its beams; a beam is asked for with the number of its stem and filtered below.
@@ -100,8 +101,8 @@ async function loadHistory(mine = latest) {
       before = response.next_cursor
     } while (before)
     if (mine === latest) historyEntries.value = entries
-  } catch {
-    if (mine === latest) historyFailed.value = true
+  } catch (error) {
+    if (mine === latest) historyFailure.value = error instanceof ApiError ? error.status : 0
   }
 }
 
@@ -238,8 +239,12 @@ watch(() => route.params.tag, load, { immediate: true })
           </section>
 
           <CardFailure
-            v-if="keyFiguresFailed"
-            message="Die Kennzahlen konnten nicht geladen werden."
+            v-if="keyFiguresFailure !== null"
+            :message="
+              keyFiguresFailure === 429
+                ? TOO_MANY_REQUESTS
+                : 'Die Kennzahlen konnten nicht geladen werden.'
+            "
             @retry="loadKeyFigures()"
           />
           <CardLoading v-else-if="keyFigures === null" heading="Kennzahlen" />
@@ -274,8 +279,12 @@ watch(() => route.params.tag, load, { immediate: true })
           </section>
 
           <CardFailure
-            v-if="historyFailed"
-            message="Der Verlauf konnte nicht geladen werden."
+            v-if="historyFailure !== null"
+            :message="
+              historyFailure === 429
+                ? TOO_MANY_REQUESTS
+                : 'Der Verlauf konnte nicht geladen werden.'
+            "
             @retry="loadHistory()"
           />
           <CardLoading v-else-if="historyEntries === null" heading="Verlauf" />

@@ -6,6 +6,7 @@ import type { ActivityEntry, ActivityResponse } from '@/api/contract'
 
 import { completeDays, describePeriod, entriesText, groupByDay } from '@/activity'
 import { ApiError, request } from '@/api/client'
+import { TOO_MANY_REQUESTS } from '@/apiErrors'
 import { user } from '@/auth'
 import ActivityEntryCard from '@/components/ActivityEntry.vue'
 import FilterButton from '@/components/FilterButton.vue'
@@ -134,7 +135,8 @@ const cursor = ref<string | null>(null)
 const status = ref<'loading' | 'ready' | 'error'>('loading')
 const failure = ref<number>(0)
 const loadingMore = ref(false)
-const moreFailed = ref(false)
+// The HTTP status of the failed "Ältere laden"; null = it did not fail
+const moreFailure = ref<number | null>(null)
 // Answers of a filter the user has already left must not overwrite the current one.
 let latest = 0
 
@@ -162,7 +164,7 @@ async function fetchDays(mine: number, shown: number) {
 async function load() {
   const mine = ++latest
   status.value = 'loading'
-  moreFailed.value = false
+  moreFailure.value = null
   try {
     const response = await request<ActivityResponse>('GET', url())
     if (mine !== latest) return
@@ -192,11 +194,11 @@ async function load() {
 async function loadMore() {
   const mine = latest
   loadingMore.value = true
-  moreFailed.value = false
+  moreFailure.value = null
   try {
     await fetchDays(mine, days.value.length)
-  } catch {
-    if (mine === latest) moreFailed.value = true
+  } catch (error) {
+    if (mine === latest) moreFailure.value = error instanceof ApiError ? error.status : 0
   } finally {
     loadingMore.value = false
   }
@@ -373,7 +375,9 @@ const filterCount = computed(
         </section>
 
         <div v-if="cursor" class="mt-6 flex flex-col items-center gap-3">
-          <p v-if="moreFailed" class="text-sm font-semibold" role="alert">Laden fehlgeschlagen.</p>
+          <p v-if="moreFailure !== null" class="text-sm font-semibold" role="alert">
+            {{ moreFailure === 429 ? TOO_MANY_REQUESTS : 'Laden fehlgeschlagen.' }}
+          </p>
           <button
             type="button"
             class="flex h-11 items-center gap-2 rounded-lg border-2 border-ink bg-paper px-4 font-bold disabled:text-mute"

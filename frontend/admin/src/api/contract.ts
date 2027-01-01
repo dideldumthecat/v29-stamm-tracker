@@ -14,6 +14,8 @@ import type { Attribute, AttributeType, ItemKind, Timestamp, Uuid } from '@v29/s
 //   an unknown or revoked one, the role user - is a visitor and gets the visitor view, never a 401 or 403. In the visitor view no
 //   personal name or user id appears: wherever an answer carries one, it carries the id and name of the user's group instead, in the
 //   same shape. GET /api/photos/{id} is then open to everybody too; POST /api/photos always needs a sign-in.
+//   Visitors only: at most 120 requests per minute and IP address below /api/insights/, above that 429 with `Retry-After`
+//   (seconds) and the usual error format. Their answers may be up to 5 minutes old (filtered and paged activity is not).
 //
 // GET /api/insights/snapshot: Snapshot of shared/contract.ts with hidden_attribute_ids always [] (the administration shows every
 // attribute). For visitors `users` lists the groups that have users, by name, and `created_by` and `user_id` are group ids.

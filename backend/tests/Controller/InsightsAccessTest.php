@@ -57,6 +57,8 @@ class InsightsAccessTest extends WebTestCase
         // The value is read once per container.
         self::ensureKernelShutdown();
         $this->client = static::createClient();
+        // Cached responses and counted requests of earlier tests would leak into this one.
+        self::getContainer()->get('insights.cache')->clear();
         $this->seed();
     }
 
