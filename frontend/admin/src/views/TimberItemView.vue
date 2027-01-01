@@ -300,15 +300,15 @@ watch(() => route.params.tag, load, { immediate: true })
                 aria-hidden="true"
               />
             </summary>
-            <!-- Timeline by device time: date and time | line with a dot | person and what they changed. Year marks (only if not all points are in the current year) are rows without a dot. The line runs from the first dot to the last one, behind the marks in between. -->
+            <!-- Timeline by device time: date and time | line with a dot | person and what they changed. Year marks (only if not all points are in the current year) are rows without a dot. The line runs from the top mark (without marks: the first dot) to the last dot, behind the marks; at the top mark it starts hidden behind the pill. -->
             <ol class="px-4 pb-4 sm:px-6 sm:pb-6">
               <template v-for="(row, index) in timeline" :key="row.key">
                 <!-- Hidden from screen readers: the year is read with each point's date instead, so the list stays a list of points. -->
                 <li v-if="row.year !== undefined" aria-hidden="true" class="relative pb-5.5">
                   <!-- At the x position of the dots' line (56 px date column + 4 px); the pill is positioned, so it paints above the line. -->
                   <span
-                    v-if="index > 0"
-                    class="absolute top-0 -bottom-2.5 left-15 w-0.5 bg-soft"
+                    class="absolute -bottom-2.5 left-15 w-0.5 bg-soft"
+                    :class="index === 0 ? 'top-3.25' : 'top-0'"
                   ></span>
                   <time
                     class="relative block h-6.5 w-18 rounded-full bg-ink text-center text-sm leading-6.5 font-bold text-paper tabular-nums"
