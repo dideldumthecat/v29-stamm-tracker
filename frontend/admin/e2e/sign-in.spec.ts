@@ -47,7 +47,7 @@ test('the frame: active navigation item, credit, and one 1280px column from head
 }) => {
   await page.setViewportSize({ width: 1920, height: 900 })
   await page.goto('/insights/login')
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Verwaltung' })).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Verwaltung' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Alexander Summa', exact: true })).toBeVisible()
   await signIn(page, 'K7QM4XHT9RDP')
 
@@ -140,10 +140,19 @@ test('a visitor reads the dashboard but not the settings while the switch is on'
   await page.goto('/insights/')
 
   await expect(page.locator('h1')).toHaveText('Dashboard')
-  // the gear is a link for a visitor; below `lg` the header has the menu button instead (mobile-menu.spec.ts)
+  // the gear opens only the way to the login for a visitor; below `lg` the header has the menu button instead (mobile-menu.spec.ts)
   await page.setViewportSize({ width: 1280, height: 800 })
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Verwaltung' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Verwaltung' })).toHaveCount(0)
+  const gear = page.getByRole('banner').getByRole('button', { name: 'Verwaltung' })
+  await gear.press('Enter')
+  await expect(page.getByRole('menuitem')).toHaveText(['Anmelden'])
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(gear).toBeFocused()
+  await expect(page).toHaveURL(/\/insights\/$/)
+
+  await gear.click()
+  await page.getByRole('menuitem', { name: 'Anmelden' }).click()
+  await expect(page).toHaveURL(/\/insights\/login$/)
 
   await page.goto('/admin/users')
   await expect(page).toHaveURL(/\/insights\/login\?redirect=/)
@@ -154,6 +163,7 @@ test('signing out by keyboard leads every page back to the sign-in', async ({ pa
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/insights/')
   await signIn(page, 'K7QM4XHT9RDP')
+  await expect(page.locator('h1')).toHaveText('Dashboard')
   await page.getByRole('button', { name: 'Verwaltung', exact: true }).press('Enter')
   await page.keyboard.press('End')
   await expect(page.getByRole('menuitem', { name: 'Abmelden', exact: true })).toBeFocused()

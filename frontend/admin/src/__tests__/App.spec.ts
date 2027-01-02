@@ -165,26 +165,27 @@ describe('public pages', () => {
     expect(wrapper.find('header nav').exists()).toBe(false)
   })
 
-  it('shows a visitor the slim header with links to the start and, as the gear, the login', async () => {
+  it('shows a visitor the slim header with the link to the start and the gear menu to sign in', async () => {
     fakeApi(CODES)
     const { wrapper } = await start('/insights/imprint')
 
     const links = wrapper.get('header').findAll('a')
-    expect(links.map((link) => link.attributes('href'))).toEqual(['/insights/', '/insights/login'])
+    expect(links.map((link) => link.attributes('href'))).toEqual(['/insights/'])
     expect(links[0]?.attributes('aria-label')).toBe('V29 Stamm-Tracker')
-    expect(links[1]?.attributes('aria-label')).toBe('Verwaltung')
-    expect(links[1]?.attributes('title')).toBe('Verwaltung')
-    expect(links[1]?.classes()).not.toContain('bg-paper')
-    expect(wrapper.find('header button[aria-label="Verwaltung"]').exists()).toBe(false)
+    const gearButton = wrapper.get('header button[aria-label="Verwaltung"]')
+    expect(gearButton.attributes('title')).toBe('Verwaltung')
+    expect(gearButton.classes()).not.toContain('bg-paper')
+    const entries = await openGearMenu(wrapper)
+    expect(entries.map((entry) => entry.textContent!.trim())).toEqual(['Anmelden'])
+    expect(entries[0]?.getAttribute('href')).toBe('/insights/login')
+    expect(document.querySelector('[role=menu] [role=separator]')).toBeNull()
   })
 
   it('highlights the gear on the login', async () => {
     fakeApi(CODES)
     const { wrapper } = await start('/insights/login')
 
-    const links = wrapper.get('header').findAll('a')
-    expect(links.map((link) => link.attributes('href'))).toEqual(['/insights/', '/insights/login'])
-    expect(links[1]?.classes()).toContain('bg-paper')
+    expect(wrapper.get('header button[aria-label="Verwaltung"]').classes()).toContain('bg-paper')
     expect(wrapper.findAll('h1').map((heading) => heading.text())).toEqual(['Willkommen'])
   })
 
@@ -236,14 +237,16 @@ describe('visitors and administrators', () => {
     wrapper.findAll('header nav a').map((link) => link.text())
 
   it.each(['/insights/', '/insights/activity', '/insights/piles', '/insights/stems/104'])(
-    'opens %s for a visitor while the switch is on, with navigation and the gear as a link',
+    'opens %s for a visitor while the switch is on, with navigation and the gear',
     async (path) => {
       fakeApi(CODES, { insightsPublic: true })
       const { router, wrapper } = await start(path)
 
       expect(router.currentRoute.value.fullPath).toBe(path)
       expect(links(wrapper)).toEqual(NAVIGATION)
-      expect(wrapper.get(gear).attributes('href')).toBe('/insights/login')
+      expect((await openGearMenu(wrapper)).map((entry) => entry.textContent!.trim())).toEqual([
+        'Anmelden',
+      ])
       expect(document.body.textContent).not.toContain('Abmelden')
       expect(wrapper.get('header').text()).not.toContain('Ada')
     },
@@ -301,7 +304,9 @@ describe('visitors and administrators', () => {
     await flushPromises()
 
     expect(api.calls.slice(before)).toContain('GET /api/insights/dashboard')
-    expect(wrapper.get(gear).attributes('href')).toBe('/insights/login')
+    expect((await openGearMenu(wrapper)).map((entry) => entry.textContent!.trim())).toEqual([
+      'Anmelden',
+    ])
     expect(wrapper.get('header').text()).not.toContain('Ada')
   })
 
@@ -312,7 +317,9 @@ describe('visitors and administrators', () => {
     await signIn(wrapper, USER)
 
     expect(user.value).toBeNull()
-    expect(wrapper.find(gear).element.tagName).toBe('A')
+    expect((await openGearMenu(wrapper)).map((entry) => entry.textContent!.trim())).toEqual([
+      'Anmelden',
+    ])
   })
 })
 

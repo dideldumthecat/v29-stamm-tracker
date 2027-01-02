@@ -2,7 +2,7 @@
 import { DialogContent, DialogRoot, DialogTitle, DialogTrigger } from 'reka-ui'
 import { onUnmounted, ref, useId, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { LogInIcon, LogOutIcon, MenuIcon, XIcon } from '@lucide/vue'
+import { KeyRoundIcon, LogOutIcon, MenuIcon, XIcon } from '@lucide/vue'
 
 import { user } from '@/auth'
 import { navigation, settingsPages } from '@/navigation'
@@ -78,7 +78,7 @@ const itemClass =
             Abmelden
           </button>
           <RouterLink v-else :to="{ name: 'login' }" :class="itemClass">
-            <LogInIcon aria-hidden="true" />
+            <KeyRoundIcon aria-hidden="true" />
             Anmelden
           </RouterLink>
         </div>

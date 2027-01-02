@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import dashboardFixture from '@v29/shared/fixtures/dashboard-response.json' with { type: 'json' }
 import pileCardsFixture from '@v29/shared/fixtures/pile-cards-response.json' with { type: 'json' }
 import keyFiguresFixture from '@v29/shared/fixtures/key-figures-response.json' with { type: 'json' }
@@ -118,13 +118,19 @@ export async function mainNavigation(page: Page) {
   return page.getByRole('navigation', { name: 'Hauptnavigation', exact: true })
 }
 
+// A visitor has the gear too: the menu is opened only after the sign-in has left its page.
+async function openGearMenu(page: Page) {
+  await expect(page).not.toHaveURL(/\/insights\/login/)
+  await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
+}
+
 export async function openSettingsPage(page: Page, name: string) {
   if (isNarrow(page)) {
     await openMenu(page)
     const settings = page.getByRole('navigation', { name: 'Verwaltung', exact: true })
     await settings.getByRole('link', { name, exact: true }).click()
   } else {
-    await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
+    await openGearMenu(page)
     await page.getByRole('menuitem', { name, exact: true }).click()
   }
 }
@@ -134,7 +140,7 @@ export async function signOut(page: Page) {
     await openMenu(page)
     await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
   } else {
-    await page.getByRole('button', { name: 'Verwaltung', exact: true }).click()
+    await openGearMenu(page)
     await page.getByRole('menuitem', { name: 'Abmelden', exact: true }).click()
   }
 }
