@@ -14,6 +14,10 @@ export const UNSAWABLE_KEY = 'unsawable'
 /** Key of the cross-section: one recorded on the stem itself means it was sawn whole. */
 export const CROSS_SECTION_KEY = 'sawn_cross_section'
 
+/** Keys of the stem sponsorship: the yes/no attribute and the sponsor's name (empty = anonymous). */
+export const SPONSORSHIP_KEY = 'sponsorship'
+export const SPONSOR_NAME_KEY = 'sponsor_name'
+
 /** Contract month "2026-10" → "Oktober 2026", for lists of months (tables and details stay with `formatMonth`). */
 export const formatMonthLong = (calendarMonth: string): string =>
   new Date(`${calendarMonth}-01T00:00:00Z`).toLocaleDateString('de-DE', {

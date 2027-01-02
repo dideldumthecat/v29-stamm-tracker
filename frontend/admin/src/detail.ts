@@ -6,6 +6,8 @@ import {
   currentValue,
   hasValueOfKey,
   isMarked,
+  SPONSOR_NAME_KEY,
+  SPONSORSHIP_KEY,
   UNSAWABLE_KEY,
 } from '@/itemValues'
 import { itemRoles, splitChoiceOf } from '@v29/shared/itemRoles'
@@ -101,7 +103,7 @@ export function kindsOf(item: TimberItem, attributes: Attribute[]): ItemKind[] {
  * Splits an item's values (as the snapshot delivers them, inherited ones included) into photos and value rows.
  * Photos come from own values only; the rows show inherited values as such, except text series (notes): a beam shows
  * only its own. A row appears if the item has a value or the attribute applies to its kind (`applies_to`; an inactive attribute
- * only with a value). Attribute names are never assumed: photos are told apart by type, notes by "text series".
+ * only with a value). The stem sponsorship has no rows (the page shows it as a badge). Attribute names are never assumed: photos are told apart by type, notes by "text series".
  */
 export function splitValues(
   item: TimberItem,
@@ -123,6 +125,7 @@ export function splitValues(
   const sorted = [...attributes].sort(bySortOrder)
   const kinds = kindsOf(item, attributes)
   for (const attribute of sorted) {
+    if (attribute.key === SPONSORSHIP_KEY || attribute.key === SPONSOR_NAME_KEY) continue
     const records = item.values[attribute.id] ?? []
     const inherited = isInheritedValue(item, parent, attribute.id)
     const applies = attribute.active && attribute.applies_to.some((kind) => kinds.includes(kind))

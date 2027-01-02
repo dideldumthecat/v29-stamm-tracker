@@ -1,3 +1,4 @@
+import type { Attribute, Snapshot } from '@v29/shared/contract'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory } from 'vue-router'
@@ -7,16 +8,23 @@ import { createAdminRouter } from '@/router'
 import App from '../App.vue'
 import { fakeApi } from './fakeApi'
 import { popup, pressEscape, stubBrowser } from './popup'
-import { stemPhotoDays, stemPhotos } from './fakeSnapshot'
+import { snapshotFixture, stemPhotoDays, stemPhotos } from './fakeSnapshot'
 
 const CODE = 'K7QM-4XHT-9RDP'
+const donation = vi.hoisted(() => ({ url: '' }))
+vi.mock('@/donation', () => ({
+  get DONATION_URL() {
+    return donation.url
+  },
+}))
 
 /**
  * Signs in and opens a path. `push` is a step within the administration (so "Zurück" can step back),
  * `replace` stands for a pasted link: the page replaces the one the sign-in led to.
  */
-async function open(path: string, how: 'push' | 'replace' = 'push') {
+async function open(path: string, how: 'push' | 'replace' = 'push', snapshot?: Snapshot) {
   const api = fakeApi({ [CODE]: 'admin' })
+  if (snapshot) api.setSnapshot(snapshot)
   const router = createAdminRouter(createMemoryHistory())
   await router.push('/insights/login')
   const wrapper = mount(App, { attachTo: document.body, global: { plugins: [router] } })
@@ -47,6 +55,7 @@ beforeEach(() => {
   // The origin dates and the year marks depend on the current year
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-09T12:00:00Z') })
   user.value = null
+  stubBrowser()
   // jsdom has no modal dialogs
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute('open', '')
@@ -200,6 +209,91 @@ describe('beam detail', () => {
     expect(history.findAll('dl')).toHaveLength(1)
     expect(history.text()).not.toContain('Balken 00104')
   })
+})
+
+/** The fixture with the sponsorship attributes, recorded on the items with these tags. */
+function sponsored(tags: string[], name?: string): Snapshot {
+  const snapshot = structuredClone(snapshotFixture)
+  const attribute = (key: string, type: 'boolean' | 'text'): Attribute => ({
+    ...snapshot.attributes[0],
+    id: key,
+    key,
+    name: key,
+    type,
+    options: [],
+    is_series: false,
+    applies_to: ['stem'],
+    active: true,
+  })
+  snapshot.attributes.push(attribute('sponsorship', 'boolean'), attribute('sponsor_name', 'text'))
+  for (const item of snapshot.timber_items.filter((item) => tags.includes(item.tag_number!))) {
+    const record = (value: string | boolean) => [
+      {
+        event_id: `${item.id}-${value}`,
+        user_id: item.created_by,
+        recorded_at: item.created_at,
+        value,
+      },
+    ]
+    item.values.sponsorship = record(true)
+    if (name !== undefined) item.values.sponsor_name = record(name)
+  }
+  return snapshot
+}
+
+describe('stem sponsorship', () => {
+  const badge = (wrapper: VueWrapper) =>
+    wrapper.find('button[aria-label="Erklärung zur Stammpatenschaft anzeigen"]')
+
+  it('shows the badge with the name and leaves both rows out of the values', async () => {
+    const { wrapper } = await open(
+      '/insights/stems/104',
+      'push',
+      sponsored(['104'], 'Erika Muster'),
+    )
+
+    expect(squeezed(badge(wrapper).text())).toBe('Stammpatenschaft Erika Muster')
+    const names = section(wrapper, 'Merkmale')
+      .findAll('dt')
+      .map((dt) => dt.text())
+    expect(names).not.toContain('sponsorship')
+    expect(names).not.toContain('sponsor_name')
+  })
+
+  it.each([[''], [undefined]])('shows "Anonym" for the name %j', async (name) => {
+    const { wrapper } = await open('/insights/stems/104', 'push', sponsored(['104'], name))
+
+    expect(squeezed(badge(wrapper).text())).toBe('Stammpatenschaft Anonym')
+  })
+
+  it.each([
+    ['/insights/stems/104', []],
+    ['/insights/beams/104-C', ['104', '104-C']],
+  ])('has no badge on %s with sponsorships on %j', async (path, tags) => {
+    const { wrapper } = await open(path, 'push', sponsored(tags, 'Erika Muster'))
+
+    expect(wrapper.find('h1').exists()).toBe(true)
+    expect(badge(wrapper).exists()).toBe(false)
+  })
+
+  it.each(['', 'https://example.org/spenden'])(
+    'explains the sponsorship in a pop-up, with the link only for the address "%s"',
+    async (url) => {
+      donation.url = url
+      const { wrapper } = await open('/insights/stems/104', 'push', sponsored(['104']))
+
+      await badge(wrapper).trigger('click')
+      await flushPromises()
+      expect(popup()!.textContent).toContain('Spende von 50 €')
+      const link = popup()!.querySelector('a')
+      expect(link?.getAttribute('href') ?? '').toBe(url)
+      expect(link?.getAttribute('target') ?? null).toBe(url ? '_blank' : null)
+
+      pressEscape()
+      await flushPromises()
+      expect(popup()).toBeNull()
+    },
+  )
 })
 
 describe('route of the kind', () => {

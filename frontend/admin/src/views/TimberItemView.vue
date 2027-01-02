@@ -20,6 +20,7 @@ import KeyFigures from '@/components/KeyFigures.vue'
 import KeyValueRows from '@/components/KeyValueRows.vue'
 import LoadFailure from '@/components/LoadFailure.vue'
 import LoadingStatus from '@/components/LoadingStatus.vue'
+import SponsorshipBadge from '@/components/SponsorshipBadge.vue'
 import StatusCard from '@/components/StatusCard.vue'
 import {
   beamsOf,
@@ -30,6 +31,7 @@ import {
   timelineRows,
   itemRoute,
 } from '@/detail'
+import { isMarked, SPONSOR_NAME_KEY, SPONSORSHIP_KEY, valueOfKey } from '@/itemValues'
 
 const route = useRoute()
 
@@ -119,6 +121,12 @@ const attributes = computed(() => snapshot.value?.attributes ?? [])
 const userName = (id: string) => users.value.find((user) => user.id === id)?.name ?? 'Unbekannt'
 
 const parts = computed(() => splitValues(item.value!, parent.value, attributes.value, users.value))
+/** The name on the sponsorship badge; null = no badge. Only stems can have a sponsor. */
+const sponsor = computed(() =>
+  !isBeam.value && isMarked(item.value!, attributes.value, SPONSORSHIP_KEY)
+    ? String(valueOfKey(item.value!, attributes.value, SPONSOR_NAME_KEY) || 'Anonym')
+    : null,
+)
 const beams = computed(() => (item.value && !isBeam.value ? beamsOf(item.value, items.value) : []))
 
 const points = computed(() => {
@@ -166,23 +174,29 @@ watch(() => route.params.tag, load, { immediate: true })
       <div
         class="grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[900px]:grid-rows-[auto_auto_1fr]"
       >
-        <header class="min-w-0 min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:px-6">
+        <header class="min-w-0 min-[900px]:col-start-2 min-[900px]:row-start-1 min-[900px]:pl-6">
           <BackLink class="mb-2 w-fit" />
-          <p class="text-[22px] font-bold">{{ isBeam ? 'BALKEN' : 'STAMM' }}</p>
-          <h1 class="-mr-(--tracking-tag) text-5xl font-extrabold tracking-tag tabular-nums">
-            <FormattedTag :tag-number="tag!" />
-          </h1>
-          <RouterLink
-            v-if="isBeam"
-            :to="itemRoute(stemNumber(tag!))"
-            class="mt-2 -mb-2.5 flex h-11 w-fit items-center gap-2 font-semibold"
-          >
-            <CornerLeftUpIcon :size="20" aria-hidden="true" />
-            <span
-              >Aus Stamm
-              <FormattedTag :tag-number="stemNumber(tag!)" class="underline underline-offset-4"
-            /></span>
-          </RouterLink>
+          <!-- The badge sits beside the number, level with "STAMM"; where it does not fit, it wraps below, at the left. -->
+          <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+            <div>
+              <p class="text-[22px] font-bold">{{ isBeam ? 'BALKEN' : 'STAMM' }}</p>
+              <h1 class="-mr-(--tracking-tag) text-5xl font-extrabold tracking-tag tabular-nums">
+                <FormattedTag :tag-number="tag!" />
+              </h1>
+              <RouterLink
+                v-if="isBeam"
+                :to="itemRoute(stemNumber(tag!))"
+                class="mt-2 -mb-2.5 flex h-11 w-fit items-center gap-2 font-semibold"
+              >
+                <CornerLeftUpIcon :size="20" aria-hidden="true" />
+                <span
+                  >Aus Stamm
+                  <FormattedTag :tag-number="stemNumber(tag!)" class="underline underline-offset-4"
+                /></span>
+              </RouterLink>
+            </div>
+            <SponsorshipBadge v-if="sponsor !== null" :key="item.id" :name="sponsor" />
+          </div>
         </header>
 
         <!-- Sticky 24 px (like the gap between the cards) under the page header.
